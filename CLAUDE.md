@@ -24,7 +24,7 @@ Bundle ID: `com.mrnh.ColorfulToad` (tests: `com.mrnh.ColorfulToadTests`, widget:
 
 ## Testing
 - Run the unit tests (`xcodebuild test`) for **every** change.
-- **No simulator check** by Claude, for any bump. Marian does the first hands-on testing of new
-  features.
-- After every **minor or major** bump, remind Marian to test the new feature in the simulator or on the
-  device, and keep reminding in later replies until they confirm it was tested.
+- **Patch** bumps: no simulator check.
+- **Minor** bumps: no simulator check by Claude. Marian does the first hands-on testing of the new
+  feature. Remind Marian to test it, and keep reminding in later replies until they confirm.
+- **Major** bumps: Claude runs the app in the simulator and checks it by hand.

@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.3.1] - 2026-12-19 (build 8)
+
+- Workflow: simulator check only for major bumps; Marian tests minor bumps first.
+
 ## [0.3.0] - 2026-12-19 (build 7)
 
 - Main screen list: add, edit, delete (with confirmation) and reorder entries. Settings screen with an empty "Manage widgets" screen.
