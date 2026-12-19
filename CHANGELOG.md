@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.1.2] - 2026-12-19 (build 3)
+
+- App icon: colorful frog.
+
 ## [0.1.1] - 2026-12-19 (build 2)
 
 - Use bundle ID com.mrnh.ColorfulToad; add working rules to CLAUDE.md.
