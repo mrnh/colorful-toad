@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.1.4] - 2026-12-19 (build 5)
+
+- App icon: more padding around the frog.
+
 ## [0.1.3] - 2026-12-19 (build 4)
 
 - App icon: even white background (removes faint rectangle around the frog).
