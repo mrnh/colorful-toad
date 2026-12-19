@@ -18,7 +18,7 @@ struct HabitDetailView: View {
                             .font(.system(size: 56))
                         Text("\(habit.currentStreak())-day streak")
                             .font(.headline)
-                        Text("\(habit.completions.count) completions total")
+                        Text(habit.completions.count == 1 ? "1 completion total" : "\(habit.completions.count) completions total")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -34,13 +34,10 @@ struct HabitDetailView: View {
             Section("Edit") {
                 TextField("Name", text: $habit.name)
                 TextField("Emoji", text: $habit.emoji)
-                Picker("Color", selection: $habit.color) {
-                    ForEach(HabitColor.allCases) { option in
-                        Label(option.displayName, systemImage: "circle.fill")
-                            .tint(option.color)
-                            .tag(option)
-                    }
-                }
+            }
+
+            Section("Color") {
+                HabitColorPicker(selection: $habit.color)
             }
         }
         .navigationTitle(habit.name)

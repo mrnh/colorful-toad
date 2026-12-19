@@ -21,24 +21,7 @@ struct AddHabitView: View {
                     TextField("Emoji", text: $emoji)
                 }
                 Section("Color") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 12) {
-                        ForEach(HabitColor.allCases) { option in
-                            Circle()
-                                .fill(option.color)
-                                .frame(width: 36, height: 36)
-                                .overlay {
-                                    if option == color {
-                                        Image(systemName: "checkmark")
-                                            .font(.headline)
-                                            .foregroundStyle(.white)
-                                    }
-                                }
-                                .onTapGesture { color = option }
-                                .accessibilityLabel(option.displayName)
-                                .accessibilityAddTraits(option == color ? [.isButton, .isSelected] : .isButton)
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    HabitColorPicker(selection: $color)
                 }
             }
             .navigationTitle("New Habit")
