@@ -1,8 +1,9 @@
 # Colorful Toad: working rules
 
 iOS app (SwiftUI). Xcode project: `ColorfulToad.xcodeproj`, app code in `ColorfulToad/`,
-tests in `ColorfulToadTests/`. Folder-synced groups: new files on disk are picked up automatically.
-Bundle ID: `com.mrnh.ColorfulToad` (tests: `com.mrnh.ColorfulToadTests`).
+tests in `ColorfulToadTests/`, home screen widget in `ColorfulToadWidget/`
+(target `ColorfulToadWidgetExtension`, Info.plist in `Config/`). Folder-synced groups: new files on disk are picked up automatically.
+Bundle ID: `com.mrnh.ColorfulToad` (tests: `com.mrnh.ColorfulToadTests`, widget: `com.mrnh.ColorfulToad.Widget`).
 
 ## Scope
 - Do not build features that were not discussed with Marian first. Ask before adding anything.

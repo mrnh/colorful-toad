@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.2.0] - 2026-12-19 (build 6)
+
+- Medium (2×4) home screen widget showing the frog and the app name.
+
 ## [0.1.4] - 2026-12-19 (build 5)
 
 - App icon: more padding around the frog.
