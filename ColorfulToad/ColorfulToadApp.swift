@@ -1,12 +1,10 @@
-import SwiftData
 import SwiftUI
 
 @main
 struct ColorfulToadApp: App {
     var body: some Scene {
         WindowGroup {
-            HabitListView()
+            ContentView()
         }
-        .modelContainer(for: [Habit.self, HabitCompletion.self])
     }
 }
