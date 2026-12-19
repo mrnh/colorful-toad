@@ -1,10 +1,104 @@
 import SwiftUI
 
-/// Placeholder: to be designed with Marian.
+/// List of the user's widget designs, each shown as it looks on the home screen.
 struct ManageWidgetsView: View {
+    @Environment(WidgetDesignsModel.self) private var model
+
+    @State private var designPendingDeletion: WidgetDesign?
+    @State private var designBeingRenamed: WidgetDesign?
+    @State private var newName = ""
+    @State private var openedDesignID: UUID?
+
     var body: some View {
-        List {}
-            .navigationTitle("Manage widgets")
+        List {
+            ForEach(model.designs) { design in
+                NavigationLink(value: design.id) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(design.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        WidgetCard(design: design)
+                    }
+                    .padding(.vertical, 6)
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    // Not role: .destructive, which would remove the row before the user confirms.
+                    Button("Delete", systemImage: "trash") { designPendingDeletion = design }
+                        .tint(.red)
+                    Button("Rename", systemImage: "pencil") { startRenaming(design) }
+                        .tint(.blue)
+                }
+                .swipeActions(edge: .leading) {
+                    Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicate(id: design.id) }
+                        .tint(.indigo)
+                }
+                .contextMenu {
+                    Button("Rename", systemImage: "pencil") { startRenaming(design) }
+                    Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicate(id: design.id) }
+                    Button("Delete", systemImage: "trash", role: .destructive) { designPendingDeletion = design }
+                }
+            }
+            .onDelete { offsets in
+                if let index = offsets.first { designPendingDeletion = model.designs[index] }
+            }
+            .onMove { source, destination in
+                model.move(fromOffsets: source, toOffset: destination)
+            }
+        }
+        .overlay {
+            if model.designs.isEmpty {
+                ContentUnavailableView("No widgets yet", systemImage: "square.grid.2x2", description: Text("Tap + to design one."))
+            }
+        }
+        .navigationTitle("Manage widgets")
+        .navigationDestination(for: UUID.self) { id in
+            EditWidgetView(designID: id)
+        }
+        .navigationDestination(item: $openedDesignID) { id in
+            EditWidgetView(designID: id)
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if !model.designs.isEmpty { EditButton() }
+                Button("Add Widget", systemImage: "plus") {
+                    openedDesignID = model.add().id
+                }
+            }
+        }
+        .alert(
+            "Delete “\(designPendingDeletion?.name ?? "")”?",
+            isPresented: Binding(
+                get: { designPendingDeletion != nil },
+                set: { if !$0 { designPendingDeletion = nil } }
+            )
+        ) {
+            Button("Delete", role: .destructive) {
+                if let design = designPendingDeletion { model.delete(id: design.id) }
+                designPendingDeletion = nil
+            }
+            Button("Cancel", role: .cancel) { designPendingDeletion = nil }
+        } message: {
+            Text("Home screen widgets showing it will ask you to choose another one.")
+        }
+        .alert(
+            "Rename widget",
+            isPresented: Binding(
+                get: { designBeingRenamed != nil },
+                set: { if !$0 { designBeingRenamed = nil } }
+            )
+        ) {
+            TextField("Name", text: $newName)
+            Button("Save") {
+                if let design = designBeingRenamed { model.rename(id: design.id, to: newName) }
+                designBeingRenamed = nil
+            }
+            Button("Cancel", role: .cancel) { designBeingRenamed = nil }
+        }
+    }
+
+    private func startRenaming(_ design: WidgetDesign) {
+        newName = design.name
+        designBeingRenamed = design
     }
 }
 
@@ -12,4 +106,5 @@ struct ManageWidgetsView: View {
     NavigationStack {
         ManageWidgetsView()
     }
+    .environment(WidgetDesignsModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-designs.json")))
 }

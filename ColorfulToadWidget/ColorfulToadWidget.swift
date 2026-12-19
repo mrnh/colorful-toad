@@ -1,38 +1,73 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Static content: the widget never changes, so one entry and no refreshes.
-struct Provider: TimelineProvider {
-    func placeholder(in context: Context) -> ToadEntry { ToadEntry(date: .now) }
-
-    func getSnapshot(in context: Context, completion: @escaping (ToadEntry) -> Void) {
-        completion(ToadEntry(date: .now))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<ToadEntry>) -> Void) {
-        completion(Timeline(entries: [ToadEntry(date: .now)], policy: .never))
-    }
+struct DesignEntry: TimelineEntry {
+    let date: Date
+    /// `nil` when no design is chosen yet, or the chosen one was deleted.
+    let design: WidgetDesign?
 }
 
-struct ToadEntry: TimelineEntry {
-    let date: Date
+struct Provider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> DesignEntry {
+        DesignEntry(date: .now, design: .sample(name: "Widget"))
+    }
+
+    func snapshot(for configuration: SelectWidgetDesignIntent, in context: Context) async -> DesignEntry {
+        // The widget gallery shows a sample when nothing is chosen yet.
+        let entry = entry(for: configuration)
+        if entry.design == nil, context.isPreview {
+            return DesignEntry(date: .now, design: WidgetDesignStorage.load().first ?? .sample(name: "Widget"))
+        }
+        return entry
+    }
+
+    func timeline(for configuration: SelectWidgetDesignIntent, in context: Context) async -> Timeline<DesignEntry> {
+        // Content only changes when the user edits it; the app and the toggle intent trigger reloads.
+        Timeline(entries: [entry(for: configuration)], policy: .never)
+    }
+
+    private func entry(for configuration: SelectWidgetDesignIntent) -> DesignEntry {
+        let design = configuration.design.flatMap { chosen in
+            WidgetDesignStorage.load().first { $0.id == chosen.id }
+        }
+        return DesignEntry(date: .now, design: design)
+    }
 }
 
 struct ColorfulToadWidgetView: View {
+    let entry: DesignEntry
+
+    var body: some View {
+        Group {
+            if let design = entry.design {
+                WidgetDesignView(design: design, interaction: .widgetIntent)
+            } else {
+                ChooseWidgetPlaceholder()
+            }
+        }
+        .containerBackground(.background, for: .widget)
+    }
+}
+
+/// Shown until a design is picked, or after the picked one was deleted.
+private struct ChooseWidgetPlaceholder: View {
     var body: some View {
         HStack(spacing: 16) {
             Image("Frog")
                 .resizable()
                 .scaledToFit()
+                .frame(maxHeight: 90)
                 .accessibilityHidden(true)
-            Text("Colorful Toad")
-                .font(.title2.bold())
-                .foregroundStyle(.black)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Choose a widget")
+                    .font(.headline)
+                Text("Touch and hold, then tap Edit Widget.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Spacer(minLength: 0)
         }
-        .containerBackground(.white, for: .widget)
     }
 }
 
@@ -40,11 +75,11 @@ struct ColorfulToadWidget: Widget {
     let kind = "ColorfulToadWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: Provider()) { _ in
-            ColorfulToadWidgetView()
+        AppIntentConfiguration(kind: kind, intent: SelectWidgetDesignIntent.self, provider: Provider()) { entry in
+            ColorfulToadWidgetView(entry: entry)
         }
         .configurationDisplayName("Colorful Toad")
-        .description("The Colorful Toad.")
+        .description("Shows one of the widgets you designed in the app.")
         .supportedFamilies([.systemMedium])
     }
 }
@@ -59,5 +94,6 @@ struct ColorfulToadWidgetBundle: WidgetBundle {
 #Preview(as: .systemMedium) {
     ColorfulToadWidget()
 } timeline: {
-    ToadEntry(date: .now)
+    DesignEntry(date: .now, design: .sample(name: "Widget"))
+    DesignEntry(date: .now, design: nil)
 }

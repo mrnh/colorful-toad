@@ -101,9 +101,11 @@ struct EntryListView: View {
     }
     return EntryListView()
         .modelContainer(container)
+        .environment(WidgetDesignsModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-designs.json")))
 }
 
 #Preview("Empty") {
     EntryListView()
         .modelContainer(for: ListEntry.self, inMemory: true)
+        .environment(WidgetDesignsModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-designs.json")))
 }

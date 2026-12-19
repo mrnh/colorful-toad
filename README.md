@@ -1,8 +1,9 @@
 # Colorful Toad
 
 An iOS habit tracking app, built with SwiftUI. The main screen is a list (add, edit,
-delete with confirmation, reorder). Settings has a placeholder "Manage widgets" screen, and a medium
-home screen widget shows the frog and the app name.
+delete with confirmation, reorder). In Settings › Manage widgets you design
+medium home screen widgets (text, font, size, up to five toggles), then pick one on the home screen via
+Edit Widget. Toggles can be tapped right on the home screen.
 
 ## Requirements
 

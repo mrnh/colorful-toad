@@ -1,0 +1,77 @@
+import AppIntents
+import WidgetKit
+
+/// A design as App Intents sees it: what the user picks under "Edit Widget" on the home screen.
+struct WidgetDesignEntity: AppEntity {
+    let id: UUID
+    let name: String
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Widget"
+    static var defaultQuery = WidgetDesignQuery()
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)")
+    }
+
+    init(id: UUID, name: String) {
+        self.id = id
+        self.name = name
+    }
+
+    init(_ design: WidgetDesign) {
+        self.init(id: design.id, name: design.name)
+    }
+}
+
+struct WidgetDesignQuery: EntityQuery {
+    func entities(for identifiers: [UUID]) async throws -> [WidgetDesignEntity] {
+        WidgetDesignStorage.load()
+            .filter { identifiers.contains($0.id) }
+            .map(WidgetDesignEntity.init)
+    }
+
+    func suggestedEntities() async throws -> [WidgetDesignEntity] {
+        WidgetDesignStorage.load().map(WidgetDesignEntity.init)
+    }
+}
+
+/// Configuration of the home screen widget: which design it shows.
+struct SelectWidgetDesignIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Choose widget"
+    static var description = IntentDescription("Pick one of the widgets you designed in Colorful Toad.")
+
+    @Parameter(title: "Widget")
+    var design: WidgetDesignEntity?
+
+    init() {}
+
+    init(design: WidgetDesignEntity?) {
+        self.design = design
+    }
+}
+
+/// Runs when a toggle is tapped on the home screen. WidgetKit reloads the widget afterwards.
+struct FlipToggleIntent: AppIntent {
+    static var title: LocalizedStringResource = "Flip toggle"
+    static var isDiscoverable = false
+
+    @Parameter(title: "Widget ID")
+    var designID: String
+
+    @Parameter(title: "Toggle ID")
+    var toggleID: String
+
+    init() {}
+
+    init(designID: UUID, toggleID: UUID) {
+        self.designID = designID.uuidString
+        self.toggleID = toggleID.uuidString
+    }
+
+    func perform() async throws -> some IntentResult {
+        if let design = UUID(uuidString: designID), let toggle = UUID(uuidString: toggleID) {
+            try WidgetDesignStorage.flipToggle(designID: design, toggleID: toggle)
+        }
+        return .result()
+    }
+}

@@ -1,0 +1,128 @@
+import Foundation
+import Testing
+@testable import ColorfulToad
+
+struct WidgetDesignTests {
+    @Test func sampleHasTextAndOneToggle() {
+        let design = WidgetDesign.sample(name: "Widget 1")
+        #expect(design.text == "My widget")
+        #expect(design.toggles.count == 1)
+        #expect(design.toggles[0].isOn == false)
+    }
+
+    @Test func addToggleStopsAtFive() {
+        var design = WidgetDesign(name: "W", text: "")
+        for _ in 0..<7 { design.addToggle() }
+        #expect(design.toggles.count == WidgetDesign.maxToggles)
+        #expect(!design.canAddToggle)
+    }
+
+    @Test func textSizeIsClamped() {
+        var design = WidgetDesign(name: "W", text: "Hi", textSize: 99)
+        #expect(design.clampedTextSize == WidgetDesign.textSizeRange.upperBound)
+        design.textSize = 1
+        #expect(design.clampedTextSize == WidgetDesign.textSizeRange.lowerBound)
+    }
+
+    @Test func uniqueNameAddsNumber() {
+        #expect(WidgetDesign.uniqueName(base: "A", existing: []) == "A")
+        #expect(WidgetDesign.uniqueName(base: "A", existing: ["A"]) == "A 2")
+        #expect(WidgetDesign.uniqueName(base: "A", existing: ["A", "A 2"]) == "A 3")
+    }
+
+    @Test func duplicateGetsNewIDsAndCopyName() {
+        let original = WidgetDesign.sample(name: "Morning")
+        let copy = original.duplicated(existingNames: ["Morning"])
+        #expect(copy.id != original.id)
+        #expect(copy.toggles[0].id != original.toggles[0].id)
+        #expect(copy.name == "Morning copy")
+        #expect(copy.text == original.text)
+    }
+}
+
+struct WidgetDesignStorageTests {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("designs-\(UUID().uuidString).json")
+
+    @Test func missingFileLoadsEmpty() {
+        #expect(WidgetDesignStorage.load(from: url).isEmpty)
+    }
+
+    @Test func saveAndLoadRoundTrip() throws {
+        let designs = [WidgetDesign.sample(name: "A"), WidgetDesign(name: "B", text: "x", font: .serif, textSize: 14)]
+        try WidgetDesignStorage.save(designs, to: url)
+        #expect(WidgetDesignStorage.load(from: url) == designs)
+    }
+
+    @Test func flipToggleSavesNewState() throws {
+        let design = WidgetDesign.sample(name: "A")
+        try WidgetDesignStorage.save([design], to: url)
+        let flipped = try WidgetDesignStorage.flipToggle(designID: design.id, toggleID: design.toggles[0].id, at: url)
+        #expect(flipped)
+        #expect(WidgetDesignStorage.load(from: url)[0].toggles[0].isOn)
+    }
+
+    @Test func flipToggleOfDeletedDesignDoesNothing() throws {
+        try WidgetDesignStorage.save([], to: url)
+        let flipped = try WidgetDesignStorage.flipToggle(designID: UUID(), toggleID: UUID(), at: url)
+        #expect(!flipped)
+    }
+}
+
+@MainActor
+struct WidgetDesignsModelTests {
+    let url = FileManager.default.temporaryDirectory
+        .appendingPathComponent("model-\(UUID().uuidString).json")
+
+    private func makeModel() -> (WidgetDesignsModel, () -> Int) {
+        var reloads = 0
+        let model = WidgetDesignsModel(url: url, reloadWidgets: { reloads += 1 })
+        return (model, { reloads })
+    }
+
+    @Test func addPersistsAndReloadsWidgets() {
+        let (model, reloads) = makeModel()
+        model.add()
+        model.add()
+        #expect(model.designs.map(\.name) == ["Widget 1", "Widget 2"])
+        #expect(WidgetDesignStorage.load(from: url).count == 2)
+        #expect(reloads() == 2)
+    }
+
+    @Test func renameIgnoresBlankNames() {
+        let (model, _) = makeModel()
+        let design = model.add()
+        model.rename(id: design.id, to: "   ")
+        #expect(model.designs[0].name == "Widget 1")
+        model.rename(id: design.id, to: "  Morning ")
+        #expect(model.designs[0].name == "Morning")
+    }
+
+    @Test func duplicateInsertsBelowOriginal() {
+        let (model, _) = makeModel()
+        let first = model.add()
+        model.add()
+        model.duplicate(id: first.id)
+        #expect(model.designs.map(\.name) == ["Widget 1", "Widget 1 copy", "Widget 2"])
+    }
+
+    @Test func deleteAndMove() {
+        let (model, _) = makeModel()
+        let a = model.add()
+        model.add()
+        model.add()
+        model.move(fromOffsets: [0], toOffset: 3)
+        #expect(model.designs.map(\.name) == ["Widget 2", "Widget 3", "Widget 1"])
+        model.delete(id: a.id)
+        #expect(model.designs.map(\.name) == ["Widget 2", "Widget 3"])
+        #expect(WidgetDesignStorage.load(from: url).map(\.name) == ["Widget 2", "Widget 3"])
+    }
+
+    @Test func reloadPicksUpToggleFlippedOnHomeScreen() throws {
+        let (model, _) = makeModel()
+        let design = model.add()
+        try WidgetDesignStorage.flipToggle(designID: design.id, toggleID: design.toggles[0].id, at: url)
+        model.reload()
+        #expect(model.designs[0].toggles[0].isOn)
+    }
+}

@@ -1,0 +1,128 @@
+import AppIntents
+import SwiftUI
+
+extension WidgetFontStyle {
+    func font(size: Double) -> Font {
+        switch self {
+        case .standard: .system(size: size)
+        case .rounded: .system(size: size, design: .rounded)
+        case .serif: .system(size: size, design: .serif)
+        case .monospaced: .system(size: size, design: .monospaced)
+        case .bold: .system(size: size, weight: .bold)
+        }
+    }
+}
+
+extension WidgetColor {
+    var color: Color {
+        switch self {
+        case .green: .green
+        case .blue: .blue
+        case .orange: .orange
+        case .pink: .pink
+        case .purple: .purple
+        case .red: .red
+        case .yellow: .yellow
+        case .teal: .teal
+        case .indigo: .indigo
+        case .mint: .mint
+        }
+    }
+}
+
+/// The content of a medium (2×4) widget. Used on the home screen and for previews in the app,
+/// so the list shows exactly what the widget looks like.
+struct WidgetDesignView: View {
+    /// How tapping a toggle is handled.
+    enum Interaction {
+        /// Home screen: runs an App Intent in the widget extension.
+        case widgetIntent
+        /// In the app: calls the closure.
+        case action((WidgetToggle) -> Void)
+        /// Not tappable (list previews).
+        case none
+    }
+
+    let design: WidgetDesign
+    var interaction: Interaction = .none
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(design.text.isEmpty ? " " : design.text)
+                .font(design.font.font(size: design.clampedTextSize))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity)
+
+            if !design.toggles.isEmpty {
+                HStack(spacing: 0) {
+                    ForEach(design.toggles) { toggle in
+                        toggleButton(toggle)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func toggleButton(_ toggle: WidgetToggle) -> some View {
+        let label = ToggleCircleLabel(toggle: toggle)
+        switch interaction {
+        case .widgetIntent:
+            Button(intent: FlipToggleIntent(designID: design.id, toggleID: toggle.id)) { label }
+                .buttonStyle(.plain)
+        case .action(let action):
+            Button { action(toggle) } label: { label }
+                .buttonStyle(.plain)
+        case .none:
+            label
+        }
+    }
+}
+
+/// Circle (filled = on, outlined = off) with the toggle's name in small print below.
+struct ToggleCircleLabel: View {
+    let toggle: WidgetToggle
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ZStack {
+                if toggle.isOn {
+                    Circle().fill(toggle.color.color.gradient)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.white)
+                } else {
+                    Circle().strokeBorder(toggle.color.color, lineWidth: 3)
+                }
+            }
+            .frame(width: 40, height: 40)
+            .modifier(GlassCircle(isOn: toggle.isOn))
+
+            Text(toggle.name)
+                .font(.caption2)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(toggle.name)
+        .accessibilityValue(toggle.isOn ? "On" : "Off")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Liquid Glass sheen on iOS 26 and later; plain circles on older systems.
+private struct GlassCircle: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: .circle)
+        } else {
+            content.shadow(color: .black.opacity(isOn ? 0.15 : 0), radius: 2, y: 1)
+        }
+    }
+}

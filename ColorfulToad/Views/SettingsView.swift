@@ -15,4 +15,5 @@ struct SettingsView: View {
     NavigationStack {
         SettingsView()
     }
+    .environment(WidgetDesignsModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-designs.json")))
 }
