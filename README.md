@@ -1,7 +1,8 @@
 # Colorful Toad
 
-An iOS habit tracking app, built with SwiftUI. Currently a clean slate: the app shows only its name,
-and a medium home screen widget shows the frog and the app name.
+An iOS habit tracking app, built with SwiftUI. The main screen is a list (add, edit,
+delete with confirmation, reorder). Settings has a placeholder "Manage widgets" screen, and a medium
+home screen widget shows the frog and the app name.
 
 ## Requirements
 

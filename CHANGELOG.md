@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.3.0] - 2026-12-19 (build 7)
+
+- Main screen list: add, edit, delete (with confirmation) and reorder entries. Settings screen with an empty "Manage widgets" screen.
+
 ## [0.2.0] - 2026-12-19 (build 6)
 
 - Medium (2×4) home screen widget showing the frog and the app name.
