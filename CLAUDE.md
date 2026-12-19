@@ -2,9 +2,14 @@
 
 iOS app (SwiftUI). Xcode project: `ColorfulToad.xcodeproj`, app code in `ColorfulToad/`,
 tests in `ColorfulToadTests/`. Folder-synced groups: new files on disk are picked up automatically.
+Bundle ID: `com.mrnh.ColorfulToad` (tests: `com.mrnh.ColorfulToadTests`).
+
+## Scope
+- Do not build features that were not discussed with Marian first. Ask before adding anything.
 
 ## Git
-- Commit and push **directly to `main`**. No feature branches, no pull requests.
+- Commit and push **directly to `main`**. No pull requests.
+- If a branch is ever used, delete it (locally and on GitHub) once it is merged into `main`.
 
 ## Versioning
 - Semantic versioning MAJOR.MINOR.PATCH, stored as `MARKETING_VERSION` in the project;
@@ -15,3 +20,7 @@ tests in `ColorfulToadTests/`. Folder-synced groups: new files on disk are picke
   - `patch`: fixes and small changes
 - Run `scripts/bump-version.sh <major|minor|patch> "what changed"`. It updates the project
   and `CHANGELOG.md`. Commit, then tag `vX.Y.Z` and push the tag.
+
+## Testing
+- Run the unit tests (`xcodebuild test`) for **every** change.
+- Run the app in the simulator and check it by hand **only for minor and major** bumps.

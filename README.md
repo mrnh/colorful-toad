@@ -10,8 +10,7 @@ An iOS habit tracking app, built with SwiftUI. Currently a clean slate: it shows
 ## Getting started
 
 1. Open `ColorfulToad.xcodeproj` in Xcode.
-2. In the **ColorfulToad** target's *Signing & Capabilities*, pick your team and a bundle
-   identifier you own (the repository uses the placeholder `com.example.ColorfulToad`).
+2. In the **ColorfulToad** target's *Signing & Capabilities*, pick your team (bundle ID: `com.mrnh.ColorfulToad`).
 3. Run with ⌘R, test with ⌘U.
 
 ## Versioning

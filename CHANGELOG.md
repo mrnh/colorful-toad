@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.1.1] - 2026-12-19 (build 2)
+
+- Use bundle ID com.mrnh.ColorfulToad; add working rules to CLAUDE.md.
+
 ## [0.1.0] - 2026-12-19 (build 1)
 
 - Clean slate: the app shows only its name.
