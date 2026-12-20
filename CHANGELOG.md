@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.8.2] - 2026-12-20 (build 23)
+
+- Edit Entry: with the keyboard open, swiping down closes only the keyboard. Keyboard Done buttons removed. Widgets uses the same Edit/Done button as Habits.
+
 ## [0.8.1] - 2026-12-20 (build 22)
 
 - Keep the icon inside triangle badges; save habit changes right away so a quick close doesn't lose them

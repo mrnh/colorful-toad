@@ -8,6 +8,9 @@ struct ManageWidgetsView: View {
     @State private var designBeingRenamed: WidgetDesign?
     @State private var newName = ""
     @State private var openedDesignID: UUID?
+    @State private var editMode: EditMode = .inactive
+
+    private var isEditing: Bool { editMode.isEditing }
 
     var body: some View {
         List {
@@ -47,6 +50,7 @@ struct ManageWidgetsView: View {
                 model.move(fromOffsets: source, toOffset: destination)
             }
         }
+        .environment(\.editMode, $editMode)
         .overlay {
             if model.designs.isEmpty {
                 ContentUnavailableView("No widgets yet", systemImage: "square.grid.2x2", description: Text("Tap + to design one."))
@@ -58,7 +62,13 @@ struct ManageWidgetsView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                if !model.designs.isEmpty { EditButton() }
+                // Same text button as on Habits ("Edit" / "Done"), not the system checkmark.
+                if !model.designs.isEmpty || isEditing {
+                    Button(isEditing ? "Done" : "Edit") {
+                        withAnimation { editMode = isEditing ? .inactive : .active }
+                    }
+                    .fontWeight(isEditing ? .semibold : .regular)
+                }
                 Button("Add Widget", systemImage: "plus") {
                     openedDesignID = model.add().id
                 }

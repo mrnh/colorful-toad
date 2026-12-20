@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Visual editor for one widget design. Changes are saved as you make them.
 struct EditWidgetView: View {
@@ -78,14 +77,8 @@ private struct EditWidgetForm: View {
         }
         .navigationTitle("Edit widget")
         .navigationBarTitleDisplayMode(.inline)
-        // Keyboard: swipe down on the form, or tap Done above the keys, to close it.
+        // Keyboard: swipe down on the form, or press Return, to close it.
         .scrollDismissesKeyboard(.interactively)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") { dismissKeyboard() }
-            }
-        }
         .onChange(of: design) { _, newValue in
             onChange(newValue)
         }
@@ -123,12 +116,6 @@ private struct ToggleEditorRow: View {
         }
         .padding(.vertical, 4)
     }
-}
-
-/// Closes the keyboard, whichever text field has focus.
-@MainActor
-private func dismissKeyboard() {
-    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 }
 
 /// Drop-down for the font, with every option written in its own style.

@@ -102,11 +102,10 @@ struct EntryEditorView: View {
                     Button("Save", action: save)
                         .disabled(EntryOrdering.normalizedTitle(title) == nil || schedule.recurrence == nil)
                 }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") { isTitleFocused = false }
-                }
             }
+            // While the keyboard is open, a swipe down closes only the keyboard (via the form's
+            // scroll), not the whole sheet. With the keyboard closed, the swipe closes the sheet.
+            .interactiveDismissDisabled(isTitleFocused)
             .onAppear {
                 // Only a new entry starts with the keyboard open.
                 if entry == nil { isTitleFocused = true }
