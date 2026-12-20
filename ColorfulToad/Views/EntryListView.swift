@@ -39,6 +39,13 @@ struct EntryListView: View {
                 .onMove(perform: isEditing ? move : nil)
             }
             .environment(\.editMode, $editMode)
+            .safeAreaInset(edge: .bottom) {
+                Text(AppVersion.label)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
             .overlay {
                 if entries.isEmpty {
                     ContentUnavailableView("No entries yet", systemImage: "list.bullet", description: Text("Tap + to add one."))

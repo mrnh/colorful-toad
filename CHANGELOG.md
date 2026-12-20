@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.6.1] - 2026-12-20 (build 17)
+
+- Main screen shows the app version at the bottom.
+
 ## [0.6.0] - 2026-12-20 (build 16)
 
 - List entries get a time period: daily, weekly (several weekdays), every nth week, monthly (last day in short months), every nth day (from a start date), every workday.
