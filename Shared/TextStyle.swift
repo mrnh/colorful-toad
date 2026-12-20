@@ -11,8 +11,9 @@ struct TextStyle: Codable, Hashable, Sendable {
     var isItalic = false
     var alignment: TextAlignmentOption = .leading
 
-    /// A habit's text starts as "Text", centered.
-    static let habitDefault = TextStyle(text: "Text", alignment: .center)
+    /// A habit's text starts as "Text", centered, at about a third of a grid cell's height
+    /// (a cell is about 32 pt high).
+    static let habitDefault = TextStyle(text: "Text", textSize: 10, alignment: .center)
 
     var color: Color {
         colorHex.isEmpty ? Color.primary : HexColor.color(from: colorHex)

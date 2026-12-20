@@ -1,58 +1,34 @@
 import SwiftUI
 
-/// Size picker: a small 8 × 4 grid like the widget's. Tap the cell that should be the
-/// bottom-right corner; the size runs from the top-left cell to there.
-struct GridSizePicker: View {
+/// Width and height in widget grid cells, each with − / + buttons.
+struct SizeSteppers: View {
     @Binding var size: EntryContainerSize
-    var accent: Color = .accentColor
-
-    private let columns = EntryContainerSize.widthRange.upperBound
-    private let rows = EntryContainerSize.heightRange.upperBound
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Size")
-                Spacer()
-                Text("\(size.width) × \(size.height)")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-            GeometryReader { proxy in
-                let cell = CGSize(width: proxy.size.width / CGFloat(columns), height: proxy.size.height / CGFloat(rows))
-                ZStack(alignment: .topLeading) {
-                    ForEach(0..<rows, id: \.self) { row in
-                        ForEach(0..<columns, id: \.self) { column in
-                            let isOn = column < size.width && row < size.height
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(isOn ? accent : Color.secondary.opacity(0.15))
-                                .padding(2)
-                                .frame(width: cell.width, height: cell.height)
-                                .offset(x: CGFloat(column) * cell.width, y: CGFloat(row) * cell.height)
-                        }
-                    }
-                }
-                .contentShape(.rect)
-                .onTapGesture { location in
-                    let column = Int(location.x / cell.width)
-                    let row = Int(location.y / cell.height)
-                    size = EntryContainerSize(width: column + 1, height: row + 1)
-                }
-            }
-            // Cells keep roughly the widget's proportions (about 38 × 32 pt).
-            .aspectRatio(CGFloat(columns) * EntryContainerSize.cellAspectRatio / CGFloat(rows), contentMode: .fit)
-            .accessibilityElement()
-            .accessibilityLabel("Size")
-            .accessibilityValue("\(size.width) by \(size.height) cells")
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: size = EntryContainerSize(width: size.width + 1, height: size.height)
-                case .decrement: size = EntryContainerSize(width: size.width - 1, height: size.height)
-                @unknown default: break
-                }
-            }
+        Stepper(value: width, in: EntryContainerSize.widthRange) {
+            row("Width", value: size.width)
         }
-        .padding(.vertical, 4)
+        Stepper(value: height, in: EntryContainerSize.heightRange) {
+            row("Height", value: size.height)
+        }
+    }
+
+    private func row(_ title: String, value: Int) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Text("\(value)")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var width: Binding<Int> {
+        Binding { size.width } set: { size = EntryContainerSize(width: $0, height: size.height) }
+    }
+
+    private var height: Binding<Int> {
+        Binding { size.height } set: { size = EntryContainerSize(width: size.width, height: $0) }
     }
 }
 

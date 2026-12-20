@@ -46,9 +46,11 @@ struct TextEditorView: View {
                 }
 
                 Section {
-                    GridSizePicker(size: $size)
+                    SizeSteppers(size: $size)
+                } header: {
+                    Text("Size")
                 } footer: {
-                    Text("Tap the cell where the text's area should end.")
+                    Text("In cells of the widget grid: width 1–\(EntryContainerSize.widthRange.upperBound), height 1–\(EntryContainerSize.heightRange.upperBound).")
                 }
 
                 TextStyleSections(style: $style, textFooter: "Shown in the widget. Text that doesn't fit is cut off with “…”.")

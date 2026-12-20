@@ -3,6 +3,7 @@ import SwiftUI
 /// List of the user's widget designs, each shown as it looks on the home screen.
 struct ManageWidgetsView: View {
     @Environment(WidgetDesignsModel.self) private var model
+    @Environment(\.widgetComponents) private var components
 
     @State private var designPendingDeletion: WidgetDesign?
     @State private var designBeingRenamed: WidgetDesign?
@@ -19,9 +20,17 @@ struct ManageWidgetsView: View {
                     EditWidgetView(designID: design.id)
                 } label: {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(design.name)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: 6) {
+                            Text(design.name)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            if !WidgetGridLayout.misplacedTiles(in: design.tiles, components: components).isEmpty {
+                                Label("Doesn't fit", systemImage: "exclamationmark.triangle.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.red)
+                                    .accessibilityLabel("Some items no longer fit. Open the widget to fix them.")
+                            }
+                        }
                         WidgetCard(design: design)
                     }
                     .padding(.vertical, 6)

@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.16.0] - 2026-12-20 (build 37)
+
+- Size via −/+ steppers again; icon size up to 250 %; habit text defaults to 10 pt; 'Configure text' row with styled preview; footers under Shape/Text removed; collapsible Habits/Text sections; tiles that no longer fit are marked red in Edit widget and flagged in the Widgets list.
+
 ## [0.15.0] - 2026-12-20 (build 36)
 
 - Habit editor: size via tap grid (also for texts), icon and shape size sliders, separate icon and shape colors, optional text (top/center/bottom) with its own style screen. Components edit mode shows an Open/Done status pill.

@@ -17,6 +17,9 @@ struct ComponentsView: View {
     @State private var textBeingEdited: TextComponent?
     @State private var pendingDeletion: PendingDeletion?
     @State private var editMode: EditMode = .inactive
+    /// Collapsible sections, expanded by default.
+    @State private var showsHabits = true
+    @State private var showsTexts = true
 
     private enum PendingDeletion {
         case habit(ListEntry)
@@ -37,23 +40,31 @@ struct ComponentsView: View {
         NavigationStack {
             List {
                 if !entries.isEmpty {
-                    Section("Habits") {
-                        ForEach(entries) { entry in
-                            habitRow(entry)
+                    Section {
+                        if showsHabits {
+                            ForEach(entries) { entry in
+                                habitRow(entry)
+                            }
+                            // Delete and reorder only in edit mode: no swipe-to-delete, no long-press drag.
+                            .onDelete(perform: isEditing ? askToDeleteHabit : nil)
+                            .onMove(perform: isEditing ? moveHabits : nil)
                         }
-                        // Delete and reorder only in edit mode: no swipe-to-delete, no long-press drag.
-                        .onDelete(perform: isEditing ? askToDeleteHabit : nil)
-                        .onMove(perform: isEditing ? moveHabits : nil)
+                    } header: {
+                        SectionToggleHeader(title: "Habits", count: entries.count, isExpanded: $showsHabits)
                     }
                 }
 
                 if !texts.isEmpty {
-                    Section("Text") {
-                        ForEach(texts) { text in
-                            textRow(text)
+                    Section {
+                        if showsTexts {
+                            ForEach(texts) { text in
+                                textRow(text)
+                            }
+                            .onDelete(perform: isEditing ? askToDeleteText : nil)
+                            .onMove(perform: isEditing ? moveTexts : nil)
                         }
-                        .onDelete(perform: isEditing ? askToDeleteText : nil)
-                        .onMove(perform: isEditing ? moveTexts : nil)
+                    } header: {
+                        SectionToggleHeader(title: "Text", count: texts.count, isExpanded: $showsTexts)
                     }
                 }
             }
@@ -234,6 +245,37 @@ struct ComponentsView: View {
     private func moveTexts(from source: IndexSet, to destination: Int) {
         EntryOrdering.move(texts, fromOffsets: source, toOffset: destination)
         try? modelContext.save()
+    }
+}
+
+/// Section title that collapses or expands its section; shows how many items are hidden.
+private struct SectionToggleHeader: View {
+    let title: String
+    let count: Int
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        Button {
+            withAnimation { isExpanded.toggle() }
+        } label: {
+            HStack {
+                Text(title)
+                if !isExpanded {
+                    Text("\(count)")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed, \(count) items")
+        .accessibilityHint(isExpanded ? "Hides this section's items" : "Shows this section's items")
     }
 }
 

@@ -152,3 +152,28 @@ struct TextComponentTests {
         #expect(t.snapshot.width == 8 && t.snapshot.height == 1)
     }
 }
+
+struct MisplacedTileTests {
+    private func habit(_ width: Int, _ height: Int) -> HabitSnapshot {
+        HabitSnapshot(id: UUID(), title: "H", iconName: "star.fill", shapeName: "circle",
+                      colorHex: "#34C759", width: width, height: height)
+    }
+
+    @Test func tilesThatFitAreFine() {
+        let a = habit(2, 2), b = habit(2, 2)
+        let tiles = [WidgetTile(componentID: a.id, column: 0, row: 0), WidgetTile(componentID: b.id, column: 2, row: 0)]
+        let components = WidgetComponents(habits: [a.id: a, b.id: b])
+        #expect(WidgetGridLayout.misplacedTiles(in: tiles, components: components).isEmpty)
+    }
+
+    @Test func grownTileSticksOutOrOverlaps() {
+        let wide = habit(4, 1), small = habit(1, 1)
+        let sticksOut = WidgetTile(componentID: wide.id, column: 6, row: 0)   // columns 6…9
+        let fine = WidgetTile(componentID: small.id, column: 0, row: 3)
+        let overlapping = WidgetTile(componentID: wide.id, column: 0, row: 3) // covers `fine`
+        let components = WidgetComponents(habits: [wide.id: wide, small.id: small])
+        let misplaced = WidgetGridLayout.misplacedTiles(in: [sticksOut, fine, overlapping], components: components)
+        #expect(misplaced == [sticksOut.id, fine.id, overlapping.id])
+        #expect(WidgetGridLayout.misplacedTiles(in: [fine], components: components).isEmpty)
+    }
+}

@@ -20,7 +20,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     var iconColorHex: String
     /// Shape side as a share of the container's shorter side (0.3…1.5; above 1 it is cut off).
     var shapeScale: Double
-    /// Icon size relative to its default size in the shape (0.5…1.5).
+    /// Icon size relative to its default size in the shape (0.5…2.5).
     var iconScale: Double
     /// Optional text above, below or on top of the shape.
     var label: HabitLabel?
@@ -28,7 +28,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     static let defaultIconColorHex = "#FFFFFF"
     static let defaultShapeScale = 0.8
     static let shapeScaleRange: ClosedRange<Double> = 0.3...1.5
-    static let iconScaleRange: ClosedRange<Double> = 0.5...1.5
+    static let iconScaleRange: ClosedRange<Double> = 0.5...2.5
 
     var shape: EntryShape { EntryShape(rawValue: shapeName) ?? .circle }
 

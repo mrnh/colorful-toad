@@ -191,10 +191,20 @@ private struct EditWidgetForm: View {
                         .allowsHitTesting(false)
                 }
 
+                let misplaced = WidgetGridLayout.misplacedTiles(in: design.tiles, components: components)
                 ForEach(design.tiles) { tile in
                     if let tileArea = WidgetGridLayout.area(of: tile, in: components) {
                         let frame = WidgetGridLayout.frame(of: tileArea, in: proxy.size)
                         ComponentTileView(id: tile.componentID, components: components, showsOutline: true)
+                            // Grew after it was placed: sticks out or overlaps. Move it or make it smaller.
+                            .overlay {
+                                if misplaced.contains(tile.id) {
+                                    Rectangle()
+                                        .fill(Color.red.opacity(0.25))
+                                        .overlay(Rectangle().stroke(Color.red, lineWidth: 2))
+                                        .allowsHitTesting(false)
+                                }
+                            }
                             .frame(width: frame.width, height: frame.height)
                             .contentShape(.rect)
                             .opacity(dragging == .tile(tile.id) ? 0.3 : 1)

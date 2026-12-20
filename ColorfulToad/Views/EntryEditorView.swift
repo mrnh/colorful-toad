@@ -62,9 +62,11 @@ struct EntryEditorView: View {
                 }
 
                 Section {
-                    GridSizePicker(size: $size, accent: shapeColor)
+                    SizeSteppers(size: $size)
+                } header: {
+                    Text("Size")
                 } footer: {
-                    Text("Tap the cell where the habit's area should end.")
+                    Text("In cells of the widget grid: width 1–\(EntryContainerSize.widthRange.upperBound), height 1–\(EntryContainerSize.heightRange.upperBound).")
                 }
 
                 iconSection
@@ -157,8 +159,6 @@ struct EntryEditorView: View {
             ColorPicker("Shape color", selection: $shapeColor, supportsOpacity: false)
         } header: {
             Text("Shape")
-        } footer: {
-            Text("Above 100 %, the shape is cut off at the habit's area.")
         }
     }
 
@@ -175,21 +175,22 @@ struct EntryEditorView: View {
                     HabitTextStyleScreen(style: $textStyle, preview: { preview })
                 } label: {
                     HStack {
-                        Text("Text style")
-                        Spacer()
-                        Text(textStyle.text)
-                            .lineLimit(1)
-                            .foregroundStyle(.secondary)
+                        Text("Configure text")
+                        Spacer(minLength: 12)
+                        // The text as it looks, capped so it fits the row.
+                        StyledText(style: rowPreviewStyle, lineLimit: 1)
                     }
                 }
             }
         } header: {
             Text("Text")
-        } footer: {
-            if showsText {
-                Text("Top and bottom put the text above or below the shape. Center puts it on top of the shape.")
-            }
         }
+    }
+
+    private var rowPreviewStyle: TextStyle {
+        var style = textStyle
+        style.textSize = min(style.textSize, 20)
+        return style
     }
 
     // MARK: - Saving
@@ -228,7 +229,7 @@ private struct HabitTextStyleScreen<Preview: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .top, spacing: 0) { preview() }
-        .navigationTitle("Text style")
+        .navigationTitle("Configure text")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
