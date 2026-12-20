@@ -52,7 +52,7 @@ struct ManageWidgetsView: View {
                 ContentUnavailableView("No widgets yet", systemImage: "square.grid.2x2", description: Text("Tap + to design one."))
             }
         }
-        .navigationTitle("Manage widgets")
+        .navigationTitle("Widgets")
         .navigationDestination(item: $openedDesignID) { id in
             EditWidgetView(designID: id)
         }

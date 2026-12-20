@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.8.0] - 2026-12-20 (build 21)
+
+- Bottom navigation: Habits (main list), Widgets (widget designer, moved out of Settings), Settings (empty).
+
 ## [0.7.2] - 2026-12-20 (build 20)
 
 - Commits are authored as mrnh (Claude as co-author).

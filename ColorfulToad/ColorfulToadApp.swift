@@ -8,7 +8,7 @@ struct ColorfulToadApp: App {
 
     var body: some Scene {
         WindowGroup {
-            EntryListView()
+            RootTabView()
                 .environment(widgetDesigns)
         }
         .modelContainer(for: ListEntry.self)

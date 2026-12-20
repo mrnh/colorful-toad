@@ -51,15 +51,8 @@ struct EntryListView: View {
                     ContentUnavailableView("No entries yet", systemImage: "list.bullet", description: Text("Tap + to add one."))
                 }
             }
-            .navigationTitle("Colorful Toad")
+            .navigationTitle("Habits")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink {
-                        SettingsView()
-                    } label: {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if !entries.isEmpty || isEditing {
                         Button(isEditing ? "Done" : "Edit") {
