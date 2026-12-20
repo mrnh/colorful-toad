@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.17.1] - 2026-12-20 (build 39)
+
+- Component editor previews show the real widget size (about 38 × 32 pt per cell), so e.g. 2×2 and 2×3 differ.
+
 ## [0.17.0] - 2026-12-20 (build 38)
 
 - 100 icons to choose from; the icon list moved into an overlay opened from the Icon row.

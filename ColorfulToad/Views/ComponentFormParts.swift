@@ -32,20 +32,20 @@ struct SizeSteppers: View {
     }
 }
 
-/// A component drawn at widget scale (one cell ≈ 38 × 32 pt) inside a dashed outline,
-/// scaled down to fit `maxSize`. Used for the pinned previews in the editors.
+/// A component at the size it has in the widget (one grid cell ≈ 38 × 32 pt of a medium
+/// widget's 306 × 126 pt content area), inside its dashed outline. Used for the pinned previews.
 struct ComponentPreview<Content: View>: View {
+    static var cellSize: CGSize {
+        CGSize(width: 306 / CGFloat(WidgetGuides.columns), height: 126 / CGFloat(WidgetGuides.rows))
+    }
+
     let size: EntryContainerSize
-    var maxSize = CGSize(width: 300, height: 72)
     @ViewBuilder var content: Content
 
     var body: some View {
-        let frame = EntryContainerPreview.fittedSize(aspectRatio: size.aspectRatio, in: maxSize)
-        let fullSize = CGSize(width: CGFloat(size.width) * 38.25, height: CGFloat(size.height) * 31.5)
         content
-            .frame(width: fullSize.width, height: fullSize.height)
-            .scaleEffect(min(frame.width / fullSize.width, frame.height / fullSize.height))
-            .frame(width: frame.width, height: frame.height)
+            .frame(width: CGFloat(size.width) * Self.cellSize.width,
+                   height: CGFloat(size.height) * Self.cellSize.height)
     }
 }
 
