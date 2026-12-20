@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.7.2] - 2026-12-20 (build 20)
+
+- Commits are authored as mrnh (Claude as co-author).
+
 ## [0.7.1] - 2026-12-20 (build 19)
 
 - Edit widget: font back in a drop-down, each option previewed in its own style.

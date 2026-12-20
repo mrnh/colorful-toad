@@ -11,6 +11,8 @@ Bundle ID: `com.mrnh.ColorfulToad` (tests: `com.mrnh.ColorfulToadTests`, widget:
 
 ## Git
 - Commit and push **directly to `main`**. No pull requests.
+- Commit as Marian so commits count on their GitHub profile: author `mrnh <42982809+mrnh@users.noreply.github.com>`
+  (set with `git config user.name` / `user.email` in the clone), and keep the `Co-Authored-By: Claude …` trailer.
 - If a branch is ever used, delete it (locally and on GitHub) once it is merged into `main`.
 
 ## Versioning
