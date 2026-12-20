@@ -31,7 +31,7 @@ private struct EditWidgetForm: View {
                     if let index = design.toggles.firstIndex(where: { $0.id == toggle.id }) {
                         design.toggles[index].isOn.toggle()
                     }
-                })
+                }, showsGuides: true)
                 .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
                 .listRowBackground(Color.clear)
             } footer: {
@@ -46,10 +46,25 @@ private struct EditWidgetForm: View {
             Section("Text") {
                 TextField("Text (optional)", text: $design.text)
                     .submitLabel(.done)
-                Picker("Font", selection: $design.font) {
-                    ForEach(WidgetFontStyle.allCases) { style in
-                        Text(style.displayName).tag(style)
+                // Each option is written in its own style, so the choice shows what you get.
+                ForEach(WidgetFontStyle.allCases) { style in
+                    Button {
+                        design.font = style
+                    } label: {
+                        HStack {
+                            Text(style.displayName)
+                                .font(style.font(size: 17))
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            if design.font == style {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(.tint)
+                                    .fontWeight(.semibold)
+                            }
+                        }
+                        .contentShape(.rect)
                     }
+                    .accessibilityAddTraits(design.font == style ? .isSelected : [])
                 }
                 VStack(alignment: .leading) {
                     Text("Size: \(Int(design.textSize)) pt")

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import ColorfulToad
@@ -124,5 +125,19 @@ struct WidgetDesignsModelTests {
         try WidgetDesignStorage.flipToggle(designID: design.id, toggleID: design.toggles[0].id, at: url)
         model.reload()
         #expect(model.designs[0].toggles[0].isOn)
+    }
+}
+
+struct WidgetGuidesTests {
+    @Test func gridDividesIntoQuartersAndEighths() {
+        #expect(WidgetGuides.rows == 4)
+        #expect(WidgetGuides.columns == 8)
+    }
+
+    @Test func pathCoversContentArea() {
+        let rect = CGRect(x: 0, y: 0, width: 300, height: 120)
+        let bounds = WidgetGuides().path(in: rect).boundingRect
+        #expect(abs(bounds.width - 300) < 0.001)
+        #expect(abs(bounds.height - 120) < 0.001)
     }
 }
