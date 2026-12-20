@@ -20,6 +20,7 @@ struct ComponentsView: View {
     /// Collapsible sections, expanded by default.
     @State private var showsHabits = true
     @State private var showsTexts = true
+    @State private var showsIntelligent = true
 
     private enum PendingDeletion {
         case habit(ListEntry)
@@ -67,15 +68,20 @@ struct ComponentsView: View {
                         SectionToggleHeader(title: "Text", count: texts.count, isExpanded: $showsTexts)
                     }
                 }
+
+                // Placeholder for components that will compute their content; none exist yet.
+                if !isEmpty {
+                    Section {
+                        if showsIntelligent {
+                            Text("Coming later.")
+                                .foregroundStyle(.secondary)
+                        }
+                    } header: {
+                        SectionToggleHeader(title: "Intelligent Components", count: 0, isExpanded: $showsIntelligent)
+                    }
+                }
             }
             .environment(\.editMode, $editMode)
-            .safeAreaInset(edge: .bottom) {
-                Text(AppVersion.label)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
             .overlay {
                 if isEmpty {
                     ContentUnavailableView("No components yet", systemImage: "square.on.square", description: Text("Tap + to add a habit or a text."))
@@ -150,13 +156,15 @@ struct ComponentsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
                         .foregroundStyle(.primary)
-                    Text("\(entry.recurrence.summary()) · \(entry.containerWidth)×\(entry.containerHeight)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if !isEditing {
+                        Text("\(entry.containerWidth)×\(entry.containerHeight)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 0)
+                statusFlag(entry)
                 if isEditing {
-                    statusFlag(entry)
                     duplicateButton(name: entry.title) { duplicateHabit(entry) }
                 }
             }
@@ -173,7 +181,9 @@ struct ComponentsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(text.name)
                         .foregroundStyle(.primary)
-                    Text("\(text.text.isEmpty ? "No text" : text.text) · \(text.size.width)×\(text.size.height)")
+                    Text(isEditing
+                         ? (text.text.isEmpty ? "No text" : text.text)
+                         : "\(text.text.isEmpty ? "No text" : text.text) · \(text.size.width)×\(text.size.height)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -187,7 +197,7 @@ struct ComponentsView: View {
         .tint(.primary)
     }
 
-    /// Edit mode only: a pill with the habit's status ("Open" gray, "Done" green); tapping it switches.
+    /// A pill with the habit's status ("Open" gray, "Done" green); tapping it switches.
     private func statusFlag(_ entry: ListEntry) -> some View {
         let isDone = components.isDone(entry.habitID)
         return Button {
@@ -249,7 +259,7 @@ struct ComponentsView: View {
 }
 
 /// Section title that collapses or expands its section; shows how many items are hidden.
-private struct SectionToggleHeader: View {
+struct SectionToggleHeader: View {
     let title: String
     let count: Int
     @Binding var isExpanded: Bool

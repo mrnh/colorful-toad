@@ -160,3 +160,10 @@ private struct GlassCircle: ViewModifier {
         }
     }
 }
+
+/// A design's background: its custom color, or the system background (white, or black in dark mode).
+enum WidgetBackground {
+    static func style(_ hex: String) -> AnyShapeStyle {
+        hex.isEmpty ? AnyShapeStyle(.background) : AnyShapeStyle(HexColor.color(from: hex))
+    }
+}

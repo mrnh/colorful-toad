@@ -16,6 +16,9 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     var toggles: [WidgetToggle]
     /// Components placed on the 8 × 4 grid.
     var tiles: [WidgetTile]
+    /// "#RRGGBB", or empty for the system background (white, or black in dark mode).
+    var backgroundHex: String
+    var margin: WidgetMargin
 
     init(
         id: UUID = UUID(),
@@ -24,7 +27,9 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         font: WidgetFontStyle = .standard,
         textSize: Double = 20,
         toggles: [WidgetToggle] = [],
-        tiles: [WidgetTile] = []
+        tiles: [WidgetTile] = [],
+        backgroundHex: String = "",
+        margin: WidgetMargin = .standard
     ) {
         self.id = id
         self.name = name
@@ -33,10 +38,12 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         self.textSize = textSize
         self.toggles = toggles
         self.tiles = tiles
+        self.backgroundHex = backgroundHex
+        self.margin = margin
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, font, textSize, toggles, tiles
+        case id, name, text, font, textSize, toggles, tiles, backgroundHex, margin
     }
 
     /// Tolerates designs saved before tiles existed (and any missing older field).
@@ -49,6 +56,8 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         textSize = try c.decodeIfPresent(Double.self, forKey: .textSize) ?? 20
         toggles = try c.decodeIfPresent([WidgetToggle].self, forKey: .toggles) ?? []
         tiles = try c.decodeIfPresent([WidgetTile].self, forKey: .tiles) ?? []
+        backgroundHex = try c.decodeIfPresent(String.self, forKey: .backgroundHex) ?? ""
+        margin = (try? c.decodeIfPresent(WidgetMargin.self, forKey: .margin)) ?? .standard
     }
 
     /// A new design starts empty.
@@ -130,6 +139,26 @@ struct WidgetToggle: Codable, Identifiable, Hashable, Sendable {
         self.color = color
         self.isOn = isOn
     }
+}
+
+/// Space between the widget's edge and the 8 × 4 grid.
+enum WidgetMargin: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// The system's usual widget margins (16 pt on most iPhones).
+    case standard
+    /// The grid reaches the widget's edges, so everything on it gets larger.
+    case none
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .standard: "Default"
+        case .none: "None"
+        }
+    }
+
+    /// Margin used in the app's previews.
+    var previewPadding: CGFloat { self == .standard ? 16 : 0 }
 }
 
 /// The five text styles offered in the editor.

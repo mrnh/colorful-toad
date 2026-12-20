@@ -49,17 +49,23 @@ struct Provider: AppIntentTimelineProvider {
 
 struct ColorfulToadWidgetView: View {
     let entry: DesignEntry
+    /// The system's usual margins; applied by hand because they're turned off for "None".
+    @Environment(\.widgetContentMargins) private var systemMargins
 
     var body: some View {
         Group {
             if let design = entry.design {
                 WidgetDesignView(design: design, interaction: .widgetIntent)
                     .environment(\.widgetComponents, entry.components)
+                    .padding(design.margin == .standard ? systemMargins : EdgeInsets())
             } else {
                 ChooseWidgetPlaceholder()
+                    .padding(systemMargins)
             }
         }
-        .containerBackground(.background, for: .widget)
+        .containerBackground(for: .widget) {
+            Rectangle().fill(WidgetBackground.style(entry.design?.backgroundHex ?? ""))
+        }
     }
 }
 
@@ -94,6 +100,8 @@ struct ColorfulToadWidget: Widget {
         .configurationDisplayName("Colorful Toad")
         .description("Shows one of the widgets you designed in the app.")
         .supportedFamilies([.systemMedium])
+        // Margins are applied per design (Default or None) in ColorfulToadWidgetView.
+        .contentMarginsDisabled()
     }
 }
 

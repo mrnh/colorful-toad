@@ -16,17 +16,18 @@ struct ManageWidgetsView: View {
     var body: some View {
         List {
             ForEach(model.designs) { design in
-                NavigationLink {
-                    EditWidgetView(designID: design.id)
+                // A button rather than a NavigationLink, so the row has no chevron.
+                Button {
+                    openedDesignID = design.id
                 } label: {
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 6) {
+                        HStack {
                             Text(design.name)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.secondary)
+                            Spacer()
                             if !WidgetGridLayout.misplacedTiles(in: design.tiles, components: components).isEmpty {
-                                Label("Doesn't fit", systemImage: "exclamationmark.triangle.fill")
-                                    .font(.caption.weight(.semibold))
+                                Image(systemName: "exclamationmark.triangle.fill")
                                     .foregroundStyle(.red)
                                     .accessibilityLabel("Some items no longer fit. Open the widget to fix them.")
                             }
@@ -35,6 +36,7 @@ struct ManageWidgetsView: View {
                     }
                     .padding(.vertical, 6)
                 }
+                .tint(.primary)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     // Not role: .destructive, which would remove the row before the user confirms.
                     Button("Delete", systemImage: "trash") { designPendingDeletion = design }

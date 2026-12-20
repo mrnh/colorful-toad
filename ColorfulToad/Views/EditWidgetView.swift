@@ -53,8 +53,10 @@ private struct EditWidgetForm: View {
     private static let showsDetailSettings = false
 
     @State private var design: WidgetDesign
-    @State private var isRenaming = false
-    @State private var newName = ""
+    @State private var isShowingSettings = false
+    /// Collapsible sections, expanded by default.
+    @State private var showsHabits = true
+    @State private var showsTexts = true
     let onChange: (WidgetDesign) -> Void
 
     init(design: WidgetDesign, onChange: @escaping (WidgetDesign) -> Void) {
@@ -76,41 +78,61 @@ private struct EditWidgetForm: View {
     var body: some View {
         List {
             Section {
-                ForEach(entries) { entry in
-                    HabitSourceRow(entry: entry)
-                        .onDrag {
-                            startDrag(.component(entry.habitID))
-                        } preview: {
-                            dragPreview(width: entry.snapshot.width, height: entry.snapshot.height) {
-                                HabitTileView(habit: entry.snapshot)
+                if showsHabits {
+                    if entries.isEmpty {
+                        Text("Add habits on the Components tab first.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        FlowLayout(spacing: 12) {
+                            ForEach(entries) { entry in
+                                let habit = entry.snapshot
+                                ComponentSourceItem(name: habit.title, width: habit.width, height: habit.height) {
+                                    HabitTileView(habit: habit, showsOutline: true)
+                                }
+                                .onDrag {
+                                    startDrag(.component(habit.id))
+                                } preview: {
+                                    dragPreview(width: habit.width, height: habit.height) {
+                                        HabitTileView(habit: habit)
+                                    }
+                                }
                             }
                         }
+                        .padding(.vertical, 6)
+                    }
                 }
             } header: {
-                Text("Habits")
-            } footer: {
-                if entries.isEmpty {
-                    Text("Add habits on the Components tab first.")
-                }
+                SectionToggleHeader(title: "Habits", count: entries.count, isExpanded: $showsHabits)
             }
 
             Section {
-                ForEach(texts) { text in
-                    TextSourceRow(text: text.snapshot)
-                        .onDrag {
-                            startDrag(.component(text.componentID))
-                        } preview: {
-                            dragPreview(width: text.snapshot.width, height: text.snapshot.height) {
-                                TextTileView(text: text.snapshot)
+                if showsTexts {
+                    if texts.isEmpty {
+                        Text("Add texts on the Components tab first.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        FlowLayout(spacing: 12) {
+                            ForEach(texts) { component in
+                                let text = component.snapshot
+                                ComponentSourceItem(name: text.name, width: text.width, height: text.height) {
+                                    TextTileView(text: text, showsOutline: true)
+                                }
+                                .onDrag {
+                                    startDrag(.component(text.id))
+                                } preview: {
+                                    dragPreview(width: text.width, height: text.height) {
+                                        TextTileView(text: text)
+                                    }
+                                }
                             }
                         }
+                        .padding(.vertical, 6)
+                    }
                 }
             } header: {
-                Text("Text")
+                SectionToggleHeader(title: "Text", count: texts.count, isExpanded: $showsTexts)
             } footer: {
-                Text(texts.isEmpty
-                     ? "Add texts on the Components tab first."
-                     : "Touch and hold a habit or text, then drag it onto the widget. Each can be added more than once.")
+                Text("Touch and hold a component, then drag it onto the widget. Each can be added more than once.")
             }
 
             if Self.showsDetailSettings {
@@ -125,7 +147,7 @@ private struct EditWidgetForm: View {
         // The canvas stays pinned under the title bar; the habits scroll underneath.
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 8) {
-                WidgetFrame { canvas }
+                WidgetFrame(margin: design.margin, backgroundHex: design.backgroundHex) { canvas }
                 if case .tile = dragging {
                     bin
                 }
@@ -142,33 +164,19 @@ private struct EditWidgetForm: View {
             .background(.bar)
             .animation(.default, value: dragging)
         }
-        // The widget's name is the title; tap it to rename.
         .navigationTitle(design.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Button {
-                    newName = design.name
-                    isRenaming = true
-                } label: {
-                    Text(design.name)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .foregroundStyle(.primary)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Widget settings", systemImage: "gearshape") {
+                    isShowingSettings = true
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Renames the widget")
             }
         }
         // Keyboard: swipe down on the form, or press Return, to close it.
         .scrollDismissesKeyboard(.interactively)
-        .alert("Rename widget", isPresented: $isRenaming) {
-            TextField("Name", text: $newName)
-            Button("Save") {
-                let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmed.isEmpty { design.name = trimmed }
-            }
-            Button("Cancel", role: .cancel) {}
+        .sheet(isPresented: $isShowingSettings) {
+            WidgetSettingsSheet(design: $design)
         }
         .onChange(of: design) { _, newValue in
             onChange(newValue)
@@ -436,37 +444,151 @@ private struct CanvasDropDelegate: DropDelegate {
     }
 }
 
-/// A habit in the list below the canvas: badge, title and size.
-private struct HabitSourceRow: View {
-    let entry: ListEntry
+/// A component below the canvas, at its size in the widget, with its name underneath.
+private struct ComponentSourceItem<Tile: View>: View {
+    let name: String
+    let width: Int
+    let height: Int
+    @ViewBuilder var tile: Tile
 
     var body: some View {
-        HStack(spacing: 12) {
-            EntryBadge(iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex), size: 30,
-                       iconColor: HexColor.color(from: entry.iconColorHex))
-            Text(entry.title)
-            Spacer()
-            Text("\(entry.containerWidth)×\(entry.containerHeight)")
-                .font(.subheadline.monospacedDigit())
+        let size = CGSize(width: CGFloat(width) * ComponentPreview<EmptyView>.cellSize.width,
+                          height: CGFloat(height) * ComponentPreview<EmptyView>.cellSize.height)
+        VStack(spacing: 4) {
+            tile
+                .frame(width: size.width, height: size.height)
+            Text(name)
+                .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .frame(width: max(size.width, 60))
         }
         .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(width) by \(height)")
+        .accessibilityHint("Drag onto the widget")
     }
 }
 
-/// A text component in the list below the canvas: "Aa" in its style, name and size.
-private struct TextSourceRow: View {
-    let text: TextSnapshot
+/// Name, size, background and margin of a widget (the gear button in the editor).
+private struct WidgetSettingsSheet: View {
+    @Binding var design: WidgetDesign
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
 
     var body: some View {
-        HStack(spacing: 12) {
-            TextComponentIcon(text: text, size: 30)
-            Text(text.name)
-            Spacer()
-            Text("\(text.width)×\(text.height)")
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(.secondary)
+        NavigationStack {
+            Form {
+                Section("Name") {
+                    TextField("Name", text: $name)
+                        .submitLabel(.done)
+                }
+
+                Section {
+                    LabeledContent("Size", value: "Medium")
+                } footer: {
+                    Text("More sizes may follow later.")
+                }
+
+                Section("Background") {
+                    Toggle("Custom color", isOn: usesCustomBackground)
+                    if !design.backgroundHex.isEmpty {
+                        ColorPicker("Color", selection: backgroundColor, supportsOpacity: false)
+                    }
+                }
+
+                Section {
+                    Picker("Margin", selection: $design.margin) {
+                        ForEach(WidgetMargin.allCases) { margin in
+                            Text(margin.displayName).tag(margin)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Margin")
+                } footer: {
+                    Text("None lets the grid reach the widget's edges, which makes everything on it larger.")
+                }
+            }
+            .navigationTitle("Widget settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .onAppear { name = design.name }
+            .onChange(of: name) { _, newValue in
+                // An empty name is not saved; the last non-empty one stays.
+                let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { design.name = trimmed }
+            }
         }
-        .contentShape(.rect)
+        .presentationDetents([.medium, .large])
+    }
+
+    private var usesCustomBackground: Binding<Bool> {
+        Binding {
+            !design.backgroundHex.isEmpty
+        } set: { isOn in
+            design.backgroundHex = isOn ? "#FFF4D6" : ""
+        }
+    }
+
+    private var backgroundColor: Binding<Color> {
+        Binding {
+            HexColor.color(from: design.backgroundHex)
+        } set: { color in
+            design.backgroundHex = HexColor.string(from: color)
+        }
+    }
+}
+
+/// Lays out its children left to right and wraps to a new line when the row is full.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, maxWidth: proposal.width ?? .infinity)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, maxWidth: bounds.width) {
+            var x = bounds.minX
+            for index in row.indices {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, maxWidth: CGFloat) -> [Row] {
+        var rows: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            if needed > maxWidth, !current.indices.isEmpty {
+                rows.append(current)
+                current = Row()
+            }
+            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+            current.indices.append(index)
+        }
+        if !current.indices.isEmpty { rows.append(current) }
+        return rows
     }
 }

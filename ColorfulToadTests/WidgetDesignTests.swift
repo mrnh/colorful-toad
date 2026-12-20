@@ -9,6 +9,15 @@ struct WidgetDesignTests {
         #expect(design.text.isEmpty)
         #expect(design.toggles.isEmpty)
         #expect(design.tiles.isEmpty)
+        #expect(design.backgroundHex.isEmpty)
+        #expect(design.margin == .standard)
+    }
+
+    @Test func backgroundAndMarginRoundTrip() throws {
+        let design = WidgetDesign(name: "W", text: "", backgroundHex: "#112233", margin: .none)
+        let decoded = try JSONDecoder().decode(WidgetDesign.self, from: JSONEncoder().encode(design))
+        #expect(decoded.backgroundHex == "#112233")
+        #expect(decoded.margin == .none)
     }
 
     @Test func decodesDesignSavedBeforeTiles() throws {

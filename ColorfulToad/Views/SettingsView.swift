@@ -1,10 +1,15 @@
 import SwiftUI
 
-/// Empty for now; options will be added later.
+/// App settings. For now it only shows the app version.
 struct SettingsView: View {
     var body: some View {
-        List {}
-            .frogTitle("Settings")
+        List {
+            Section {
+                Text(AppVersion.label)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frogTitle("Settings")
     }
 }
 

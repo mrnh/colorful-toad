@@ -54,7 +54,7 @@ struct EntryAppearanceTests {
     @Test func defaultIconIsOffered() {
         #expect(EntryIcons.all.contains(EntryIcons.default))
         #expect(Set(EntryIcons.all).count == EntryIcons.all.count)
-        #expect(EntryIcons.all.count == 100)
+        #expect(EntryIcons.all.count == 250)
     }
 
     /// Every offered name must be a real SF Symbol on this iOS version.

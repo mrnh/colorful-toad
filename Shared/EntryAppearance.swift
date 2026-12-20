@@ -54,7 +54,7 @@ struct RegularPolygon: Shape {
 
 /// Monochrome SF Symbols offered as entry icons.
 enum EntryIcons {
-    /// 100 symbols available since iOS 17. The first 30 were the original choice.
+    /// 250 symbols available since iOS 17. The first 30 were the original choice.
     static let all: [String] = [
         "star.fill", "heart.fill", "bolt.fill", "leaf.fill", "flame.fill", "drop.fill",
         "sun.max.fill", "moon.fill", "book.fill", "pencil", "dumbbell.fill", "figure.walk",
@@ -72,7 +72,32 @@ enum EntryIcons {
         "birthday.cake.fill", "mug.fill", "wineglass.fill", "takeoutbag.and.cup.and.straw.fill", "cross.case.fill", "stethoscope",
         "bandage.fill", "lungs.fill", "eye.fill", "hands.clap.fill", "face.smiling", "person.2.fill",
         "message.fill", "creditcard.fill", "banknote.fill", "chart.line.uptrend.xyaxis", "briefcase.fill", "books.vertical.fill",
-        "newspaper.fill", "doc.text.fill", "sparkles", "dog.fill",
+        "newspaper.fill", "doc.text.fill", "sparkles", "dog.fill", "heart.circle.fill", "star.circle.fill",
+        "bolt.heart.fill", "leaf.circle.fill", "flame.circle.fill", "drop.circle.fill", "sun.min.fill", "sun.haze.fill",
+        "sunset.fill", "moon.circle.fill", "cloud.fill", "cloud.rain.fill", "cloud.bolt.fill", "cloud.snow.fill",
+        "wind", "tornado", "thermometer.sun.fill", "rainbow", "figure.cross.training", "figure.dance",
+        "figure.boxing", "figure.climbing", "figure.rower", "figure.skiing.downhill", "figure.snowboarding", "figure.surfing",
+        "figure.golf", "figure.archery", "figure.martial.arts", "figure.pilates", "figure.stairs", "figure.step.training",
+        "figure.core.training", "figure.flexibility", "figure.highintensity.intervaltraining", "figure.jumprope", "figure.walk.motion", "figure.wave",
+        "figure.stand", "baseball.fill", "football.fill", "volleyball.fill", "tennisball.fill", "hockey.puck.fill",
+        "cricket.ball.fill", "dumbbell", "sportscourt.fill", "heart.text.square.fill", "waveform.path.ecg", "cross.fill",
+        "syringe.fill", "pill.fill", "bed.double.circle.fill", "brain", "ear.fill", "nose.fill",
+        "mouth.fill", "hand.raised.fill", "hand.thumbsup.fill", "apple.logo", "leaf.arrow.triangle.circlepath", "fish.circle.fill",
+        "carrot", "birthday.cake", "cup.and.saucer", "wineglass", "popcorn.fill", "frying.pan.fill",
+        "refrigerator.fill", "oven.fill", "house.circle.fill", "sofa.fill", "lamp.desk.fill", "bathtub.fill",
+        "toilet.fill", "washer", "dishwasher.fill", "trash.circle.fill", "shippingbox.fill", "bag.fill",
+        "basket.fill", "cart.circle.fill", "book.closed.fill", "text.book.closed.fill", "magazine.fill", "bookmark.fill",
+        "graduationcap", "pencil.and.outline", "highlighter", "paperclip", "folder.fill", "tray.full.fill",
+        "archivebox.fill", "note.text", "list.clipboard.fill", "calendar.circle.fill", "clock.arrow.circlepath", "alarm",
+        "deskclock.fill", "hourglass.bottomhalf.filled", "music.note.list", "music.mic", "speaker.wave.2.fill", "radio.fill",
+        "headphones.circle.fill", "play.circle.fill", "film.stack", "theatermasks.fill", "paintbrush.pointed.fill", "pencil.tip.crop.circle",
+        "camera.aperture", "photo.on.rectangle.angled", "scribble.variable", "laptopcomputer.and.iphone", "desktopcomputer", "display",
+        "applewatch", "keyboard", "printer.fill", "wifi", "antenna.radiowaves.left.and.right", "battery.100percent.bolt",
+        "envelope.open.fill", "paperplane.fill", "phone.circle.fill", "video.fill", "bubble.left.fill", "quote.bubble.fill",
+        "person.fill", "person.3.fill", "figure.and.child.holdinghand", "heart.circle", "dollarsign.square.fill", "eurosign.circle.fill",
+        "chart.bar.fill", "chart.pie.fill", "percent", "bag.circle.fill", "tag.fill", "car.circle.fill",
+        "bicycle.circle.fill", "airplane.circle.fill", "sailboat.fill", "ferry.fill", "train.side.front.car", "fuelpump.fill",
+        "location.fill", "map.circle.fill", "globe.americas.fill", "pawprint.circle.fill",
     ]
     static let `default` = "star.fill"
 }

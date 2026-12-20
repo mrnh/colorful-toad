@@ -1,7 +1,7 @@
 # Colorful Toad
 
 An iOS habit tracking app, built with SwiftUI. Bottom navigation: Widgets (opens at launch),
-Components, Settings (empty for now).
+Components, Settings (app version).
 
 - **Components:** a list with a section per kind. Habits have a name, icon, shape, color, size and
   time period (with a reset time), plus icon/shape size and color and an optional styled text
