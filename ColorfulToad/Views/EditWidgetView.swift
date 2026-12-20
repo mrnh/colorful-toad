@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Visual editor for one widget design. Changes are saved as you make them.
 struct EditWidgetView: View {
@@ -39,10 +40,12 @@ private struct EditWidgetForm: View {
 
             Section("Name") {
                 TextField("Name", text: $design.name)
+                    .submitLabel(.done)
             }
 
             Section("Text") {
                 TextField("Text (optional)", text: $design.text)
+                    .submitLabel(.done)
                 Picker("Font", selection: $design.font) {
                     ForEach(WidgetFontStyle.allCases) { style in
                         Text(style.displayName).tag(style)
@@ -79,6 +82,14 @@ private struct EditWidgetForm: View {
         }
         .navigationTitle("Edit widget")
         .navigationBarTitleDisplayMode(.inline)
+        // Keyboard: swipe down on the form, or tap Done above the keys, to close it.
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { dismissKeyboard() }
+            }
+        }
         .onChange(of: design) { _, newValue in
             onChange(newValue)
         }
@@ -91,6 +102,7 @@ private struct ToggleEditorRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             TextField("Toggle name", text: $toggle.name)
+                .submitLabel(.done)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(WidgetColor.allCases) { color in
@@ -115,4 +127,10 @@ private struct ToggleEditorRow: View {
         }
         .padding(.vertical, 4)
     }
+}
+
+/// Closes the keyboard, whichever text field has focus.
+@MainActor
+private func dismissKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 }

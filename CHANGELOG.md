@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.4.5] - 2026-12-20 (build 14)
+
+- Edit widget: keyboard closes with Done, Return or a swipe down.
+
 ## [0.4.4] - 2026-12-20 (build 13)
 
 - Show list entry titles in the normal text color instead of green
