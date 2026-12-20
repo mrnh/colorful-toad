@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.13.1] - 2026-12-20 (build 33)
+
+- Fix a unit test that no longer compiled with text components
+
 ## [0.13.0] - 2026-12-20 (build 32)
 
 - Tabs are now Widgets | Components | Settings (Widgets opens first). Components lists Habits and a new Text section; + asks Habit or Text. Texts have a name, the widget text, size, font, text size, bold/italic, alignment and color, are cut off with … and can be dragged onto widgets like habits.

@@ -27,7 +27,7 @@ struct EntryOrderingTests {
     }
 
     @Test func nextSortIndexIsZeroForEmptyList() {
-        #expect(EntryOrdering.nextSortIndex(after: []) == 0)
+        #expect(EntryOrdering.nextSortIndex(after: [ListEntry]()) == 0)
     }
 
     @Test func nextSortIndexFollowsHighestIndex() {
