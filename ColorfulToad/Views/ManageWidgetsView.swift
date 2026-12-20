@@ -57,6 +57,7 @@ struct ManageWidgetsView: View {
             }
         }
         .navigationTitle("Widgets")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $openedDesignID) { id in
             EditWidgetView(designID: id)
         }

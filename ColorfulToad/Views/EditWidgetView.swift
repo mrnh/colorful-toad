@@ -15,7 +15,12 @@ struct EditWidgetView: View {
 }
 
 private struct EditWidgetForm: View {
+    /// Text, font, size and toggle settings are hidden for now (kept for later use).
+    private static let showsDetailSettings = false
+
     @State private var design: WidgetDesign
+    @State private var isRenaming = false
+    @State private var newName = ""
     let onChange: (WidgetDesign) -> Void
 
     init(design: WidgetDesign, onChange: @escaping (WidgetDesign) -> Void) {
@@ -26,6 +31,23 @@ private struct EditWidgetForm: View {
     var body: some View {
         Form {
             Section {
+                HStack {
+                    Text(design.name)
+                        .font(.headline)
+                        .lineLimit(1)
+                    Spacer()
+                    Button {
+                        newName = design.name
+                        isRenaming = true
+                    } label: {
+                        Image(systemName: "pencil")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Rename widget")
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 0, trailing: 20))
+
                 WidgetCard(design: design, interaction: .action { toggle in
                     if let index = design.toggles.firstIndex(where: { $0.id == toggle.id }) {
                         design.toggles[index].isOn.toggle()
@@ -37,50 +59,61 @@ private struct EditWidgetForm: View {
                 Text("Tap a toggle to try it.")
             }
 
-            Section("Name") {
-                TextField("Name", text: $design.name)
-                    .submitLabel(.done)
-            }
-
-            Section("Text") {
-                TextField("Text (optional)", text: $design.text)
-                    .submitLabel(.done)
-                FontDropdown(selection: $design.font)
-                VStack(alignment: .leading) {
-                    Text("Size: \(Int(design.textSize)) pt")
-                    Slider(value: $design.textSize, in: WidgetDesign.textSizeRange, step: 1) {
-                        Text("Size")
-                    } minimumValueLabel: {
-                        Image(systemName: "textformat.size.smaller")
-                    } maximumValueLabel: {
-                        Image(systemName: "textformat.size.larger")
-                    }
-                }
-            }
-
-            Section {
-                ForEach($design.toggles) { $toggle in
-                    ToggleEditorRow(toggle: $toggle)
-                }
-                .onDelete { design.toggles.remove(atOffsets: $0) }
-                .onMove { design.toggles.move(fromOffsets: $0, toOffset: $1) }
-
-                Button("Add toggle", systemImage: "plus.circle") {
-                    design.addToggle()
-                }
-                .disabled(!design.canAddToggle)
-            } header: {
-                Text("Toggles (\(design.toggles.count) of \(WidgetDesign.maxToggles))")
-            } footer: {
-                Text("Swipe a toggle to remove it.")
+            if Self.showsDetailSettings {
+                detailSettings
             }
         }
         .navigationTitle("Edit widget")
         .navigationBarTitleDisplayMode(.inline)
         // Keyboard: swipe down on the form, or press Return, to close it.
         .scrollDismissesKeyboard(.interactively)
+        .alert("Rename widget", isPresented: $isRenaming) {
+            TextField("Name", text: $newName)
+            Button("Save") {
+                let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { design.name = trimmed }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .onChange(of: design) { _, newValue in
             onChange(newValue)
+        }
+    }
+
+    /// Text, font, size and toggles. Not shown at the moment (`showsDetailSettings`).
+    @ViewBuilder
+    private var detailSettings: some View {
+        Section("Text") {
+            TextField("Text (optional)", text: $design.text)
+                .submitLabel(.done)
+            FontDropdown(selection: $design.font)
+            VStack(alignment: .leading) {
+                Text("Size: \(Int(design.textSize)) pt")
+                Slider(value: $design.textSize, in: WidgetDesign.textSizeRange, step: 1) {
+                    Text("Size")
+                } minimumValueLabel: {
+                    Image(systemName: "textformat.size.smaller")
+                } maximumValueLabel: {
+                    Image(systemName: "textformat.size.larger")
+                }
+            }
+        }
+
+        Section {
+            ForEach($design.toggles) { $toggle in
+                ToggleEditorRow(toggle: $toggle)
+            }
+            .onDelete { design.toggles.remove(atOffsets: $0) }
+            .onMove { design.toggles.move(fromOffsets: $0, toOffset: $1) }
+
+            Button("Add toggle", systemImage: "plus.circle") {
+                design.addToggle()
+            }
+            .disabled(!design.canAddToggle)
+        } header: {
+            Text("Toggles (\(design.toggles.count) of \(WidgetDesign.maxToggles))")
+        } footer: {
+            Text("Swipe a toggle to remove it.")
         }
     }
 }

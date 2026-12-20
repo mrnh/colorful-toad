@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.8.3] - 2026-12-20 (build 24)
+
+- Compact inline titles on all tabs. Edit widget shows only the name (with a pen to rename) above the preview; text, font, size and toggle settings are hidden for now.
+
 ## [0.8.2] - 2026-12-20 (build 23)
 
 - Edit Entry: with the keyboard open, swiping down closes only the keyboard. Keyboard Done buttons removed. Widgets uses the same Edit/Done button as Habits.
