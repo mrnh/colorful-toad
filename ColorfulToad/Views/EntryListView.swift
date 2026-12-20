@@ -20,6 +20,7 @@ struct EntryListView: View {
                         Text(entry.title)
                             .foregroundStyle(.primary)
                     }
+                    .tint(.primary)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         // Not role: .destructive, which would remove the row before the user confirms.
                         Button("Delete", systemImage: "trash") {

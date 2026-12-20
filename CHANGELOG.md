@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.4.4] - 2026-12-20 (build 13)
+
+- Show list entry titles in the normal text color instead of green
+
 ## [0.4.3] - 2026-12-20 (build 12)
 
 - Open a design's editor when tapping it in Manage widgets
