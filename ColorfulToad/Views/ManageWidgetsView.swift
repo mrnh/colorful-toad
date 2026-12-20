@@ -56,8 +56,7 @@ struct ManageWidgetsView: View {
                 ContentUnavailableView("No widgets yet", systemImage: "square.grid.2x2", description: Text("Tap + to design one."))
             }
         }
-        .navigationTitle("Widgets")
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .frogTitle("Widgets")
         .navigationDestination(item: $openedDesignID) { id in
             EditWidgetView(designID: id)
         }

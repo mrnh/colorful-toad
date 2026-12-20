@@ -30,8 +30,31 @@ private struct EditWidgetForm: View {
 
     var body: some View {
         Form {
-            Section {
-                // Tap the name to rename the widget.
+            if Self.showsDetailSettings {
+                detailSettings
+            }
+        }
+        // The preview stays pinned under the title bar; the settings scroll underneath.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 4) {
+                WidgetCard(design: design, interaction: .action { toggle in
+                    if let index = design.toggles.firstIndex(where: { $0.id == toggle.id }) {
+                        design.toggles[index].isOn.toggle()
+                    }
+                }, showsGuides: true)
+                Text("Tap a toggle to try it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+        // The widget's name is the title; tap it to rename.
+        .navigationTitle(design.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
                 Button {
                     newName = design.name
                     isRenaming = true
@@ -40,31 +63,11 @@ private struct EditWidgetForm: View {
                         .font(.headline)
                         .lineLimit(1)
                         .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Renames the widget")
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 0, trailing: 20))
-
-                WidgetCard(design: design, interaction: .action { toggle in
-                    if let index = design.toggles.firstIndex(where: { $0.id == toggle.id }) {
-                        design.toggles[index].isOn.toggle()
-                    }
-                }, showsGuides: true)
-                .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
-                .listRowBackground(Color.clear)
-            } footer: {
-                Text("Tap a toggle to try it.")
-            }
-
-            if Self.showsDetailSettings {
-                detailSettings
             }
         }
-        .navigationTitle("Edit widget")
-        .navigationBarTitleDisplayMode(.inline)
         // Keyboard: swipe down on the form, or press Return, to close it.
         .scrollDismissesKeyboard(.interactively)
         .alert("Rename widget", isPresented: $isRenaming) {

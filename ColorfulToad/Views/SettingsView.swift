@@ -4,8 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     var body: some View {
         List {}
-            .navigationTitle("Settings")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .frogTitle("Settings")
     }
 }
 

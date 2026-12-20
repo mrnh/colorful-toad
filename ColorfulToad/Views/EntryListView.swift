@@ -51,8 +51,7 @@ struct EntryListView: View {
                     ContentUnavailableView("No entries yet", systemImage: "list.bullet", description: Text("Tap + to add one."))
                 }
             }
-            .navigationTitle("Habits")
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .frogTitle("Habits")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if !entries.isEmpty || isEditing {

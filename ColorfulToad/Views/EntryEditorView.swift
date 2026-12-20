@@ -42,15 +42,6 @@ struct EntryEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    HStack {
-                        Spacer()
-                        EntryContainerPreview(iconName: iconName, shape: shape, color: color, size: containerSize)
-                        Spacer()
-                    }
-                    .listRowBackground(Color.clear)
-                }
-
                 Section("Name") {
                     TextField("Name", text: $title)
                         .focused($focusedField, equals: .title)
@@ -115,6 +106,16 @@ struct EntryEditorView: View {
                 TimePeriodSection(schedule: $schedule, accent: color)
             }
             .scrollDismissesKeyboard(.interactively)
+            // The preview stays pinned under the title bar; the form scrolls underneath.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                EntryContainerPreview(
+                    iconName: iconName, shape: shape, color: color, size: containerSize,
+                    maxSize: CGSize(width: 200, height: 72)
+                )
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
+            }
             .navigationTitle(entry == nil ? "New Entry" : "Edit Entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
