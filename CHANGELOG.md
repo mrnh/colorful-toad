@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.4.2] - 2026-12-20 (build 11)
+
+- Show the toggle circles on the home screen widget
+
 ## [0.4.1] - 2026-12-20 (build 10)
 
 - Sign the app and widget with the App Group on the iPhone (set in Xcode)

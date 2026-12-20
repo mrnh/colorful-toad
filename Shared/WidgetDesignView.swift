@@ -71,7 +71,10 @@ struct WidgetDesignView: View {
         let label = ToggleCircleLabel(toggle: toggle)
         switch interaction {
         case .widgetIntent:
-            Button(intent: FlipToggleIntent(designID: design.id, toggleID: toggle.id)) { label }
+            // No glass on the home screen: glassEffect hides the circles in a widget.
+            Button(intent: FlipToggleIntent(designID: design.id, toggleID: toggle.id)) {
+                ToggleCircleLabel(toggle: toggle, usesGlass: false)
+            }
                 .buttonStyle(.plain)
         case .action(let action):
             Button { action(toggle) } label: { label }
@@ -85,6 +88,7 @@ struct WidgetDesignView: View {
 /// Circle (filled = on, outlined = off) with the toggle's name in small print below.
 struct ToggleCircleLabel: View {
     let toggle: WidgetToggle
+    var usesGlass = true
 
     var body: some View {
         VStack(spacing: 4) {
@@ -99,7 +103,7 @@ struct ToggleCircleLabel: View {
                 }
             }
             .frame(width: 40, height: 40)
-            .modifier(GlassCircle(isOn: toggle.isOn))
+            .modifier(GlassCircle(isOn: toggle.isOn, usesGlass: usesGlass))
 
             Text(toggle.name)
                 .font(.caption2)
@@ -117,9 +121,10 @@ struct ToggleCircleLabel: View {
 /// Liquid Glass sheen on iOS 26 and later; plain circles on older systems.
 private struct GlassCircle: ViewModifier {
     let isOn: Bool
+    let usesGlass: Bool
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if usesGlass, #available(iOS 26.0, *) {
             content.glassEffect(.regular, in: .circle)
         } else {
             content.shadow(color: .black.opacity(isOn ? 0.15 : 0), radius: 2, y: 1)
