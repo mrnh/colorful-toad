@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.4.3] - 2026-12-20 (build 12)
+
+- Open a design's editor when tapping it in Manage widgets
+
 ## [0.4.2] - 2026-12-20 (build 11)
 
 - Show the toggle circles on the home screen widget

@@ -12,7 +12,9 @@ struct ManageWidgetsView: View {
     var body: some View {
         List {
             ForEach(model.designs) { design in
-                NavigationLink(value: design.id) {
+                NavigationLink {
+                    EditWidgetView(designID: design.id)
+                } label: {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(design.name)
                             .font(.subheadline.weight(.semibold))
@@ -51,9 +53,6 @@ struct ManageWidgetsView: View {
             }
         }
         .navigationTitle("Manage widgets")
-        .navigationDestination(for: UUID.self) { id in
-            EditWidgetView(designID: id)
-        }
         .navigationDestination(item: $openedDesignID) { id in
             EditWidgetView(designID: id)
         }
