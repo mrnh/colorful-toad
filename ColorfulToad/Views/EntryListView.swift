@@ -1,7 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// Main screen: a list the user can add to, edit, delete from (with confirmation) and reorder.
+/// Main screen: a list the user can add to and edit. Deleting (with confirmation) and
+/// reordering are only available after tapping Edit.
 struct EntryListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
@@ -9,6 +10,9 @@ struct EntryListView: View {
     @State private var isAddingEntry = false
     @State private var entryBeingEdited: ListEntry?
     @State private var entryPendingDeletion: ListEntry?
+    @State private var editMode: EditMode = .inactive
+
+    private var isEditing: Bool { editMode.isEditing }
 
     var body: some View {
         NavigationStack {
@@ -17,32 +21,19 @@ struct EntryListView: View {
                     Button {
                         entryBeingEdited = entry
                     } label: {
-                        Text(entry.title)
-                            .foregroundStyle(.primary)
+                        HStack(spacing: 12) {
+                            EntryBadge(iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex))
+                            Text(entry.title)
+                                .foregroundStyle(.primary)
+                        }
                     }
                     .tint(.primary)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        // Not role: .destructive, which would remove the row before the user confirms.
-                        Button("Delete", systemImage: "trash") {
-                            entryPendingDeletion = entry
-                        }
-                        .tint(.red)
-                        Button("Edit", systemImage: "pencil") {
-                            entryBeingEdited = entry
-                        }
-                        .tint(.blue)
-                    }
                 }
-                .onDelete { offsets in
-                    // Delete button in edit mode: ask first, delete in the alert.
-                    if let index = offsets.first {
-                        entryPendingDeletion = entries[index]
-                    }
-                }
-                .onMove { source, destination in
-                    EntryOrdering.move(entries, fromOffsets: source, toOffset: destination)
-                }
+                // Delete and reorder only in edit mode: no swipe-to-delete, no long-press drag.
+                .onDelete(perform: isEditing ? askToDelete : nil)
+                .onMove(perform: isEditing ? move : nil)
             }
+            .environment(\.editMode, $editMode)
             .overlay {
                 if entries.isEmpty {
                     ContentUnavailableView("No entries yet", systemImage: "list.bullet", description: Text("Tap + to add one."))
@@ -58,8 +49,11 @@ struct EntryListView: View {
                     }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    if !entries.isEmpty {
-                        EditButton()
+                    if !entries.isEmpty || isEditing {
+                        Button(isEditing ? "Done" : "Edit") {
+                            withAnimation { editMode = isEditing ? .inactive : .active }
+                        }
+                        .fontWeight(isEditing ? .semibold : .regular)
                     }
                     Button("Add Entry", systemImage: "plus") {
                         isAddingEntry = true
@@ -93,12 +87,28 @@ struct EntryListView: View {
             }
         }
     }
+
+    private func askToDelete(at offsets: IndexSet) {
+        // Ask first; the alert does the deleting.
+        if let index = offsets.first {
+            entryPendingDeletion = entries[index]
+        }
+    }
+
+    private func move(from source: IndexSet, to destination: Int) {
+        EntryOrdering.move(entries, fromOffsets: source, toOffset: destination)
+    }
 }
 
 #Preview("With entries") {
     let container = try! ModelContainer(for: ListEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
-    for (index, title) in ["First", "Second", "Third"].enumerated() {
-        container.mainContext.insert(ListEntry(title: title, sortIndex: index))
+    let samples: [(String, String, EntryShape, String)] = [
+        ("Drink water", "drop.fill", .circle, "#0A84FF"),
+        ("Read", "book.fill", .hexagon, "#FF9F0A"),
+        ("Walk", "figure.walk", .triangle, "#34C759"),
+    ]
+    for (index, sample) in samples.enumerated() {
+        container.mainContext.insert(ListEntry(title: sample.0, sortIndex: index, iconName: sample.1, shape: sample.2, colorHex: sample.3))
     }
     return EntryListView()
         .modelContainer(container)

@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.5.0] - 2026-12-20 (build 15)
+
+- Main list: entries get an icon, shape (circle, triangle, square, pentagon, hexagon) and color. Delete and reorder only in edit mode.
+
 ## [0.4.5] - 2026-12-20 (build 14)
 
 - Edit widget: keyboard closes with Done, Return or a swipe down.

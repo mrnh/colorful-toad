@@ -1,0 +1,120 @@
+import SwiftUI
+import UIKit
+
+/// Shape drawn behind an entry's icon.
+enum EntryShape: String, CaseIterable, Identifiable, Codable {
+    case circle, triangle, square, pentagon, hexagon
+
+    var id: String { rawValue }
+
+    var displayName: String { rawValue.capitalized }
+
+    /// Number of corners; `nil` for the circle.
+    var sides: Int? {
+        switch self {
+        case .circle: nil
+        case .triangle: 3
+        case .square: 4
+        case .pentagon: 5
+        case .hexagon: 6
+        }
+    }
+
+    var shape: AnyShape {
+        if let sides { AnyShape(RegularPolygon(sides: sides)) } else { AnyShape(Circle()) }
+    }
+}
+
+/// A regular polygon with one corner pointing up (the square sits flat).
+struct RegularPolygon: Shape {
+    let sides: Int
+
+    func path(in rect: CGRect) -> Path {
+        let points = Self.corners(sides: sides, in: rect)
+        var path = Path()
+        guard let first = points.first else { return path }
+        path.move(to: first)
+        points.dropFirst().forEach { path.addLine(to: $0) }
+        path.closeSubpath()
+        return path
+    }
+
+    static func corners(sides: Int, in rect: CGRect) -> [CGPoint] {
+        guard sides >= 3 else { return [] }
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let radius = min(rect.width, rect.height) / 2
+        // Start at the top; rotate the square by 45° so it sits on an edge.
+        let start = -Double.pi / 2 + (sides == 4 ? Double.pi / 4 : 0)
+        return (0..<sides).map { index in
+            let angle = start + Double(index) * 2 * .pi / Double(sides)
+            return CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
+        }
+    }
+}
+
+/// Monochrome SF Symbols offered as entry icons.
+enum EntryIcons {
+    static let all: [String] = [
+        "star.fill", "heart.fill", "bolt.fill", "leaf.fill", "flame.fill", "drop.fill",
+        "sun.max.fill", "moon.fill", "book.fill", "pencil", "dumbbell.fill", "figure.walk",
+        "figure.run", "bicycle", "bed.double.fill", "cup.and.saucer.fill", "fork.knife", "pills.fill",
+        "brain.head.profile", "music.note", "paintbrush.fill", "house.fill", "cart.fill", "phone.fill",
+        "envelope.fill", "dollarsign.circle.fill", "graduationcap.fill", "pawprint.fill", "tree.fill", "checkmark",
+    ]
+    static let `default` = "star.fill"
+}
+
+/// Colors are stored as "#RRGGBB" so they survive app updates and are easy to read.
+enum HexColor {
+    static let `default` = "#34C759"
+
+    /// Parses "#RRGGBB" (or "RRGGBB") into components 0…1.
+    static func components(from hex: String) -> (red: Double, green: Double, blue: Double)? {
+        var string = hex.trimmingCharacters(in: .whitespaces)
+        if string.hasPrefix("#") { string.removeFirst() }
+        guard string.count == 6, let value = UInt32(string, radix: 16) else { return nil }
+        return (
+            Double((value >> 16) & 0xFF) / 255,
+            Double((value >> 8) & 0xFF) / 255,
+            Double(value & 0xFF) / 255
+        )
+    }
+
+    /// Formats components 0…1 as "#RRGGBB" (values are clamped).
+    static func string(red: Double, green: Double, blue: Double) -> String {
+        func byte(_ v: Double) -> Int { Int((min(max(v, 0), 1) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(red), byte(green), byte(blue))
+    }
+
+    static func color(from hex: String) -> Color {
+        let c = components(from: hex) ?? components(from: Self.default)!
+        return Color(red: c.red, green: c.green, blue: c.blue)
+    }
+
+    static func string(from color: Color) -> String {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return string(red: red, green: green, blue: blue)
+    }
+}
+
+/// The entry's icon on its colored shape. Used in the list and the editor.
+struct EntryBadge: View {
+    let iconName: String
+    let shape: EntryShape
+    let color: Color
+    var size: CGFloat = 36
+
+    var body: some View {
+        ZStack {
+            shape.shape.fill(color)
+            Image(systemName: iconName)
+                .font(.system(size: size * 0.42, weight: .semibold))
+                .foregroundStyle(.white)
+                // Triangles have their visual center lower down.
+                .offset(y: shape == .triangle ? size * 0.1 : 0)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
