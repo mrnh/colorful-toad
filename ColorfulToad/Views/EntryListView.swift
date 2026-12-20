@@ -23,8 +23,13 @@ struct EntryListView: View {
                     } label: {
                         HStack(spacing: 12) {
                             EntryBadge(iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex))
-                            Text(entry.title)
-                                .foregroundStyle(.primary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.title)
+                                    .foregroundStyle(.primary)
+                                Text(entry.recurrence.summary())
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                     .tint(.primary)

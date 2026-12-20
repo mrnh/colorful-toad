@@ -15,6 +15,8 @@ final class ListEntry {
     var shapeName: String = EntryShape.circle.rawValue
     /// "#RRGGBB".
     var colorHex: String = HexColor.default
+    /// JSON-encoded `Recurrence`; `nil` means the default (daily).
+    var recurrenceData: Data?
 
     init(
         title: String,
@@ -22,6 +24,7 @@ final class ListEntry {
         iconName: String = EntryIcons.default,
         shape: EntryShape = .circle,
         colorHex: String = HexColor.default,
+        recurrence: Recurrence = .default,
         createdAt: Date = .now
     ) {
         self.title = title
@@ -30,10 +33,22 @@ final class ListEntry {
         self.shapeName = shape.rawValue
         self.colorHex = colorHex
         self.createdAt = createdAt
+        self.recurrence = recurrence
     }
 
     var shape: EntryShape {
         get { EntryShape(rawValue: shapeName) ?? .circle }
         set { shapeName = newValue.rawValue }
+    }
+
+    /// When the entry is due. Stored as JSON so new options can be added later.
+    var recurrence: Recurrence {
+        get {
+            guard let recurrenceData else { return .default }
+            return (try? JSONDecoder().decode(Recurrence.self, from: recurrenceData)) ?? .default
+        }
+        set {
+            recurrenceData = try? JSONEncoder().encode(newValue)
+        }
     }
 }

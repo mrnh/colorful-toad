@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.6.0] - 2026-12-20 (build 16)
+
+- List entries get a time period: daily, weekly (several weekdays), every nth week, monthly (last day in short months), every nth day (from a start date), every workday.
+
 ## [0.5.0] - 2026-12-20 (build 15)
 
 - Main list: entries get an icon, shape (circle, triangle, square, pentagon, hexagon) and color. Delete and reorder only in edit mode.

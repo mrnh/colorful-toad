@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Sheet to add a new entry (`entry == nil`) or edit an existing one:
-/// name, icon, shape and color. Nothing is saved until the user taps Save.
+/// name, icon, shape, color and time period. Nothing is saved until the user taps Save.
 struct EntryEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -15,6 +15,7 @@ struct EntryEditorView: View {
     @State private var iconName: String
     @State private var shape: EntryShape
     @State private var color: Color
+    @State private var schedule: ScheduleDraft
     @FocusState private var isTitleFocused: Bool
 
     init(entry: ListEntry?, nextSortIndex: Int) {
@@ -24,6 +25,7 @@ struct EntryEditorView: View {
         _iconName = State(initialValue: entry?.iconName ?? EntryIcons.default)
         _shape = State(initialValue: entry?.shape ?? .circle)
         _color = State(initialValue: HexColor.color(from: entry?.colorHex ?? HexColor.default))
+        _schedule = State(initialValue: ScheduleDraft(entry?.recurrence ?? .default))
     }
 
     var body: some View {
@@ -86,6 +88,8 @@ struct EntryEditorView: View {
                 Section("Color") {
                     ColorPicker("Color", selection: $color, supportsOpacity: false)
                 }
+
+                TimePeriodSection(schedule: $schedule, accent: color)
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(entry == nil ? "New Entry" : "Edit Entry")
@@ -96,7 +100,7 @@ struct EntryEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
-                        .disabled(EntryOrdering.normalizedTitle(title) == nil)
+                        .disabled(EntryOrdering.normalizedTitle(title) == nil || schedule.recurrence == nil)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -111,15 +115,19 @@ struct EntryEditorView: View {
     }
 
     private func save() {
-        guard let newTitle = EntryOrdering.normalizedTitle(title) else { return }
+        guard let newTitle = EntryOrdering.normalizedTitle(title), let recurrence = schedule.recurrence else { return }
         let hex = HexColor.string(from: color)
         if let entry {
             entry.title = newTitle
             entry.iconName = iconName
             entry.shape = shape
             entry.colorHex = hex
+            entry.recurrence = recurrence
         } else {
-            modelContext.insert(ListEntry(title: newTitle, sortIndex: nextSortIndex, iconName: iconName, shape: shape, colorHex: hex))
+            modelContext.insert(ListEntry(
+                title: newTitle, sortIndex: nextSortIndex, iconName: iconName,
+                shape: shape, colorHex: hex, recurrence: recurrence
+            ))
         }
         dismiss()
     }
