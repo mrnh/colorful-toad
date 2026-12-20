@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.12.2] - 2026-12-20 (build 31)
+
+- Bin hides when a tile drag ends anywhere, incl. navigation bar
+
 ## [0.12.1] - 2026-12-20 (build 30)
 
 - Fix the wrong size and shape while dragging a habit onto a widget

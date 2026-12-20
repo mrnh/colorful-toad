@@ -25,3 +25,18 @@ struct DragItemTests {
         #expect(DragItem(payload: "toggle:\(UUID().uuidString)") == nil)
     }
 }
+
+/// When a tile drag ends (dropped, cancelled or released on the navigation bar), the editor forgets it.
+struct DragEndTests {
+    @Test func endingTheCurrentDragClearsIt() {
+        let tile = WidgetDragItem.tile(UUID())
+        #expect(tile.stateAfterEnding(current: tile) == nil)
+    }
+
+    @Test func endingAnOldDragKeepsANewerOne() {
+        let old = WidgetDragItem.tile(UUID())
+        let newer = WidgetDragItem.habit(UUID())
+        #expect(old.stateAfterEnding(current: newer) == newer)
+        #expect(old.stateAfterEnding(current: nil) == nil)
+    }
+}

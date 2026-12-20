@@ -29,6 +29,11 @@ enum WidgetDragItem: Equatable {
         }
     }
 
+    /// What is being dragged after the drag of `self` ended, given what was dragged (`current`).
+    func stateAfterEnding(current: WidgetDragItem?) -> WidgetDragItem? {
+        current == self ? nil : current
+    }
+
     init?(payload: String?) {
         guard let payload,
               let separator = payload.firstIndex(of: ":"),
@@ -170,12 +175,16 @@ private struct EditWidgetForm: View {
                             .frame(width: frame.width, height: frame.height)
                             .contentShape(.rect)
                             .opacity(dragging == .tile(tile.id) ? 0.3 : 1)
-                            .offset(x: frame.minX, y: frame.minY)
-                            .onDrag {
-                                startDrag(.tile(tile.id))
-                            } preview: {
-                                dragPreview(for: habit)
+                            // UIKit drag, so the bin hides however the drag ends.
+                            .overlay {
+                                TileDragHandle(
+                                    begin: { startDrag(.tile(tile.id)) },
+                                    end: { dragEnded(.tile(tile.id)) },
+                                    preview: HabitTileView(habit: habit)
+                                        .frame(width: frame.width, height: frame.height)
+                                )
                             }
+                            .offset(x: frame.minX, y: frame.minY)
                     }
                 }
             }
@@ -232,6 +241,15 @@ private struct EditWidgetForm: View {
         guard let item = DragItem(payload: providers.first?.suggestedName),
               item != dragging else { return }
         dragging = item
+    }
+
+    /// A drag ended anywhere: forget it, unless another drag has started since.
+    private func dragEnded(_ item: DragItem) {
+        guard let next = item.stateAfterEnding(current: dragging) else {
+            endDrag()
+            return
+        }
+        dragging = next
     }
 
     private func endDrag() {
