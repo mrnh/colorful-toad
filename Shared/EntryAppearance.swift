@@ -94,7 +94,7 @@ enum EntryIcons {
         "camera.aperture", "photo.on.rectangle.angled", "scribble.variable", "laptopcomputer.and.iphone", "desktopcomputer", "display",
         "applewatch", "keyboard", "printer.fill", "wifi", "antenna.radiowaves.left.and.right", "battery.100percent.bolt",
         "envelope.open.fill", "paperplane.fill", "phone.circle.fill", "video.fill", "bubble.left.fill", "quote.bubble.fill",
-        "person.fill", "person.3.fill", "figure.and.child.holdinghand", "heart.circle", "dollarsign.square.fill", "eurosign.circle.fill",
+        "person.fill", "person.3.fill", "figure.and.child.holdinghands", "heart.circle", "dollarsign.square.fill", "eurosign.circle.fill",
         "chart.bar.fill", "chart.pie.fill", "percent", "bag.circle.fill", "tag.fill", "car.circle.fill",
         "bicycle.circle.fill", "airplane.circle.fill", "sailboat.fill", "ferry.fill", "train.side.front.car", "fuelpump.fill",
         "location.fill", "map.circle.fill", "globe.americas.fill", "pawprint.circle.fill",

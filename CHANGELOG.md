@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.18.1] - 2026-12-20 (build 41)
+
+- Fix one icon name that does not exist in SF Symbols
+
 ## [0.18.0] - 2026-12-20 (build 40)
 
 - 250 icons. Widgets list: warning icon on the right, no chevron. Edit widget: collapsible sections, components shown at real size with their name, gear for name/size/background/margin (tap-to-rename removed). Components: Intelligent Components section (empty), status pill always visible, no time period subtitle, size hidden in edit mode. Version moved to Settings.
