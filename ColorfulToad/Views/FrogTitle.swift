@@ -34,9 +34,11 @@ private struct FrogTitleLabel: View {
     var body: some View {
         HStack(spacing: 8) {
             Image("Frog")
+                // Toolbars tint images as templates; keep the frog's own colors.
+                .renderingMode(.original)
                 .resizable()
                 .scaledToFit()
-                .frame(height: 28)
+                .frame(width: 37, height: 28)
                 .accessibilityHidden(true)
             Text(title)
                 .font(.title2.bold())

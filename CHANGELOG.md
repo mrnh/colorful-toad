@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.10.1] - 2026-12-20 (build 27)
+
+- Show the toad next to screen titles (original colors, transparent background)
+
 ## [0.10.0] - 2026-12-20 (build 26)
 
 - Pinned previews in Edit Entry and Edit widget (content scrolls underneath, less padding). Frog next to the tab titles. Edit widget: the widget's name is the title; tap it to rename.
