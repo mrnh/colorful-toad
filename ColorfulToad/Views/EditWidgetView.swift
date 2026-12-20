@@ -16,6 +16,32 @@ struct EditWidgetView: View {
     }
 }
 
+/// What is dragged in the widget editor: a habit from the list or a tile already on the widget.
+enum WidgetDragItem: Equatable {
+    case habit(UUID)
+    case tile(UUID)
+
+    /// Travels with the drag as the item provider's name, so drop targets know what is dragged.
+    var payload: String {
+        switch self {
+        case .habit(let id): "habit:\(id.uuidString)"
+        case .tile(let id): "tile:\(id.uuidString)"
+        }
+    }
+
+    init?(payload: String?) {
+        guard let payload,
+              let separator = payload.firstIndex(of: ":"),
+              let id = UUID(uuidString: String(payload[payload.index(after: separator)...]))
+        else { return nil }
+        switch payload[..<separator] {
+        case "habit": self = .habit(id)
+        case "tile": self = .tile(id)
+        default: return nil
+        }
+    }
+}
+
 private struct EditWidgetForm: View {
     /// Text, font, size and toggle settings are hidden for now (kept for later use).
     private static let showsDetailSettings = false
@@ -38,10 +64,7 @@ private struct EditWidgetForm: View {
     /// The cells the dragged item would cover if dropped now.
     @State private var hoverArea: WidgetGridLayout.Area?
 
-    enum DragItem: Equatable {
-        case habit(UUID)
-        case tile(UUID)
-    }
+    typealias DragItem = WidgetDragItem
 
     var body: some View {
         List {
@@ -161,6 +184,7 @@ private struct EditWidgetForm: View {
             .onDrop(of: [.text], delegate: CanvasDropDelegate(
                 size: proxy.size,
                 hoverArea: $hoverArea,
+                identify: { info in identify(info.itemProviders(for: [.text])) },
                 area: { point in draggedArea(at: point, in: proxy.size) },
                 canPlace: canPlace,
                 commit: place,
@@ -176,7 +200,8 @@ private struct EditWidgetForm: View {
             .foregroundStyle(.white)
             .frame(width: 56, height: 56)
             .background(Color.red, in: .circle)
-            .onDrop(of: [.text], isTargeted: nil) { _ in
+            .onDrop(of: [.text], isTargeted: nil) { providers in
+                identify(providers)
                 if case .tile(let id) = dragging {
                     design.tiles.removeAll { $0.id == id }
                 }
@@ -196,11 +221,17 @@ private struct EditWidgetForm: View {
 
     private func startDrag(_ item: DragItem) -> NSItemProvider {
         dragging = item
-        let text = switch item {
-        case .habit(let id): "habit:\(id.uuidString)"
-        case .tile(let id): "tile:\(id.uuidString)"
-        }
-        return NSItemProvider(object: text as NSString)
+        let provider = NSItemProvider(object: item.payload as NSString)
+        provider.suggestedName = item.payload
+        return provider
+    }
+
+    /// SwiftUI can run a list row's drag handler for a different row than the one lifted,
+    /// so `dragging` may name the wrong habit. The drag's own payload is the truth.
+    private func identify(_ providers: [NSItemProvider]) {
+        guard let item = DragItem(payload: providers.first?.suggestedName),
+              item != dragging else { return }
+        dragging = item
     }
 
     private func endDrag() {
@@ -381,16 +412,20 @@ private struct FontDropdown: View {
 private struct CanvasDropDelegate: DropDelegate {
     let size: CGSize
     @Binding var hoverArea: WidgetGridLayout.Area?
+    /// Reads which habit or tile is dragged from the drag itself.
+    let identify: (DropInfo) -> Void
     let area: (CGPoint) -> WidgetGridLayout.Area?
     let canPlace: (WidgetGridLayout.Area) -> Bool
     let commit: (WidgetGridLayout.Area) -> Void
     let finish: () -> Void
 
     func dropEntered(info: DropInfo) {
+        identify(info)
         hoverArea = area(info.location)
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
+        identify(info)
         let newArea = area(info.location)
         if newArea != hoverArea { hoverArea = newArea }
         let allowed = newArea.map(canPlace) ?? false
@@ -403,6 +438,7 @@ private struct CanvasDropDelegate: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         defer { finish() }
+        identify(info)
         guard let target = area(info.location), canPlace(target) else { return false }
         commit(target)
         return true

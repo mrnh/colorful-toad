@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.12.1] - 2026-12-20 (build 30)
+
+- Fix the wrong size and shape while dragging a habit onto a widget
+
 ## [0.12.0] - 2026-12-20 (build 29)
 
 - Widget builder: new widgets start empty; drag habits from the list below the preview onto an 8×4 grid (highlight shows the cells, red when blocked), move placed tiles by dragging, drop them on the red bin to remove them. Tiles follow habit changes; deleted habits disappear. Old text/toggle settings hidden.
