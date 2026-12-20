@@ -156,16 +156,13 @@ struct ComponentsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
                         .foregroundStyle(.primary)
-                    if !isEditing {
-                        Text("\(entry.containerWidth)×\(entry.containerHeight)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
                 }
                 Spacer(minLength: 0)
                 statusFlag(entry)
                 if isEditing {
                     duplicateButton(name: entry.title) { duplicateHabit(entry) }
+                } else {
+                    sizeLabel(width: entry.containerWidth, height: entry.containerHeight)
                 }
             }
         }
@@ -181,9 +178,7 @@ struct ComponentsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(text.name)
                         .foregroundStyle(.primary)
-                    Text(isEditing
-                         ? (text.text.isEmpty ? "No text" : text.text)
-                         : "\(text.text.isEmpty ? "No text" : text.text) · \(text.size.width)×\(text.size.height)")
+                    Text(text.text.isEmpty ? "No text" : text.text)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -191,6 +186,8 @@ struct ComponentsView: View {
                 Spacer(minLength: 0)
                 if isEditing {
                     duplicateButton(name: text.name) { duplicateText(text) }
+                } else {
+                    sizeLabel(width: text.size.width, height: text.size.height)
                 }
             }
         }
@@ -214,6 +211,14 @@ struct ComponentsView: View {
         .accessibilityLabel("Status of \(entry.title)")
         .accessibilityValue(isDone ? "Done" : "Open")
         .accessibilityHint("Switches between open and done")
+    }
+
+    /// "2×1" at the far right of a row (hidden in edit mode).
+    private func sizeLabel(width: Int, height: Int) -> some View {
+        Text("\(width)×\(height)")
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .frame(minWidth: 28, alignment: .trailing)
     }
 
     private func duplicateButton(name: String, action: @escaping () -> Void) -> some View {

@@ -5,22 +5,26 @@ struct SizeSteppers: View {
     @Binding var size: EntryContainerSize
 
     var body: some View {
-        Stepper(value: width, in: EntryContainerSize.widthRange) {
-            row("Width", value: size.width)
-        }
-        Stepper(value: height, in: EntryContainerSize.heightRange) {
-            row("Height", value: size.height)
+        HStack(spacing: 12) {
+            compactStepper("Width", value: width, range: EntryContainerSize.widthRange)
+            Divider()
+            compactStepper("Height", value: height, range: EntryContainerSize.heightRange)
         }
     }
 
-    private func row(_ title: String, value: Int) -> some View {
-        HStack {
+    /// "Width 3 [− +]" in half a row.
+    private func compactStepper(_ title: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
+        HStack(spacing: 6) {
             Text(title)
-            Spacer()
-            Text("\(value)")
+                .lineLimit(1)
+            Text("\(value.wrappedValue)")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Stepper(title, value: value, in: range)
+                .labelsHidden()
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var width: Binding<Int> {
@@ -90,30 +94,40 @@ struct TextStyleSections: View {
         }
 
         Section {
-            Toggle("Custom color", isOn: usesCustomColor)
-            if !style.colorHex.isEmpty {
-                ColorPicker("Color", selection: color, supportsOpacity: false)
-            }
+            ColorWithDefault(title: "Color", hex: $style.colorHex, defaultColor: .primary)
         } header: {
             Text("Color")
         } footer: {
-            Text("Without a custom color, the text is black, or white in dark mode.")
+            Text("Default: black, or white in dark mode.")
         }
     }
+}
 
-    private var usesCustomColor: Binding<Bool> {
-        Binding {
-            !style.colorHex.isEmpty
-        } set: { isOn in
-            style.colorHex = isOn ? "#0A84FF" : ""
+/// A color picker plus a "Default" button. An empty `hex` means the default color, which
+/// adapts to light and dark mode (for example, black or white text).
+struct ColorWithDefault: View {
+    let title: String
+    @Binding var hex: String
+    let defaultColor: Color
+
+    var body: some View {
+        HStack {
+            ColorPicker(title, selection: color, supportsOpacity: false)
+            if !hex.isEmpty {
+                Button("Default") { hex = "" }
+                    .buttonStyle(.borderless)
+            } else {
+                Text("Default")
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
     private var color: Binding<Color> {
         Binding {
-            HexColor.color(from: style.colorHex)
+            hex.isEmpty ? defaultColor : HexColor.color(from: hex)
         } set: { newColor in
-            style.colorHex = HexColor.string(from: newColor)
+            hex = HexColor.string(from: newColor)
         }
     }
 }

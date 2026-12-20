@@ -24,6 +24,12 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     var iconScale: Double
     /// Optional text above, below or on top of the shape.
     var label: HabitLabel?
+    /// Width and height of a stretched circle or rectangle in grid cells (half-cell steps);
+    /// 0 means the usual square shape sized by `shapeScale`.
+    var shapeWidth: Double
+    var shapeHeight: Double
+
+    var isShapeStretched: Bool { shape.isStretchable && shapeWidth > 0 && shapeHeight > 0 }
 
     static let defaultIconColorHex = "#FFFFFF"
     static let defaultShapeScale = 0.8
@@ -36,7 +42,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         id: UUID, title: String, iconName: String, shapeName: String, colorHex: String,
         width: Int, height: Int, recurrence: Recurrence = .default, resetMinutes: Int = 0,
         iconColorHex: String = HabitSnapshot.defaultIconColorHex, shapeScale: Double = HabitSnapshot.defaultShapeScale,
-        iconScale: Double = 1, label: HabitLabel? = nil
+        iconScale: Double = 1, label: HabitLabel? = nil, shapeWidth: Double = 0, shapeHeight: Double = 0
     ) {
         self.id = id
         self.title = title
@@ -51,11 +57,13 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.shapeScale = shapeScale
         self.iconScale = iconScale
         self.label = label
+        self.shapeWidth = shapeWidth
+        self.shapeHeight = shapeHeight
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, iconName, shapeName, colorHex, width, height, recurrence, resetMinutes
-        case iconColorHex, shapeScale, iconScale, label
+        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight
     }
 
     /// Tolerates files written before habits had a status (0.12/0.13).
@@ -74,6 +82,8 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         shapeScale = try c.decodeIfPresent(Double.self, forKey: .shapeScale) ?? Self.defaultShapeScale
         iconScale = try c.decodeIfPresent(Double.self, forKey: .iconScale) ?? 1
         label = try? c.decodeIfPresent(HabitLabel.self, forKey: .label)
+        shapeWidth = try c.decodeIfPresent(Double.self, forKey: .shapeWidth) ?? 0
+        shapeHeight = try c.decodeIfPresent(Double.self, forKey: .shapeHeight) ?? 0
     }
 }
 

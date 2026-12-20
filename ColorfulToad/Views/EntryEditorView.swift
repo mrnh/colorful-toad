@@ -19,6 +19,10 @@ struct EntryEditorView: View {
     @State private var shape: EntryShape
     @State private var shapeColor: Color
     @State private var shapeScale: Double
+    /// Stretched circle/rectangle in grid cells; 0 = square.
+    @State private var shapeWidth: Double
+    @State private var shapeHeight: Double
+    @State private var isPickingMoreShapes = false
     @State private var showsText: Bool
     @State private var textPosition: HabitTextPosition
     @State private var textStyle: TextStyle
@@ -37,6 +41,8 @@ struct EntryEditorView: View {
         _shape = State(initialValue: entry?.shape ?? .circle)
         _shapeColor = State(initialValue: HexColor.color(from: entry?.colorHex ?? HexColor.default))
         _shapeScale = State(initialValue: entry?.shapeScale ?? HabitSnapshot.defaultShapeScale)
+        _shapeWidth = State(initialValue: entry?.shapeWidth ?? 0)
+        _shapeHeight = State(initialValue: entry?.shapeHeight ?? 0)
         _showsText = State(initialValue: entry?.showsText ?? false)
         _textPosition = State(initialValue: entry?.textPosition ?? .bottom)
         _textStyle = State(initialValue: entry?.textStyle ?? .habitDefault)
@@ -49,7 +55,8 @@ struct EntryEditorView: View {
             id: entry?.habitID ?? UUID(), title: title, iconName: iconName, shapeName: shape.rawValue,
             colorHex: HexColor.string(from: shapeColor), width: size.width, height: size.height,
             iconColorHex: HexColor.string(from: iconColor), shapeScale: shapeScale, iconScale: iconScale,
-            label: showsText ? HabitLabel(position: textPosition, style: textStyle) : nil
+            label: showsText ? HabitLabel(position: textPosition, style: textStyle) : nil,
+            shapeWidth: shapeWidth, shapeHeight: shapeHeight
         )
     }
 
@@ -81,6 +88,9 @@ struct EntryEditorView: View {
             .safeAreaInset(edge: .top, spacing: 0) { preview }
             .sheet(isPresented: $isPickingIcon) {
                 IconPickerSheet(selection: $iconName, accent: shapeColor)
+            }
+            .sheet(isPresented: $isPickingMoreShapes) {
+                MoreShapesSheet(selection: $shape, color: shapeColor)
             }
             .navigationTitle(entry == nil ? "New Entry" : "Edit Entry")
             .navigationBarTitleDisplayMode(.inline)
@@ -143,32 +153,103 @@ struct EntryEditorView: View {
     }
 
     private var shapeSection: some View {
-        Section {
+        Section("Shape") {
             HStack {
-                ForEach(EntryShape.allCases) { option in
+                ForEach(EntryShape.primary) { option in
+                    shapeOption(option, isSelected: option == shape) { shape = option }
+                }
+                // "More" shows the chosen triangle/pentagon/hexagon, if any.
+                let moreShape = EntryShape.more.contains(shape) ? shape : nil
+                Button {
+                    isPickingMoreShapes = true
+                } label: {
                     VStack(spacing: 6) {
-                        option.shape
-                            .fill(option == shape ? shapeColor : Color.secondary.opacity(0.3))
-                            .frame(width: 36, height: 36)
-                        Text(option.displayName)
+                        Group {
+                            if let moreShape {
+                                moreShape.shape.fill(shapeColor)
+                            } else {
+                                Image(systemName: "ellipsis")
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .frame(width: 36, height: 36)
+                        Text(moreShape?.displayName ?? "More")
                             .font(.caption2)
-                            .foregroundStyle(option == shape ? .primary : .secondary)
+                            .foregroundStyle(moreShape != nil ? .primary : .secondary)
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(.rect)
-                    .onTapGesture { shape = option }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(option.displayName)
-                    .accessibilityAddTraits(option == shape ? [.isButton, .isSelected] : .isButton)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("More shapes")
+                .accessibilityValue(moreShape?.displayName ?? "")
             }
             .padding(.vertical, 4)
 
-            ScaleSlider(title: "Shape size", value: $shapeScale, range: HabitSnapshot.shapeScaleRange,
-                        defaultValue: HabitSnapshot.defaultShapeScale)
+            if shape.isStretchable {
+                HStack(spacing: 16) {
+                    HalfCellSlider(title: "Width", value: stretchedWidth, maximum: Double(size.width))
+                    HalfCellSlider(title: "Height", value: stretchedHeight, maximum: Double(size.height))
+                }
+                if shapeWidth > 0 {
+                    Button("Back to \(shape == .circle ? "circle" : "square")") {
+                        shapeWidth = 0
+                        shapeHeight = 0
+                    }
+                }
+            } else {
+                ScaleSlider(title: "Shape size", value: $shapeScale, range: HabitSnapshot.shapeScaleRange,
+                            defaultValue: HabitSnapshot.defaultShapeScale)
+            }
             ColorPicker("Shape color", selection: $shapeColor, supportsOpacity: false)
-        } header: {
-            Text("Shape")
+        }
+    }
+
+    private func shapeOption(_ option: EntryShape, isSelected: Bool, select: @escaping () -> Void) -> some View {
+        VStack(spacing: 6) {
+            (option == .square ? AnyShape(Rectangle()) : option.shape)
+                .fill(isSelected ? shapeColor : Color.secondary.opacity(0.3))
+                .frame(width: option == .square ? 30 : 36, height: option == .square ? 30 : 36)
+                .frame(width: 36, height: 36)
+            Text(option.displayName)
+                .font(.caption2)
+                .foregroundStyle(isSelected ? .primary : .secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(.rect)
+        .onTapGesture(perform: select)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(option.displayName)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// The square shape's size in cells, as the starting point for the sliders.
+    private var automaticShapeSize: (width: Double, height: Double) {
+        let cell = ComponentPreview<EmptyView>.cellSize
+        let side = min(Double(size.width) * cell.width, Double(size.height) * cell.height) * shapeScale
+        // The unstretched square is drawn inside a circle of `side`, so its edge is side / √2.
+        let edge = shape == .square ? side / 2.squareRoot() : side
+        func halfSteps(_ cells: Double) -> Double { max(0.5, (cells * 2).rounded() / 2) }
+        return (halfSteps(edge / cell.width), halfSteps(edge / cell.height))
+    }
+
+    /// Moving one slider fixes both values, starting from the square's current size.
+    private var stretchedWidth: Binding<Double> {
+        Binding {
+            shapeWidth > 0 ? shapeWidth : automaticShapeSize.width
+        } set: { newValue in
+            if shapeHeight <= 0 { shapeHeight = automaticShapeSize.height }
+            shapeWidth = newValue
+        }
+    }
+
+    private var stretchedHeight: Binding<Double> {
+        Binding {
+            shapeHeight > 0 ? shapeHeight : automaticShapeSize.height
+        } set: { newValue in
+            if shapeWidth <= 0 { shapeWidth = automaticShapeSize.width }
+            shapeHeight = newValue
         }
     }
 
@@ -216,6 +297,8 @@ struct EntryEditorView: View {
         target.shape = shape
         target.colorHex = HexColor.string(from: shapeColor)
         target.shapeScale = shapeScale
+        target.shapeWidth = shape.isStretchable ? min(shapeWidth, Double(size.width)) : 0
+        target.shapeHeight = shape.isStretchable ? min(shapeHeight, Double(size.height)) : 0
         target.showsText = showsText
         target.textPosition = textPosition
         target.textStyle = textStyle
@@ -233,12 +316,18 @@ private struct IconPickerSheet: View {
     @Binding var selection: String
     let accent: Color
     @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    private var icons: [String] { EntryIcons.matching(query) }
 
     var body: some View {
         NavigationStack {
             ScrollView {
+                if icons.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 10)], spacing: 10) {
-                    ForEach(EntryIcons.all, id: \.self) { name in
+                    ForEach(icons, id: \.self) { name in
                         let isOn = name == selection
                         Image(systemName: name)
                             .font(.title3)
@@ -256,6 +345,7 @@ private struct IconPickerSheet: View {
                 }
                 .padding()
             }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search icons")
             .navigationTitle("Choose icon")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -281,6 +371,79 @@ private struct HabitTextStyleScreen<Preview: View>: View {
         .safeAreaInset(edge: .top, spacing: 0) { preview() }
         .navigationTitle("Configure text")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A short slider in half grid cells (0.5 … `maximum`), for one half of a row.
+private struct HalfCellSlider: View {
+    let title: String
+    @Binding var value: Double
+    let maximum: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(title)
+                    .font(.subheadline)
+                Spacer()
+                Text(value.formatted(.number.precision(.fractionLength(0...1))))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            if maximum > 0.5 {
+                Slider(value: clamped, in: 0.5...maximum, step: 0.5)
+            } else {
+                Slider(value: .constant(0.5), in: 0...1).disabled(true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var clamped: Binding<Double> {
+        Binding { min(max(value, 0.5), maximum) } set: { value = $0 }
+    }
+}
+
+/// Triangle, pentagon and hexagon, opened from "More" in the Shape section.
+private struct MoreShapesSheet: View {
+    @Binding var selection: EntryShape
+    let color: Color
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            HStack(spacing: 24) {
+                ForEach(EntryShape.more) { option in
+                    let isOn = option == selection
+                    VStack(spacing: 8) {
+                        option.shape
+                            .fill(isOn ? color : Color.secondary.opacity(0.3))
+                            .frame(width: 56, height: 56)
+                        Text(option.displayName)
+                            .font(.subheadline)
+                            .foregroundStyle(isOn ? .primary : .secondary)
+                    }
+                    .contentShape(.rect)
+                    .onTapGesture {
+                        selection = option
+                        dismiss()
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(option.displayName)
+                    .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+                }
+            }
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .navigationTitle("More shapes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.height(220)])
     }
 }
 

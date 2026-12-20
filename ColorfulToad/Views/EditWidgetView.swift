@@ -490,11 +490,12 @@ private struct WidgetSettingsSheet: View {
                     Text("More sizes may follow later.")
                 }
 
-                Section("Background") {
-                    Toggle("Custom color", isOn: usesCustomBackground)
-                    if !design.backgroundHex.isEmpty {
-                        ColorPicker("Color", selection: backgroundColor, supportsOpacity: false)
-                    }
+                Section {
+                    ColorWithDefault(title: "Color", hex: $design.backgroundHex, defaultColor: Color(.systemBackground))
+                } header: {
+                    Text("Background")
+                } footer: {
+                    Text("Default: white, or black in dark mode.")
                 }
 
                 Section {
@@ -525,22 +526,6 @@ private struct WidgetSettingsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-    }
-
-    private var usesCustomBackground: Binding<Bool> {
-        Binding {
-            !design.backgroundHex.isEmpty
-        } set: { isOn in
-            design.backgroundHex = isOn ? "#FFF4D6" : ""
-        }
-    }
-
-    private var backgroundColor: Binding<Color> {
-        Binding {
-            HexColor.color(from: design.backgroundHex)
-        } set: { color in
-            design.backgroundHex = HexColor.string(from: color)
-        }
     }
 }
 

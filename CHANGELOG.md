@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.19.0] - 2026-12-20 (build 42)
+
+- Rectangle and circle can be stretched (width/height in half cells); triangle/pentagon/hexagon behind More; icon search (1000 icons); color picker with Default for text and widget background; Status reset section with Interval and clock button; size steppers in one row; size at the far right in Components; more padding for the widget warning.
+
 ## [0.18.1] - 2026-12-20 (build 41)
 
 - Fix one icon name that does not exist in SF Symbols

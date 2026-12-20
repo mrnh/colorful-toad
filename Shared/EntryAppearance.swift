@@ -7,7 +7,29 @@ enum EntryShape: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
-    var displayName: String { rawValue.capitalized }
+    /// The square became "Rectangle" once width and height could differ; the stored value stays "square".
+    var displayName: String {
+        switch self {
+        case .square: "Rectangle"
+        default: rawValue.capitalized
+        }
+    }
+
+    /// Circle and rectangle can be stretched (ellipse, rectangle) with their own width and height.
+    var isStretchable: Bool { self == .circle || self == .square }
+
+    /// Shown directly in the editor; the others sit behind "More".
+    static let primary: [EntryShape] = [.circle, .square]
+    static let more: [EntryShape] = [.triangle, .pentagon, .hexagon]
+
+    /// The shape filling a rectangle of any proportions (ellipse / rectangle).
+    var stretchedShape: AnyShape {
+        switch self {
+        case .circle: AnyShape(Ellipse())
+        case .square: AnyShape(Rectangle())
+        default: shape
+        }
+    }
 
     /// Number of corners; `nil` for the circle.
     var sides: Int? {
@@ -100,6 +122,17 @@ enum EntryIcons {
         "location.fill", "map.circle.fill", "globe.americas.fill", "pawprint.circle.fill",
     ]
     static let `default` = "star.fill"
+
+    /// Icons whose name contains every word of `query` (e.g. "heart", "figure run").
+    /// Dots and dashes in names count as spaces, so "arrow up" finds "arrow.up.circle.fill".
+    static func matching(_ query: String, in icons: [String] = all) -> [String] {
+        let words = query.lowercased().split(whereSeparator: { $0 == " " || $0 == "." }).map(String.init)
+        guard !words.isEmpty else { return icons }
+        return icons.filter { name in
+            let searchable = name.replacingOccurrences(of: ".", with: " ")
+            return words.allSatisfy { searchable.contains($0) }
+        }
+    }
 }
 
 /// Colors are stored as "#RRGGBB" so they survive app updates and are easy to read.
@@ -147,22 +180,34 @@ struct EntryBadge: View {
     var iconColor: Color = .white
     /// 1 = default icon size for the shape.
     var iconScale: CGFloat = 1
+    /// Width and height for a stretched circle or rectangle; `nil` draws the usual square badge of `size`.
+    var stretchedSize: CGSize? = nil
 
     var body: some View {
+        if let stretchedSize, shape.isStretchable {
+            badge(shape: shape.stretchedShape, iconSide: min(stretchedSize.width, stretchedSize.height) * 0.75,
+                  frame: stretchedSize)
+        } else {
+            badge(shape: shape.shape, iconSide: size, frame: CGSize(width: size, height: size))
+        }
+    }
+
+    private func badge(shape drawn: AnyShape, iconSide: CGFloat, frame: CGSize) -> some View {
         ZStack {
-            shape.shape.fill(color)
+            drawn.fill(color)
             Image(systemName: iconName)
                 // The triangle's inner circle is centered with a radius of a quarter of the size:
                 // a smaller, centered icon stays inside it.
-                .font(.system(size: size * (shape == .triangle ? 0.26 : 0.42) * iconScale, weight: .semibold))
+                .font(.system(size: max(iconSide * (shape == .triangle ? 0.26 : 0.42) * iconScale, 1), weight: .semibold))
                 .foregroundStyle(iconColor)
         }
         .opacity(isDone ? 0.5 : 1)
-        .frame(width: size, height: size)
+        .frame(width: frame.width, height: frame.height)
         .overlay(alignment: .topTrailing) {
             if isDone {
-                DoneCheckmark(size: size / 3)
-                    .offset(x: size * 0.06, y: -size * 0.06)
+                let check = min(frame.width, frame.height) / 3
+                DoneCheckmark(size: check)
+                    .offset(x: check * 0.18, y: -check * 0.18)
             }
         }
         .accessibilityHidden(true)

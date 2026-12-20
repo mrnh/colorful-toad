@@ -47,15 +47,40 @@ struct ScheduleDraft: Equatable {
     }
 }
 
+/// "Status reset": when a done habit becomes open again (interval and time of day).
 struct TimePeriodSection: View {
     @Binding var schedule: ScheduleDraft
     let accent: Color
+    @State private var isPickingTime = false
 
     var body: some View {
         Section {
-            Picker("Repeats", selection: $schedule.kind) {
-                ForEach(Recurrence.Kind.allCases) { kind in
-                    Text(kind.displayName).tag(kind)
+            HStack {
+                Picker("Interval", selection: $schedule.kind) {
+                    ForEach(Recurrence.Kind.allCases) { kind in
+                        Text(kind.displayName).tag(kind)
+                    }
+                }
+                // The time of day of the reset, in a small dialog.
+                Button {
+                    isPickingTime = true
+                } label: {
+                    Image(systemName: "clock")
+                        .font(.body.weight(.medium))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Resets at")
+                .accessibilityValue(resetTimeText)
+                .popover(isPresented: $isPickingTime, arrowEdge: .top) {
+                    VStack(spacing: 8) {
+                        Text("Resets at")
+                            .font(.headline)
+                        DatePicker("Resets at", selection: resetTime, displayedComponents: .hourAndMinute)
+                            .datePickerStyle(.wheel)
+                            .labelsHidden()
+                    }
+                    .padding()
+                    .presentationCompactAdaptation(.popover)
                 }
             }
 
@@ -76,10 +101,8 @@ struct TimePeriodSection: View {
             case .everyWorkday:
                 EmptyView()
             }
-
-            DatePicker("Resets at", selection: resetTime, displayedComponents: .hourAndMinute)
         } header: {
-            Text("Time period")
+            Text("Status reset")
         } footer: {
             Text(footer)
         }
@@ -96,7 +119,11 @@ struct TimePeriodSection: View {
     }
 
     private var footer: String {
-        "\(dueText) The status goes back to open at the reset time on due days."
+        "\(dueText) The status goes back to open at \(resetTimeText) on due days."
+    }
+
+    private var resetTimeText: String {
+        String(format: "%02d:%02d", schedule.resetMinutes / 60, schedule.resetMinutes % 60)
     }
 
     private var dueText: String {

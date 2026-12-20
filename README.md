@@ -4,7 +4,7 @@ An iOS habit tracking app, built with SwiftUI. Bottom navigation: Widgets (opens
 Components, Settings (app version).
 
 - **Components:** a list with a section per kind. Habits have a name, icon, shape, color, size and
-  time period (with a reset time), plus icon/shape size and color and an optional styled text
+  status reset (interval and reset time), plus icon/shape size and color and an optional styled text
   (top, center or bottom). Size is picked on a small 8 × 4 grid. Texts have a name (only shown in the app), the text shown in widgets, a size, font,
   text size, bold/italic, alignment and color; text that doesn't fit is cut off with "…".
   Delete (with confirmation), reorder and duplicate via Edit.

@@ -54,7 +54,7 @@ struct EntryAppearanceTests {
     @Test func defaultIconIsOffered() {
         #expect(EntryIcons.all.contains(EntryIcons.default))
         #expect(Set(EntryIcons.all).count == EntryIcons.all.count)
-        #expect(EntryIcons.all.count == 250)
+        #expect(EntryIcons.all.count == 1000)
     }
 
     /// Every offered name must be a real SF Symbol on this iOS version.
@@ -109,5 +109,41 @@ struct EntryContainerSizeTests {
         #expect(entry.containerSize == EntryContainerSize(width: 1, height: 1))
         entry.containerSize = EntryContainerSize(width: 3, height: 2)
         #expect(entry.containerWidth == 3 && entry.containerHeight == 2)
+    }
+}
+
+struct IconSearchTests {
+    let icons = ["heart.fill", "figure.run", "figure.walk", "arrow.up.circle.fill", "book.fill"]
+
+    @Test func emptyQueryShowsEverything() {
+        #expect(EntryIcons.matching("", in: icons) == icons)
+        #expect(EntryIcons.matching("   ", in: icons) == icons)
+    }
+
+    @Test func everyWordMustMatch() {
+        #expect(EntryIcons.matching("figure", in: icons) == ["figure.run", "figure.walk"])
+        #expect(EntryIcons.matching("Figure Run", in: icons) == ["figure.run"])
+        #expect(EntryIcons.matching("arrow.up", in: icons) == ["arrow.up.circle.fill"])
+        #expect(EntryIcons.matching("zebra", in: icons).isEmpty)
+    }
+}
+
+struct StretchedShapeTests {
+    @Test func onlyCircleAndRectangleStretch() {
+        #expect(EntryShape.square.displayName == "Rectangle")
+        #expect(EntryShape.circle.isStretchable && EntryShape.square.isStretchable)
+        #expect(!EntryShape.triangle.isStretchable)
+        #expect(EntryShape.primary + EntryShape.more == [.circle, .square, .triangle, .pentagon, .hexagon])
+    }
+
+    @Test func snapshotStretchesOnlyWithBothValues() {
+        var habit = HabitSnapshot(id: UUID(), title: "H", iconName: "star.fill", shapeName: "circle",
+                                  colorHex: "#34C759", width: 3, height: 2)
+        #expect(!habit.isShapeStretched)
+        habit.shapeWidth = 2.5
+        habit.shapeHeight = 1.5
+        #expect(habit.isShapeStretched)
+        habit.shapeName = "hexagon"
+        #expect(!habit.isShapeStretched)
     }
 }

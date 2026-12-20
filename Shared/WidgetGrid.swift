@@ -106,51 +106,60 @@ struct HabitTileView: View {
     var isDone = false
 
     var body: some View {
-        content
-            .clipped()
-            .overlay {
-                if showsOutline {
-                    Rectangle()
-                        .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                }
+        GeometryReader { proxy in
+            // One grid cell of this tile, for stretched shapes measured in cells.
+            let cell = CGSize(width: proxy.size.width / CGFloat(max(habit.width, 1)),
+                              height: proxy.size.height / CGFloat(max(habit.height, 1)))
+            content(cell: cell)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .clipped()
+        .overlay {
+            if showsOutline {
+                Rectangle()
+                    .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(habit.title)
-            .accessibilityValue(isDone ? "Done" : "Open")
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(habit.title)
+        .accessibilityValue(isDone ? "Done" : "Open")
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func content(cell: CGSize) -> some View {
         switch habit.label {
         case let label? where label.position == .top:
             VStack(spacing: 2) {
                 labelText(label.style, lineLimit: 2)
-                badgeArea
+                badgeArea(cell: cell)
             }
         case let label? where label.position == .bottom:
             VStack(spacing: 2) {
-                badgeArea
+                badgeArea(cell: cell)
                 labelText(label.style, lineLimit: 2)
             }
         case let label?:
             ZStack {
-                badgeArea
+                badgeArea(cell: cell)
                 labelText(label.style, lineLimit: nil)
                     .frame(maxHeight: .infinity)
             }
         case nil:
-            badgeArea
+            badgeArea(cell: cell)
         }
     }
 
     /// The badge, centered in the space it gets.
-    private var badgeArea: some View {
+    private func badgeArea(cell: CGSize) -> some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height) * habit.shapeScale
             EntryBadge(
                 iconName: habit.iconName, shape: habit.shape, color: HexColor.color(from: habit.colorHex),
                 size: max(side, 0), isDone: isDone,
-                iconColor: HexColor.color(from: habit.iconColorHex), iconScale: habit.iconScale
+                iconColor: HexColor.color(from: habit.iconColorHex), iconScale: habit.iconScale,
+                stretchedSize: habit.isShapeStretched
+                    ? CGSize(width: habit.shapeWidth * cell.width, height: habit.shapeHeight * cell.height)
+                    : nil
             )
             .frame(width: proxy.size.width, height: proxy.size.height)
         }

@@ -29,6 +29,7 @@ struct ManageWidgetsView: View {
                             if !WidgetGridLayout.misplacedTiles(in: design.tiles, components: components).isEmpty {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .foregroundStyle(.red)
+                                    .padding(.trailing, 8)
                                     .accessibilityLabel("Some items no longer fit. Open the widget to fix them.")
                             }
                         }

@@ -30,6 +30,9 @@ final class ListEntry {
     /// See `HabitSnapshot.shapeScale` and `iconScale`.
     var shapeScale: Double = HabitSnapshot.defaultShapeScale
     var iconScale: Double = 1
+    /// Stretched circle/rectangle size in grid cells; 0 = square (see `HabitSnapshot.shapeWidth`).
+    var shapeWidth: Double = 0
+    var shapeHeight: Double = 0
     /// Whether the optional text is shown, where, and how it looks (JSON-encoded `TextStyle`).
     var showsText: Bool = false
     var textPositionName: String = HabitTextPosition.bottom.rawValue
@@ -103,6 +106,8 @@ final class ListEntry {
         iconColorHex = other.iconColorHex
         shapeScale = other.shapeScale
         iconScale = other.iconScale
+        shapeWidth = other.shapeWidth
+        shapeHeight = other.shapeHeight
         showsText = other.showsText
         textPositionName = other.textPositionName
         textStyleData = other.textStyleData
@@ -114,7 +119,8 @@ final class ListEntry {
             id: habitID, title: title, iconName: iconName, shapeName: shapeName,
             colorHex: colorHex, width: containerSize.width, height: containerSize.height,
             recurrence: recurrence, resetMinutes: resetMinutes,
-            iconColorHex: iconColorHex, shapeScale: shapeScale, iconScale: iconScale, label: label
+            iconColorHex: iconColorHex, shapeScale: shapeScale, iconScale: iconScale, label: label,
+            shapeWidth: shapeWidth, shapeHeight: shapeHeight
         )
     }
 }
