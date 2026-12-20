@@ -1,4 +1,6 @@
+import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Visual editor for one widget design. Changes are saved as you make them.
 struct EditWidgetView: View {
@@ -28,24 +30,66 @@ private struct EditWidgetForm: View {
         self.onChange = onChange
     }
 
+    @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
+    @Environment(\.habitSnapshots) private var habits
+
+    /// What is being dragged right now (set when a drag starts).
+    @State private var dragging: DragItem?
+    /// The cells the dragged item would cover if dropped now.
+    @State private var hoverArea: WidgetGridLayout.Area?
+
+    enum DragItem: Equatable {
+        case habit(UUID)
+        case tile(UUID)
+    }
+
     var body: some View {
-        Form {
+        List {
+            Section {
+                ForEach(entries) { entry in
+                    HabitSourceRow(entry: entry)
+                        .onDrag {
+                            startDrag(.habit(entry.habitID))
+                        } preview: {
+                            dragPreview(for: entry.snapshot)
+                        }
+                }
+            } header: {
+                Text("Habits")
+            } footer: {
+                Text(entries.isEmpty
+                     ? "Add habits on the Habits tab first."
+                     : "Touch and hold a habit, then drag it onto the widget. A habit can be added more than once.")
+            }
+
             if Self.showsDetailSettings {
                 detailSettings
             }
         }
-        // The preview stays pinned under the title bar; the settings scroll underneath.
+        // Releasing a drag anywhere else on the screen just ends it.
+        .onDrop(of: [.text], isTargeted: nil) { _ in
+            endDrag()
+            return false
+        }
+        // The canvas stays pinned under the title bar; the habits scroll underneath.
         .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 4) {
-                WidgetCard(design: design, interaction: .action { toggle in
-                    if let index = design.toggles.firstIndex(where: { $0.id == toggle.id }) {
-                        design.toggles[index].isOn.toggle()
-                    }
-                }, showsGuides: true)
+            VStack(spacing: 8) {
+                WidgetFrame { canvas }
+                if case .tile = dragging {
+                    bin
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+            // Released next to the widget: nothing is placed.
+            .onDrop(of: [.text], isTargeted: nil) { _ in
+                endDrag()
+                return false
+            }
             .background(.bar)
+            .animation(.default, value: dragging)
         }
         // The widget's name is the title; tap it to rename.
         .navigationTitle(design.name)
@@ -77,6 +121,130 @@ private struct EditWidgetForm: View {
         }
         .onChange(of: design) { _, newValue in
             onChange(newValue)
+        }
+    }
+
+    // MARK: - Canvas
+
+    private var canvas: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .topLeading) {
+                WidgetGuidesOverlay()
+
+                if let hoverArea {
+                    let frame = WidgetGridLayout.frame(of: hoverArea, in: proxy.size)
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill((canPlace(hoverArea) ? Color.accentColor : Color.red).opacity(0.3))
+                        .frame(width: frame.width, height: frame.height)
+                        .offset(x: frame.minX, y: frame.minY)
+                        .allowsHitTesting(false)
+                }
+
+                ForEach(design.tiles) { tile in
+                    if let habit = habits[tile.habitID] {
+                        let frame = WidgetGridLayout.frame(of: area(of: tile, habit: habit), in: proxy.size)
+                        HabitTileView(habit: habit, showsOutline: true)
+                            .frame(width: frame.width, height: frame.height)
+                            .contentShape(.rect)
+                            .opacity(dragging == .tile(tile.id) ? 0.3 : 1)
+                            .offset(x: frame.minX, y: frame.minY)
+                            .onDrag {
+                                startDrag(.tile(tile.id))
+                            } preview: {
+                                dragPreview(for: habit)
+                            }
+                    }
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            .contentShape(.rect)
+            .onDrop(of: [.text], delegate: CanvasDropDelegate(
+                size: proxy.size,
+                hoverArea: $hoverArea,
+                area: { point in draggedArea(at: point, in: proxy.size) },
+                canPlace: canPlace,
+                commit: place,
+                finish: endDrag
+            ))
+        }
+    }
+
+    /// Red bin below the widget while a placed tile is dragged; dropping it there removes it.
+    private var bin: some View {
+        Image(systemName: "trash.fill")
+            .font(.title2)
+            .foregroundStyle(.white)
+            .frame(width: 56, height: 56)
+            .background(Color.red, in: .circle)
+            .onDrop(of: [.text], isTargeted: nil) { _ in
+                if case .tile(let id) = dragging {
+                    design.tiles.removeAll { $0.id == id }
+                }
+                endDrag()
+                return true
+            }
+            .accessibilityLabel("Remove from widget")
+            .transition(.scale.combined(with: .opacity))
+    }
+
+    private func dragPreview(for habit: HabitSnapshot) -> some View {
+        HabitTileView(habit: habit)
+            .frame(width: CGFloat(habit.width) * 38, height: CGFloat(habit.height) * 32)
+    }
+
+    // MARK: - Drag logic
+
+    private func startDrag(_ item: DragItem) -> NSItemProvider {
+        dragging = item
+        let text = switch item {
+        case .habit(let id): "habit:\(id.uuidString)"
+        case .tile(let id): "tile:\(id.uuidString)"
+        }
+        return NSItemProvider(object: text as NSString)
+    }
+
+    private func endDrag() {
+        dragging = nil
+        hoverArea = nil
+    }
+
+    private func area(of tile: WidgetTile, habit: HabitSnapshot) -> WidgetGridLayout.Area {
+        .init(column: tile.column, row: tile.row, width: habit.width, height: habit.height)
+    }
+
+    private var draggedHabit: HabitSnapshot? {
+        switch dragging {
+        case .habit(let id): habits[id]
+        case .tile(let id): design.tiles.first { $0.id == id }.flatMap { habits[$0.habitID] }
+        case nil: nil
+        }
+    }
+
+    /// The cells the dragged item would cover with its top-left corner in the cell under `point`.
+    private func draggedArea(at point: CGPoint, in size: CGSize) -> WidgetGridLayout.Area? {
+        guard let habit = draggedHabit else { return nil }
+        let cell = WidgetGridLayout.cell(at: point, in: size)
+        return .init(column: cell.column, row: cell.row, width: habit.width, height: habit.height)
+    }
+
+    private func canPlace(_ area: WidgetGridLayout.Area) -> Bool {
+        var ignored: UUID?
+        if case .tile(let id) = dragging { ignored = id }
+        let occupied = WidgetGridLayout.areas(of: design.tiles, habits: habits, ignoring: ignored)
+        return WidgetGridLayout.canPlace(area, avoiding: occupied)
+    }
+
+    private func place(_ area: WidgetGridLayout.Area) {
+        switch dragging {
+        case .habit(let habitID):
+            design.tiles.append(WidgetTile(habitID: habitID, column: area.column, row: area.row))
+        case .tile(let id):
+            if let index = design.tiles.firstIndex(where: { $0.id == id }) {
+                design.tiles[index].column = area.column
+                design.tiles[index].row = area.row
+            }
+        case nil:
+            break
         }
     }
 
@@ -206,5 +374,54 @@ private struct FontDropdown: View {
                 .presentationCompactAdaptation(.popover)
             }
         }
+    }
+}
+
+/// Tracks a drag over the canvas: highlights the cells it would cover and places it on drop.
+private struct CanvasDropDelegate: DropDelegate {
+    let size: CGSize
+    @Binding var hoverArea: WidgetGridLayout.Area?
+    let area: (CGPoint) -> WidgetGridLayout.Area?
+    let canPlace: (WidgetGridLayout.Area) -> Bool
+    let commit: (WidgetGridLayout.Area) -> Void
+    let finish: () -> Void
+
+    func dropEntered(info: DropInfo) {
+        hoverArea = area(info.location)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let newArea = area(info.location)
+        if newArea != hoverArea { hoverArea = newArea }
+        let allowed = newArea.map(canPlace) ?? false
+        return DropProposal(operation: allowed ? .move : .forbidden)
+    }
+
+    func dropExited(info: DropInfo) {
+        hoverArea = nil
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        defer { finish() }
+        guard let target = area(info.location), canPlace(target) else { return false }
+        commit(target)
+        return true
+    }
+}
+
+/// A habit in the list below the canvas: badge, title and size.
+private struct HabitSourceRow: View {
+    let entry: ListEntry
+
+    var body: some View {
+        HStack(spacing: 12) {
+            EntryBadge(iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex), size: 30)
+            Text(entry.title)
+            Spacer()
+            Text("\(entry.containerWidth)×\(entry.containerHeight)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
+        .contentShape(.rect)
     }
 }

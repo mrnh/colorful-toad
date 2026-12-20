@@ -6,6 +6,8 @@ struct DesignEntry: TimelineEntry {
     let date: Date
     /// `nil` when no design is chosen yet, or the chosen one was deleted.
     let design: WidgetDesign?
+    /// The habits the tiles show, as last saved by the app.
+    var habits: [UUID: HabitSnapshot] = HabitSnapshotStorage.load().byID
 }
 
 struct Provider: AppIntentTimelineProvider {
@@ -42,6 +44,7 @@ struct ColorfulToadWidgetView: View {
         Group {
             if let design = entry.design {
                 WidgetDesignView(design: design, interaction: .widgetIntent)
+                    .environment(\.habitSnapshots, entry.habits)
             } else {
                 ChooseWidgetPlaceholder()
             }

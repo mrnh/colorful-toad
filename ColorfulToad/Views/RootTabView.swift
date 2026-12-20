@@ -1,7 +1,15 @@
+import SwiftData
 import SwiftUI
+import WidgetKit
 
 /// Bottom navigation: Habits, Widgets, Settings.
+/// Also keeps the habit data that widgets show in sync with the habits list.
 struct RootTabView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
+
+    private var snapshots: [HabitSnapshot] { entries.map(\.snapshot) }
+
     var body: some View {
         TabView {
             EntryListView()
@@ -16,6 +24,15 @@ struct RootTabView: View {
                 SettingsView()
             }
             .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+        .environment(\.habitSnapshots, snapshots.byID)
+        .onChange(of: snapshots, initial: true) { _, newValue in
+            if EntryOrdering.ensureUniqueHabitIDs(entries) {
+                try? modelContext.save()
+                return // the ids changed, so this runs again with the fixed snapshots
+            }
+            try? HabitSnapshotStorage.save(newValue)
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 }

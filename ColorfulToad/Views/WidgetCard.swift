@@ -1,25 +1,14 @@
 import SwiftUI
 
-/// A design drawn at the size and shape of a medium home screen widget.
-struct WidgetCard: View {
-    let design: WidgetDesign
-    var interaction: WidgetDesignView.Interaction = .none
-    /// Dashed layout guides over the content area. Only in the editor, never on the home screen.
-    var showsGuides = false
-
+/// The outer look of a medium home screen widget: padding, shape, background and shadow.
+struct WidgetFrame<Content: View>: View {
     /// Medium widget on a 6.1" iPhone is about 338 × 158 points.
-    static let aspectRatio: CGFloat = 338 / 158
+    static var aspectRatio: CGFloat { 338 / 158 }
+
+    @ViewBuilder var content: Content
 
     var body: some View {
-        WidgetDesignView(design: design, interaction: interaction)
-            .overlay {
-                if showsGuides {
-                    WidgetGuides()
-                        .stroke(Color.gray.opacity(0.6), style: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
+        content
             .padding(16)
             .aspectRatio(Self.aspectRatio, contentMode: .fit)
             .background(.background, in: .rect(cornerRadius: 22))
@@ -27,23 +16,31 @@ struct WidgetCard: View {
     }
 }
 
-/// Outline of the content area, 3 horizontal lines (quarters) and 7 vertical lines (eighths).
-struct WidgetGuides: Shape {
-    static let rows = 4
-    static let columns = 8
+/// A design drawn at the size and shape of a medium home screen widget.
+struct WidgetCard: View {
+    let design: WidgetDesign
+    var interaction: WidgetDesignView.Interaction = .none
+    /// Dashed layout guides over the content area. Only in the editor, never on the home screen.
+    var showsGuides = false
 
-    func path(in rect: CGRect) -> Path {
-        var path = Path(rect)
-        for row in 1..<Self.rows {
-            let y = rect.minY + rect.height * CGFloat(row) / CGFloat(Self.rows)
-            path.move(to: CGPoint(x: rect.minX, y: y))
-            path.addLine(to: CGPoint(x: rect.maxX, y: y))
+    var body: some View {
+        WidgetFrame {
+            WidgetDesignView(design: design, interaction: interaction)
+                .overlay {
+                    if showsGuides {
+                        WidgetGuidesOverlay()
+                    }
+                }
         }
-        for column in 1..<Self.columns {
-            let x = rect.minX + rect.width * CGFloat(column) / CGFloat(Self.columns)
-            path.move(to: CGPoint(x: x, y: rect.minY))
-            path.addLine(to: CGPoint(x: x, y: rect.maxY))
-        }
-        return path
+    }
+}
+
+/// The dashed 8 × 4 guides, as drawn in the editor.
+struct WidgetGuidesOverlay: View {
+    var body: some View {
+        WidgetGuides()
+            .stroke(Color.gray.opacity(0.6), style: StrokeStyle(lineWidth: 0.5, dash: [3, 3]))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

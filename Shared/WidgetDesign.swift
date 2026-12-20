@@ -14,6 +14,8 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     var font: WidgetFontStyle
     var textSize: Double
     var toggles: [WidgetToggle]
+    /// Habits placed on the 8 × 4 grid.
+    var tiles: [WidgetTile]
 
     init(
         id: UUID = UUID(),
@@ -21,7 +23,8 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         text: String,
         font: WidgetFontStyle = .standard,
         textSize: Double = 20,
-        toggles: [WidgetToggle] = []
+        toggles: [WidgetToggle] = [],
+        tiles: [WidgetTile] = []
     ) {
         self.id = id
         self.name = name
@@ -29,10 +32,32 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         self.font = font
         self.textSize = textSize
         self.toggles = toggles
+        self.tiles = tiles
     }
 
-    /// Starting point for a new design: sample text and one toggle.
+    private enum CodingKeys: String, CodingKey {
+        case id, name, text, font, textSize, toggles, tiles
+    }
+
+    /// Tolerates designs saved before tiles existed (and any missing older field).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        font = try c.decodeIfPresent(WidgetFontStyle.self, forKey: .font) ?? .standard
+        textSize = try c.decodeIfPresent(Double.self, forKey: .textSize) ?? 20
+        toggles = try c.decodeIfPresent([WidgetToggle].self, forKey: .toggles) ?? []
+        tiles = try c.decodeIfPresent([WidgetTile].self, forKey: .tiles) ?? []
+    }
+
+    /// A new design starts empty.
     static func sample(name: String) -> WidgetDesign {
+        WidgetDesign(name: name, text: "")
+    }
+
+    /// The previous starting point with text and a toggle, kept for the hidden text/toggle editor.
+    static func textAndToggleSample(name: String) -> WidgetDesign {
         WidgetDesign(name: name, text: "My widget", toggles: [WidgetToggle(name: "Toggle", color: .green)])
     }
 
@@ -55,6 +80,7 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         var copy = self
         copy.id = UUID()
         copy.toggles = toggles.map { var t = $0; t.id = UUID(); return t }
+        copy.tiles = tiles.map { var t = $0; t.id = UUID(); return t }
         copy.name = WidgetDesign.uniqueName(base: "\(name) copy", existing: existingNames)
         return copy
     }
@@ -65,6 +91,23 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         var number = 2
         while existing.contains("\(base) \(number)") { number += 1 }
         return "\(base) \(number)"
+    }
+}
+
+/// A habit placed on a widget. Its size comes from the habit, so it follows later changes.
+struct WidgetTile: Codable, Identifiable, Hashable, Sendable {
+    var id: UUID
+    var habitID: UUID
+    /// Top-left cell, 0…7.
+    var column: Int
+    /// Top-left cell, 0…3.
+    var row: Int
+
+    init(id: UUID = UUID(), habitID: UUID, column: Int, row: Int) {
+        self.id = id
+        self.habitID = habitID
+        self.column = column
+        self.row = row
     }
 }
 

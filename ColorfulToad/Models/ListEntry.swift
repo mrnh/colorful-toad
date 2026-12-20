@@ -6,6 +6,9 @@ import SwiftData
 @Model
 final class ListEntry {
     var title: String
+    /// Stable id that widgets use to refer to this habit. Entries saved before this
+    /// existed may share one value after migration; `EntryOrdering.ensureUniqueHabitIDs` fixes that.
+    var habitID: UUID = UUID()
     /// Position in the list, 0 at the top. Rewritten when the user reorders.
     var sortIndex: Int
     var createdAt: Date
@@ -31,6 +34,7 @@ final class ListEntry {
         createdAt: Date = .now
     ) {
         self.title = title
+        self.habitID = UUID()
         self.sortIndex = sortIndex
         self.iconName = iconName
         self.shapeName = shape.rawValue
@@ -61,5 +65,13 @@ final class ListEntry {
         set {
             recurrenceData = try? JSONEncoder().encode(newValue)
         }
+    }
+
+    /// What widgets need to draw this habit.
+    var snapshot: HabitSnapshot {
+        HabitSnapshot(
+            id: habitID, title: title, iconName: iconName, shapeName: shapeName,
+            colorHex: colorHex, width: containerSize.width, height: containerSize.height
+        )
     }
 }

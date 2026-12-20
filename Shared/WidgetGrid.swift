@@ -1,0 +1,101 @@
+import SwiftUI
+
+/// Outline of the content area, 3 horizontal lines (quarters) and 7 vertical lines (eighths).
+struct WidgetGuides: Shape {
+    static let rows = 4
+    static let columns = 8
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        for row in 1..<Self.rows {
+            let y = rect.minY + rect.height * CGFloat(row) / CGFloat(Self.rows)
+            path.move(to: CGPoint(x: rect.minX, y: y))
+            path.addLine(to: CGPoint(x: rect.maxX, y: y))
+        }
+        for column in 1..<Self.columns {
+            let x = rect.minX + rect.width * CGFloat(column) / CGFloat(Self.columns)
+            path.move(to: CGPoint(x: x, y: rect.minY))
+            path.addLine(to: CGPoint(x: x, y: rect.maxY))
+        }
+        return path
+    }
+}
+
+/// Placement rules for tiles on the 8 × 4 grid. Pure logic, shared by the editor and the tests.
+struct WidgetGridLayout {
+    static let columns = WidgetGuides.columns
+    static let rows = WidgetGuides.rows
+
+    /// A rectangle of cells.
+    struct Area: Equatable {
+        var column: Int
+        var row: Int
+        var width: Int
+        var height: Int
+
+        var fitsInGrid: Bool {
+            column >= 0 && row >= 0 && width >= 1 && height >= 1
+                && column + width <= WidgetGridLayout.columns
+                && row + height <= WidgetGridLayout.rows
+        }
+
+        func overlaps(_ other: Area) -> Bool {
+            column < other.column + other.width && other.column < column + width
+                && row < other.row + other.height && other.row < row + height
+        }
+    }
+
+    /// The cell under `point` in a content area of `size`, clamped to the grid.
+    static func cell(at point: CGPoint, in size: CGSize) -> (column: Int, row: Int) {
+        guard size.width > 0, size.height > 0 else { return (0, 0) }
+        let column = Int(point.x / (size.width / CGFloat(columns)))
+        let row = Int(point.y / (size.height / CGFloat(rows)))
+        return (min(max(column, 0), columns - 1), min(max(row, 0), rows - 1))
+    }
+
+    /// The frame of `area` in a content area of `size`.
+    static func frame(of area: Area, in size: CGSize) -> CGRect {
+        let cellWidth = size.width / CGFloat(columns)
+        let cellHeight = size.height / CGFloat(rows)
+        return CGRect(
+            x: CGFloat(area.column) * cellWidth, y: CGFloat(area.row) * cellHeight,
+            width: CGFloat(area.width) * cellWidth, height: CGFloat(area.height) * cellHeight
+        )
+    }
+
+    /// Areas of the tiles whose habit still exists (deleted habits take no space).
+    static func areas(of tiles: [WidgetTile], habits: [UUID: HabitSnapshot], ignoring ignoredTile: UUID? = nil) -> [Area] {
+        tiles.compactMap { tile in
+            guard tile.id != ignoredTile, let habit = habits[tile.habitID] else { return nil }
+            return Area(column: tile.column, row: tile.row, width: habit.width, height: habit.height)
+        }
+    }
+
+    /// Whether `area` lies fully inside the grid and doesn't overlap any of `occupied`.
+    static func canPlace(_ area: Area, avoiding occupied: [Area]) -> Bool {
+        area.fitsInGrid && !occupied.contains { $0.overlaps(area) }
+    }
+}
+
+/// One placed habit, drawn like the preview in Edit Entry: the badge centered in its container.
+struct HabitTileView: View {
+    let habit: HabitSnapshot
+    /// Dashed container outline (editor only).
+    var showsOutline = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height) * 0.8
+            EntryBadge(iconName: habit.iconName, shape: habit.shape, color: HexColor.color(from: habit.colorHex), size: side)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .overlay {
+            if showsOutline {
+                Rectangle()
+                    .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(habit.title)
+    }
+}

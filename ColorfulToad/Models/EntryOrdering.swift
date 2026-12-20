@@ -37,6 +37,22 @@ enum EntryOrdering {
         return copy
     }
 
+    /// Gives every entry its own `habitID` (keeps the first of any duplicates).
+    /// Returns `true` if anything changed.
+    @discardableResult
+    static func ensureUniqueHabitIDs(_ entries: [ListEntry]) -> Bool {
+        var seen = Set<UUID>()
+        var changed = false
+        for entry in entries {
+            if seen.contains(entry.habitID) {
+                entry.habitID = UUID()
+                changed = true
+            }
+            seen.insert(entry.habitID)
+        }
+        return changed
+    }
+
     /// The title to save, or `nil` if the input is empty after trimming whitespace.
     static func normalizedTitle(_ input: String) -> String? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)

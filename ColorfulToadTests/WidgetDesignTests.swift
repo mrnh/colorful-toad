@@ -4,11 +4,18 @@ import Testing
 @testable import ColorfulToad
 
 struct WidgetDesignTests {
-    @Test func sampleHasTextAndOneToggle() {
+    @Test func newDesignIsEmpty() {
         let design = WidgetDesign.sample(name: "Widget 1")
-        #expect(design.text == "My widget")
-        #expect(design.toggles.count == 1)
-        #expect(design.toggles[0].isOn == false)
+        #expect(design.text.isEmpty)
+        #expect(design.toggles.isEmpty)
+        #expect(design.tiles.isEmpty)
+    }
+
+    @Test func decodesDesignSavedBeforeTiles() throws {
+        let json = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Old","text":"Hi","font":"serif","textSize":14,"toggles":[]}"#
+        let design = try JSONDecoder().decode(WidgetDesign.self, from: Data(json.utf8))
+        #expect(design.name == "Old")
+        #expect(design.tiles.isEmpty)
     }
 
     @Test func addToggleStopsAtFive() {
@@ -32,10 +39,13 @@ struct WidgetDesignTests {
     }
 
     @Test func duplicateGetsNewIDsAndCopyName() {
-        let original = WidgetDesign.sample(name: "Morning")
+        var original = WidgetDesign.textAndToggleSample(name: "Morning")
+        original.tiles = [WidgetTile(habitID: UUID(), column: 0, row: 0)]
         let copy = original.duplicated(existingNames: ["Morning"])
         #expect(copy.id != original.id)
         #expect(copy.toggles[0].id != original.toggles[0].id)
+        #expect(copy.tiles[0].id != original.tiles[0].id)
+        #expect(copy.tiles[0].habitID == original.tiles[0].habitID)
         #expect(copy.name == "Morning copy")
         #expect(copy.text == original.text)
     }
@@ -56,7 +66,7 @@ struct WidgetDesignStorageTests {
     }
 
     @Test func flipToggleSavesNewState() throws {
-        let design = WidgetDesign.sample(name: "A")
+        let design = WidgetDesign.textAndToggleSample(name: "A")
         try WidgetDesignStorage.save([design], to: url)
         let flipped = try WidgetDesignStorage.flipToggle(designID: design.id, toggleID: design.toggles[0].id, at: url)
         #expect(flipped)
@@ -119,12 +129,13 @@ struct WidgetDesignsModelTests {
         #expect(WidgetDesignStorage.load(from: url).map(\.name) == ["Widget 2", "Widget 3"])
     }
 
-    @Test func reloadPicksUpToggleFlippedOnHomeScreen() throws {
+    @Test func reloadPicksUpChangesMadeOutsideTheApp() throws {
         let (model, _) = makeModel()
-        let design = model.add()
-        try WidgetDesignStorage.flipToggle(designID: design.id, toggleID: design.toggles[0].id, at: url)
+        var design = model.add()
+        design.tiles = [WidgetTile(habitID: UUID(), column: 1, row: 2)]
+        try WidgetDesignStorage.save([design], to: url)
         model.reload()
-        #expect(model.designs[0].toggles[0].isOn)
+        #expect(model.designs[0].tiles.count == 1)
     }
 }
 

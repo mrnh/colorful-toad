@@ -3,8 +3,9 @@
 An iOS habit tracking app, built with SwiftUI. The main screen is a list: tap an entry to set
 its name, icon, shape, color and time period; delete (with confirmation) and reorder via Edit. Bottom navigation: Habits, Widgets, Settings (empty for now).
 In Widgets you design
-medium home screen widgets (text, font, size, up to five toggles), then pick one on the home screen via
-Edit Widget. Toggles can be tapped right on the home screen.
+medium home screen widgets: drag habits onto an 8 × 4 grid (each habit takes its width × height in cells),
+move placed tiles by dragging, or drop them on the bin to remove them. Pick a design on the home screen
+via Edit Widget. Habit changes show up in every widget that uses the habit.
 
 ## Requirements
 

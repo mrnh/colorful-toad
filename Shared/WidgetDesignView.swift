@@ -45,8 +45,26 @@ struct WidgetDesignView: View {
 
     let design: WidgetDesign
     var interaction: Interaction = .none
+    @Environment(\.habitSnapshots) private var habits
 
     var body: some View {
+        GeometryReader { proxy in
+            ForEach(design.tiles) { tile in
+                if let habit = habits[tile.habitID] {
+                    let frame = WidgetGridLayout.frame(
+                        of: .init(column: tile.column, row: tile.row, width: habit.width, height: habit.height),
+                        in: proxy.size
+                    )
+                    HabitTileView(habit: habit)
+                        .frame(width: frame.width, height: frame.height)
+                        .position(x: frame.midX, y: frame.midY)
+                }
+            }
+        }
+    }
+
+    /// The earlier text-and-toggles layout. Not shown at the moment; kept for later use.
+    var textAndToggles: some View {
         VStack(spacing: 10) {
             Text(design.text.isEmpty ? " " : design.text)
                 .font(design.font.font(size: design.clampedTextSize))

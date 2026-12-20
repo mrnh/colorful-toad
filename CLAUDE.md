@@ -3,7 +3,7 @@
 iOS app (SwiftUI). Xcode project: `ColorfulToad.xcodeproj`, app code in `ColorfulToad/`,
 tests in `ColorfulToadTests/`, home screen widget in `ColorfulToadWidget/`
 (target `ColorfulToadWidgetExtension`, Info.plist in `Config/`), code used by both app and widget in
-`Shared/` (widget designs, JSON storage in App Group `group.com.mrnh.ColorfulToad`, App Intents). Folder-synced groups: new files on disk are picked up automatically.
+`Shared/` (widget designs, habit tiles and grid, JSON storage of designs and habit snapshots in App Group `group.com.mrnh.ColorfulToad`, App Intents). Folder-synced groups: new files on disk are picked up automatically.
 Bundle ID: `com.mrnh.ColorfulToad` (tests: `com.mrnh.ColorfulToadTests`, widget: `com.mrnh.ColorfulToad.Widget`).
 
 ## Scope

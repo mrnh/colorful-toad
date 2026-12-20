@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.12.0] - 2026-12-20 (build 29)
+
+- Widget builder: new widgets start empty; drag habits from the list below the preview onto an 8×4 grid (highlight shows the cells, red when blocked), move placed tiles by dragging, drop them on the red bin to remove them. Tiles follow habit changes; deleted habits disappear. Old text/toggle settings hidden.
+
 ## [0.11.0] - 2026-12-20 (build 28)
 
 - Habits: size shown per entry; duplicate button in edit mode. Edit widget: hint removed. More space between toad and title.
