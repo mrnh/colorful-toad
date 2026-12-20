@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.14.1] - 2026-12-20 (build 35)
+
+- Fix a unit test that did not compile (raw string)
+
 ## [0.14.0] - 2026-12-20 (build 34)
 
 - Habit status: tap a habit in a widget to mark it done (tap again to undo); done habits fade to 50 % with a green checkmark everywhere. Time period gets a reset time (default 00:00): the status goes back to open then on each due day. Status flag in Components edit mode.

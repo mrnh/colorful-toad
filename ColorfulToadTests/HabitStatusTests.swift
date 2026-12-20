@@ -78,7 +78,7 @@ struct HabitStatusTests {
     }
 
     @Test func snapshotsSavedBeforeStatusStillDecode() throws {
-        let json = #"[{"id":"\#(UUID().uuidString)","title":"Read","iconName":"book.fill","shapeName":"hexagon","colorHex":"#FF9F0A","width":2,"height":1}]"#
+        let json = ##"[{"id":"\##(UUID().uuidString)","title":"Read","iconName":"book.fill","shapeName":"hexagon","colorHex":"#FF9F0A","width":2,"height":1}]"##
         let habits = try JSONDecoder().decode([HabitSnapshot].self, from: Data(json.utf8))
         #expect(habits.first?.recurrence == .daily)
         #expect(habits.first?.resetMinutes == 0)
