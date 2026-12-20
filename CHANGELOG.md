@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.17.0] - 2026-12-20 (build 38)
+
+- 100 icons to choose from; the icon list moved into an overlay opened from the Icon row.
+
 ## [0.16.0] - 2026-12-20 (build 37)
 
 - Size via −/+ steppers again; icon size up to 250 %; habit text defaults to 10 pt; 'Configure text' row with styled preview; footers under Shape/Text removed; collapsible Habits/Text sections; tiles that no longer fit are marked red in Edit widget and flagged in the Widgets list.

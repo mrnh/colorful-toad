@@ -23,6 +23,7 @@ struct EntryEditorView: View {
     @State private var textPosition: HabitTextPosition
     @State private var textStyle: TextStyle
     @State private var schedule: ScheduleDraft
+    @State private var isPickingIcon = false
     @FocusState private var isTitleFocused: Bool
 
     init(entry: ListEntry?, nextSortIndex: Int) {
@@ -78,6 +79,9 @@ struct EntryEditorView: View {
             .scrollDismissesKeyboard(.interactively)
             // The preview stays pinned under the title bar; the form scrolls underneath.
             .safeAreaInset(edge: .top, spacing: 0) { preview }
+            .sheet(isPresented: $isPickingIcon) {
+                IconPickerSheet(selection: $iconName, accent: shapeColor)
+            }
             .navigationTitle(entry == nil ? "New Entry" : "Edit Entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -112,20 +116,26 @@ struct EntryEditorView: View {
 
     private var iconSection: some View {
         Section("Icon") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
-                ForEach(EntryIcons.all, id: \.self) { name in
-                    Image(systemName: name)
+            Button {
+                isPickingIcon = true
+            } label: {
+                HStack {
+                    Text("Icon")
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Image(systemName: iconName)
                         .font(.title3)
-                        .frame(width: 40, height: 40)
-                        .foregroundStyle(name == iconName ? Color.white : Color.primary)
-                        .background(name == iconName ? shapeColor : Color.secondary.opacity(0.12), in: .rect(cornerRadius: 10))
-                        .contentShape(.rect)
-                        .onTapGesture { iconName = name }
-                        .accessibilityLabel(name)
-                        .accessibilityAddTraits(name == iconName ? [.isButton, .isSelected] : .isButton)
+                        .foregroundStyle(iconColor)
+                        .frame(width: 36, height: 36)
+                        .background(shapeColor, in: .rect(cornerRadius: 9))
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                 }
             }
-            .padding(.vertical, 4)
+            .accessibilityLabel("Icon")
+            .accessibilityValue(iconName)
+            .accessibilityHint("Opens the icon list")
 
             ScaleSlider(title: "Icon size", value: $iconScale, range: HabitSnapshot.iconScaleRange, defaultValue: 1)
             ColorPicker("Icon color", selection: $iconColor, supportsOpacity: false)
@@ -215,6 +225,46 @@ struct EntryEditorView: View {
         // Write now: autosave can lose the change if the app is closed right after.
         try? modelContext.save()
         dismiss()
+    }
+}
+
+/// Overlay with all `EntryIcons`; tapping one picks it and closes the overlay.
+private struct IconPickerSheet: View {
+    @Binding var selection: String
+    let accent: Color
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 10)], spacing: 10) {
+                    ForEach(EntryIcons.all, id: \.self) { name in
+                        let isOn = name == selection
+                        Image(systemName: name)
+                            .font(.title3)
+                            .frame(width: 48, height: 48)
+                            .foregroundStyle(isOn ? Color.white : Color.primary)
+                            .background(isOn ? accent : Color.secondary.opacity(0.12), in: .rect(cornerRadius: 12))
+                            .contentShape(.rect)
+                            .onTapGesture {
+                                selection = name
+                                dismiss()
+                            }
+                            .accessibilityLabel(name)
+                            .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("Choose icon")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

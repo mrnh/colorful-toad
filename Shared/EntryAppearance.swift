@@ -54,12 +54,25 @@ struct RegularPolygon: Shape {
 
 /// Monochrome SF Symbols offered as entry icons.
 enum EntryIcons {
+    /// 100 symbols available since iOS 17. The first 30 were the original choice.
     static let all: [String] = [
         "star.fill", "heart.fill", "bolt.fill", "leaf.fill", "flame.fill", "drop.fill",
         "sun.max.fill", "moon.fill", "book.fill", "pencil", "dumbbell.fill", "figure.walk",
         "figure.run", "bicycle", "bed.double.fill", "cup.and.saucer.fill", "fork.knife", "pills.fill",
         "brain.head.profile", "music.note", "paintbrush.fill", "house.fill", "cart.fill", "phone.fill",
         "envelope.fill", "dollarsign.circle.fill", "graduationcap.fill", "pawprint.fill", "tree.fill", "checkmark",
+        "figure.yoga", "figure.strengthtraining.traditional", "figure.pool.swim", "figure.hiking", "figure.mind.and.body", "figure.outdoor.cycle",
+        "soccerball", "basketball.fill", "tennis.racket", "skateboard.fill", "trophy.fill", "medal.fill",
+        "stopwatch.fill", "timer", "alarm.fill", "calendar", "checklist", "target",
+        "flag.fill", "bell.fill", "lightbulb.fill", "gift.fill", "camera.fill", "film.fill",
+        "tv.fill", "gamecontroller.fill", "headphones", "guitars.fill", "pianokeys", "mic.fill",
+        "paintpalette.fill", "scissors", "hammer.fill", "wrench.and.screwdriver.fill", "laptopcomputer", "iphone",
+        "globe.europe.africa.fill", "map.fill", "airplane", "car.fill", "tram.fill", "mountain.2.fill",
+        "beach.umbrella.fill", "tent.fill", "snowflake", "cloud.sun.fill", "umbrella.fill", "carrot.fill",
+        "birthday.cake.fill", "mug.fill", "wineglass.fill", "takeoutbag.and.cup.and.straw.fill", "cross.case.fill", "stethoscope",
+        "bandage.fill", "lungs.fill", "eye.fill", "hands.clap.fill", "face.smiling", "person.2.fill",
+        "message.fill", "creditcard.fill", "banknote.fill", "chart.line.uptrend.xyaxis", "briefcase.fill", "books.vertical.fill",
+        "newspaper.fill", "doc.text.fill", "sparkles", "dog.fill",
     ]
     static let `default` = "star.fill"
 }

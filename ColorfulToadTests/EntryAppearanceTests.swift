@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import SwiftData
 import Testing
+import UIKit
 @testable import ColorfulToad
 
 struct EntryAppearanceTests {
@@ -53,6 +54,13 @@ struct EntryAppearanceTests {
     @Test func defaultIconIsOffered() {
         #expect(EntryIcons.all.contains(EntryIcons.default))
         #expect(Set(EntryIcons.all).count == EntryIcons.all.count)
+        #expect(EntryIcons.all.count == 100)
+    }
+
+    /// Every offered name must be a real SF Symbol on this iOS version.
+    @Test func everyIconExists() {
+        let missing = EntryIcons.all.filter { UIImage(systemName: $0) == nil }
+        #expect(missing.isEmpty, "Unknown SF Symbols: \(missing)")
     }
 
     @MainActor
