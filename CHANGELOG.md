@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.4.1] - 2026-12-20 (build 10)
+
+- Sign the app and widget with the App Group on the iPhone (set in Xcode)
+
 ## [0.4.0] - 2026-12-19 (build 9)
 
 - Manage widgets: design medium home screen widgets (text, font, size, up to 5 toggles); add, delete, rename, duplicate, reorder. Home screen widget shows the chosen design with tappable toggles and replaces the frog widget.
