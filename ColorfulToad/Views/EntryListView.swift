@@ -26,9 +26,19 @@ struct EntryListView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.title)
                                     .foregroundStyle(.primary)
-                                Text(entry.recurrence.summary())
+                                Text("\(entry.recurrence.summary()) · \(entry.containerWidth)×\(entry.containerHeight)")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            if isEditing {
+                                Button {
+                                    withAnimation { duplicate(entry) }
+                                } label: {
+                                    Image(systemName: "plus.square.on.square")
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Duplicate \(entry.title)")
                             }
                         }
                     }
@@ -100,6 +110,12 @@ struct EntryListView: View {
         if let index = offsets.first {
             entryPendingDeletion = entries[index]
         }
+    }
+
+    private func duplicate(_ entry: ListEntry) {
+        let copy = EntryOrdering.makeDuplicate(of: entry, in: entries)
+        modelContext.insert(copy)
+        try? modelContext.save()
     }
 
     private func move(from source: IndexSet, to destination: Int) {

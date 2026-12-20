@@ -42,9 +42,6 @@ private struct EditWidgetForm: View {
                         design.toggles[index].isOn.toggle()
                     }
                 }, showsGuides: true)
-                Text("Tap a toggle to try it.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)

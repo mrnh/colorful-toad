@@ -18,6 +18,25 @@ enum EntryOrdering {
         }
     }
 
+    /// A copy of `entry` placed right below it: entries after it move down by one.
+    /// The copy is not inserted into a model context; the caller does that.
+    /// `entries` must be in their current display order.
+    static func makeDuplicate(of entry: ListEntry, in entries: [ListEntry]) -> ListEntry {
+        for other in entries where other.sortIndex > entry.sortIndex {
+            other.sortIndex += 1
+        }
+        let copy = ListEntry(
+            title: WidgetDesign.uniqueName(base: "\(entry.title) copy", existing: entries.map(\.title)),
+            sortIndex: entry.sortIndex + 1,
+            iconName: entry.iconName,
+            shape: entry.shape,
+            colorHex: entry.colorHex,
+            recurrence: entry.recurrence
+        )
+        copy.containerSize = entry.containerSize
+        return copy
+    }
+
     /// The title to save, or `nil` if the input is empty after trimming whitespace.
     static func normalizedTitle(_ input: String) -> String? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -32,7 +32,7 @@ private struct FrogTitleLabel: View {
     let title: String
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Image("Frog")
                 // Toolbars tint images as templates; keep the frog's own colors.
                 .renderingMode(.original)

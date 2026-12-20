@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.11.0] - 2026-12-20 (build 28)
+
+- Habits: size shown per entry; duplicate button in edit mode. Edit widget: hint removed. More space between toad and title.
+
 ## [0.10.1] - 2026-12-20 (build 27)
 
 - Show the toad next to screen titles (original colors, transparent background)

@@ -69,3 +69,32 @@ struct EntryOrderingTests {
         #expect(EntryOrdering.normalizedTitle(input) == expected)
     }
 }
+
+@MainActor
+struct EntryDuplicateTests {
+    @Test func duplicateGoesBelowOriginalWithAllSettings() throws {
+        let container = try ModelContainer(for: ListEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let a = ListEntry(title: "A", sortIndex: 0, iconName: "book.fill", shape: .hexagon, colorHex: "#FF0000", recurrence: .monthly(day: 3))
+        a.containerSize = EntryContainerSize(width: 2, height: 3)
+        let b = ListEntry(title: "B", sortIndex: 1)
+        [a, b].forEach(container.mainContext.insert)
+
+        let copy = EntryOrdering.makeDuplicate(of: a, in: [a, b])
+        container.mainContext.insert(copy)
+
+        #expect(copy.title == "A copy")
+        #expect(copy.sortIndex == 1)
+        #expect(b.sortIndex == 2)
+        #expect(copy.iconName == "book.fill" && copy.shape == .hexagon && copy.colorHex == "#FF0000")
+        #expect(copy.recurrence == .monthly(day: 3))
+        #expect(copy.containerSize == EntryContainerSize(width: 2, height: 3))
+    }
+
+    @Test func secondDuplicateGetsNumberedName() throws {
+        let container = try ModelContainer(for: ListEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let a = ListEntry(title: "A", sortIndex: 0)
+        let aCopy = ListEntry(title: "A copy", sortIndex: 1)
+        [a, aCopy].forEach(container.mainContext.insert)
+        #expect(EntryOrdering.makeDuplicate(of: a, in: [a, aCopy]).title == "A copy 2")
+    }
+}
