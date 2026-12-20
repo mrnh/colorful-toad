@@ -23,6 +23,8 @@ struct EntryEditorView: View {
     @State private var shapeWidth: Double
     @State private var shapeHeight: Double
     @State private var isPickingMoreShapes = false
+    @State private var cornerRadius: Double
+    @State private var textCoversIcon: Bool
     @State private var showsText: Bool
     @State private var textPosition: HabitTextPosition
     @State private var textStyle: TextStyle
@@ -43,6 +45,8 @@ struct EntryEditorView: View {
         _shapeScale = State(initialValue: entry?.shapeScale ?? HabitSnapshot.defaultShapeScale)
         _shapeWidth = State(initialValue: entry?.shapeWidth ?? 0)
         _shapeHeight = State(initialValue: entry?.shapeHeight ?? 0)
+        _cornerRadius = State(initialValue: entry?.cornerRadius ?? HabitSnapshot.defaultCornerRadius)
+        _textCoversIcon = State(initialValue: entry?.textCoversIcon ?? false)
         _showsText = State(initialValue: entry?.showsText ?? false)
         _textPosition = State(initialValue: entry?.textPosition ?? .bottom)
         _textStyle = State(initialValue: entry?.textStyle ?? .habitDefault)
@@ -55,8 +59,8 @@ struct EntryEditorView: View {
             id: entry?.habitID ?? UUID(), title: title, iconName: iconName, shapeName: shape.rawValue,
             colorHex: HexColor.string(from: shapeColor), width: size.width, height: size.height,
             iconColorHex: HexColor.string(from: iconColor), shapeScale: shapeScale, iconScale: iconScale,
-            label: showsText ? HabitLabel(position: textPosition, style: textStyle) : nil,
-            shapeWidth: shapeWidth, shapeHeight: shapeHeight
+            label: showsText ? HabitLabel(position: textPosition, style: textStyle, coversIcon: textCoversIcon) : nil,
+            shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius
         )
     }
 
@@ -135,9 +139,8 @@ struct EntryEditorView: View {
                     Spacer()
                     Image(systemName: iconName)
                         .font(.title3)
-                        .foregroundStyle(iconColor)
+                        .foregroundStyle(.primary)
                         .frame(width: 36, height: 36)
-                        .background(shapeColor, in: .rect(cornerRadius: 9))
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.tertiary)
@@ -189,8 +192,9 @@ struct EntryEditorView: View {
 
             if shape.isStretchable {
                 HStack(spacing: 16) {
-                    HalfCellSlider(title: "Width", value: stretchedWidth, maximum: Double(size.width))
-                    HalfCellSlider(title: "Height", value: stretchedHeight, maximum: Double(size.height))
+                    HalfCellStepper(title: "Width", value: stretchedWidth, maximum: Double(size.width))
+                    Divider()
+                    HalfCellStepper(title: "Height", value: stretchedHeight, maximum: Double(size.height))
                 }
                 if shapeWidth > 0 {
                     Button("Back to \(shape == .circle ? "circle" : "square")") {
@@ -201,6 +205,10 @@ struct EntryEditorView: View {
             } else {
                 ScaleSlider(title: "Shape size", value: $shapeScale, range: HabitSnapshot.shapeScaleRange,
                             defaultValue: HabitSnapshot.defaultShapeScale)
+            }
+            if shape.hasCorners {
+                PointSlider(title: "Edge radius", value: $cornerRadius, range: HabitSnapshot.cornerRadiusRange,
+                            defaultValue: HabitSnapshot.defaultCornerRadius)
             }
             ColorPicker("Shape color", selection: $shapeColor, supportsOpacity: false)
         }
@@ -262,6 +270,9 @@ struct EntryEditorView: View {
                         Text(position.displayName).tag(position)
                     }
                 }
+                if textPosition != .center {
+                    Toggle("Text covers icon", isOn: $textCoversIcon)
+                }
                 NavigationLink {
                     HabitTextStyleScreen(style: $textStyle, preview: { preview })
                 } label: {
@@ -299,6 +310,8 @@ struct EntryEditorView: View {
         target.shapeScale = shapeScale
         target.shapeWidth = shape.isStretchable ? min(shapeWidth, Double(size.width)) : 0
         target.shapeHeight = shape.isStretchable ? min(shapeHeight, Double(size.height)) : 0
+        target.cornerRadius = cornerRadius
+        target.textCoversIcon = textCoversIcon
         target.showsText = showsText
         target.textPosition = textPosition
         target.textStyle = textStyle
@@ -374,33 +387,20 @@ private struct HabitTextStyleScreen<Preview: View>: View {
     }
 }
 
-/// A short slider in half grid cells (0.5 … `maximum`), for one half of a row.
-private struct HalfCellSlider: View {
+/// Title and value with − / + below, in half grid cells (0.5 … `maximum`), for half a row.
+private struct HalfCellStepper: View {
     let title: String
     @Binding var value: Double
     let maximum: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(title)
-                    .font(.subheadline)
-                Spacer()
-                Text(value.formatted(.number.precision(.fractionLength(0...1))))
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-            if maximum > 0.5 {
-                Slider(value: clamped, in: 0.5...maximum, step: 0.5)
-            } else {
-                Slider(value: .constant(0.5), in: 0...1).disabled(true)
-            }
+        LabeledStepper(title: title, valueText: value.formatted(.number.precision(.fractionLength(0...1)))) {
+            Stepper(title, value: clamped, in: 0.5...max(maximum, 0.5), step: 0.5)
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var clamped: Binding<Double> {
-        Binding { min(max(value, 0.5), maximum) } set: { value = $0 }
+        Binding { min(max(value, 0.5), max(maximum, 0.5)) } set: { value = $0 }
     }
 }
 
@@ -444,6 +444,34 @@ private struct MoreShapesSheet: View {
             }
         }
         .presentationDetents([.height(220)])
+    }
+}
+
+/// A slider in whole points with a reset to its default.
+private struct PointSlider: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let defaultValue: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(Int(value.rounded())) pt")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                if abs(value - defaultValue) > 0.001 {
+                    Button("Reset") { value = defaultValue }
+                        .buttonStyle(.borderless)
+                        .font(.subheadline)
+                }
+            }
+            Slider(value: $value, in: range, step: 1)
+                .accessibilityLabel(title)
+                .accessibilityValue("\(Int(value.rounded())) points")
+        }
     }
 }
 

@@ -193,7 +193,7 @@ private struct EditWidgetForm: View {
                 if let hoverArea {
                     let frame = WidgetGridLayout.frame(of: hoverArea, in: proxy.size)
                     RoundedRectangle(cornerRadius: 6)
-                        .fill((canPlace(hoverArea) ? Color.accentColor : Color.red).opacity(0.3))
+                        .fill(canPlace(hoverArea) ? AnyShapeStyle(.tint.opacity(0.3)) : AnyShapeStyle(Color.red.opacity(0.3)))
                         .frame(width: frame.width, height: frame.height)
                         .offset(x: frame.minX, y: frame.minY)
                         .allowsHitTesting(false)

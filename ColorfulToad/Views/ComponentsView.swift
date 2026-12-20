@@ -151,7 +151,8 @@ struct ComponentsView: View {
             HStack(spacing: 12) {
                 EntryBadge(
                     iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex),
-                    isDone: components.isDone(entry.habitID), iconColor: HexColor.color(from: entry.iconColorHex)
+                    isDone: components.isDone(entry.habitID), iconColor: HexColor.color(from: entry.iconColorHex),
+                    cornerRadius: entry.cornerRadius
                 )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)

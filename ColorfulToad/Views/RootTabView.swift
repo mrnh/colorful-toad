@@ -12,6 +12,8 @@ struct RootTabView: View {
     /// The moment statuses are shown for; moves forward at each habit's reset time.
     @State private var statusDate = Date.now
     @Environment(\.scenePhase) private var scenePhase
+    /// Settings → Accent color; empty = the app's green.
+    @AppStorage(AccentColorSetting.key) private var accentHex = ""
 
     private var habitSnapshots: [HabitSnapshot] { entries.map(\.snapshot) }
     private var textSnapshots: [TextSnapshot] { texts.map(\.snapshot) }
@@ -43,6 +45,8 @@ struct RootTabView: View {
             .tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .environment(\.widgetComponents, components)
+        // In-app accent only; widgets don't use it.
+        .tint(AccentColorSetting.color(for: accentHex))
         .onChange(of: habitSnapshots, initial: true) { _, newValue in
             if EntryOrdering.ensureUniqueHabitIDs(entries) {
                 try? modelContext.save()

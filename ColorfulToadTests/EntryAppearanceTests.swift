@@ -54,7 +54,11 @@ struct EntryAppearanceTests {
     @Test func defaultIconIsOffered() {
         #expect(EntryIcons.all.contains(EntryIcons.default))
         #expect(Set(EntryIcons.all).count == EntryIcons.all.count)
-        #expect(EntryIcons.all.count == 1000)
+        #expect(EntryIcons.curated.count == 1000)
+        // The bundled catalogue adds every other iOS 17 symbol.
+        #expect(EntryIcons.all.count > 5000)
+        #expect(Array(EntryIcons.all.prefix(1000)) == EntryIcons.curated)
+        #expect(!EntryIcons.keywords.isEmpty)
     }
 
     /// Every offered name must be a real SF Symbol on this iOS version.
@@ -125,6 +129,12 @@ struct IconSearchTests {
         #expect(EntryIcons.matching("Figure Run", in: icons) == ["figure.run"])
         #expect(EntryIcons.matching("arrow.up", in: icons) == ["arrow.up.circle.fill"])
         #expect(EntryIcons.matching("zebra", in: icons).isEmpty)
+    }
+
+    @Test func keywordsAreSearchedToo() {
+        let keywords = ["figure.run": ["jogging", "exercise"], "book.fill": ["reading"]]
+        #expect(EntryIcons.matching("jog", in: icons, keywords: keywords) == ["figure.run"])
+        #expect(EntryIcons.matching("Reading", in: icons, keywords: keywords) == ["book.fill"])
     }
 }
 

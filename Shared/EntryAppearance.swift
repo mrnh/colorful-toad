@@ -23,13 +23,16 @@ enum EntryShape: String, CaseIterable, Identifiable, Codable {
     static let more: [EntryShape] = [.triangle, .pentagon, .hexagon]
 
     /// The shape filling a rectangle of any proportions (ellipse / rectangle).
-    var stretchedShape: AnyShape {
+    func stretchedShape(cornerRadius: CGFloat) -> AnyShape {
         switch self {
         case .circle: AnyShape(Ellipse())
-        case .square: AnyShape(Rectangle())
-        default: shape
+        case .square: AnyShape(RoundedRectangle(cornerRadius: cornerRadius))
+        default: shape(cornerRadius: cornerRadius)
         }
     }
+
+    /// Every shape but the circle can have rounded corners.
+    var hasCorners: Bool { self != .circle }
 
     /// Number of corners; `nil` for the circle.
     var sides: Int? {
@@ -42,21 +45,41 @@ enum EntryShape: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    var shape: AnyShape {
-        if let sides { AnyShape(RegularPolygon(sides: sides)) } else { AnyShape(Circle()) }
+    var shape: AnyShape { shape(cornerRadius: 0) }
+
+    /// The shape with rounded corners (ignored for the circle).
+    func shape(cornerRadius: CGFloat) -> AnyShape {
+        if let sides { AnyShape(RegularPolygon(sides: sides, cornerRadius: cornerRadius)) } else { AnyShape(Circle()) }
     }
 }
 
 /// A regular polygon with one corner pointing up (the square sits flat).
 struct RegularPolygon: Shape {
     let sides: Int
+    /// Radius of the rounded corners; 0 = sharp.
+    var cornerRadius: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
         let points = Self.corners(sides: sides, in: rect)
         var path = Path()
-        guard let first = points.first else { return path }
-        path.move(to: first)
-        points.dropFirst().forEach { path.addLine(to: $0) }
+        guard points.count >= 3 else { return path }
+        guard cornerRadius > 0 else {
+            path.move(to: points[0])
+            points.dropFirst().forEach { path.addLine(to: $0) }
+            path.closeSubpath()
+            return path
+        }
+        // Start halfway along the last edge, then round each corner with a tangent arc.
+        let last = points[points.count - 1]
+        path.move(to: CGPoint(x: (last.x + points[0].x) / 2, y: (last.y + points[0].y) / 2))
+        for index in points.indices {
+            let corner = points[index]
+            let next = points[(index + 1) % points.count]
+            let edge = hypot(next.x - corner.x, next.y - corner.y)
+            // Keep the arc within the corner, however large the radius.
+            let radius = min(cornerRadius, edge * 0.5 / tan(.pi / Double(sides)))
+            path.addArc(tangent1End: corner, tangent2End: next, radius: radius)
+        }
         path.closeSubpath()
         return path
     }
@@ -78,7 +101,7 @@ struct RegularPolygon: Shape {
 enum EntryIcons {
     /// 1000 symbols available since iOS 17. The first 30 were the original choice; the last 750
     /// were picked from Apple's SF Symbols catalogue (one variant per glyph, grouped by category).
-    static let all: [String] = [
+    static let curated: [String] = [
         "star.fill", "heart.fill", "bolt.fill", "leaf.fill", "flame.fill", "drop.fill",
         "sun.max.fill", "moon.fill", "book.fill", "pencil", "dumbbell.fill", "figure.walk",
         "figure.run", "bicycle", "bed.double.fill", "cup.and.saucer.fill", "fork.knife", "pills.fill",
@@ -249,14 +272,50 @@ enum EntryIcons {
     ]
     static let `default` = "star.fill"
 
-    /// Icons whose name contains every word of `query` (e.g. "heart", "figure run").
-    /// Dots and dashes in names count as spaces, so "arrow up" finds "arrow.up.circle.fill".
-    static func matching(_ query: String, in icons: [String] = all) -> [String] {
+    /// Everything the icon picker offers: the curated icons first, then every other SF Symbol
+    /// available on iOS 17, from `SymbolCatalog.json` in the app bundle (generated from Apple's
+    /// SF Symbols catalogue). Without that file (e.g. in the widget extension) the curated list.
+    static var all: [String] { catalog.names }
+
+    /// Search keywords per symbol name, from Apple's catalogue (English).
+    static var keywords: [String: [String]] { catalog.keywords }
+
+    struct Catalog: Decodable {
+        var names: [String]
+        var keywords: [String: [String]]
+
+        init(names: [String], keywords: [String: [String]]) {
+            self.names = names
+            self.keywords = keywords
+        }
+
+        private enum CodingKeys: String, CodingKey { case names = "icons", keywords }
+    }
+
+    static let catalog: Catalog = {
+        guard let url = Bundle.main.url(forResource: "SymbolCatalog", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              var loaded = try? JSONDecoder().decode(Catalog.self, from: data)
+        else { return Catalog(names: curated, keywords: [:]) }
+        // Curated icons first, in their order; then the rest without duplicates.
+        let curatedSet = Set(curated)
+        loaded.names = curated + loaded.names.filter { !curatedSet.contains($0) }
+        return loaded
+    }()
+
+    /// Icons whose name or keywords contain every word of `query` (e.g. "heart", "figure run",
+    /// "bike"). Dots in names count as spaces, so "arrow up" finds "arrow.up.circle.fill".
+    static func matching(_ query: String, in icons: [String] = all, keywords: [String: [String]] = keywords) -> [String] {
         let words = query.lowercased().split(whereSeparator: { $0 == " " || $0 == "." }).map(String.init)
         guard !words.isEmpty else { return icons }
         return icons.filter { name in
-            let searchable = name.replacingOccurrences(of: ".", with: " ")
+            let searchable = ([name.replacingOccurrences(of: ".", with: " ")] + (keywords[name] ?? []))
+                .joined(separator: " ")
+                .lowercased()
             return words.allSatisfy { searchable.contains($0) }
+        }
+    }
+}
         }
     }
 }
@@ -308,13 +367,15 @@ struct EntryBadge: View {
     var iconScale: CGFloat = 1
     /// Width and height for a stretched circle or rectangle; `nil` draws the usual square badge of `size`.
     var stretchedSize: CGSize? = nil
+    /// Rounded corners in points (not for circles).
+    var cornerRadius: CGFloat = 0
 
     var body: some View {
         if let stretchedSize, shape.isStretchable {
-            badge(shape: shape.stretchedShape, iconSide: min(stretchedSize.width, stretchedSize.height) * 0.75,
+            badge(shape: shape.stretchedShape(cornerRadius: cornerRadius), iconSide: min(stretchedSize.width, stretchedSize.height) * 0.75,
                   frame: stretchedSize)
         } else {
-            badge(shape: shape.shape, iconSide: size, frame: CGSize(width: size, height: size))
+            badge(shape: shape.shape(cornerRadius: cornerRadius), iconSide: size, frame: CGSize(width: size, height: size))
         }
     }
 

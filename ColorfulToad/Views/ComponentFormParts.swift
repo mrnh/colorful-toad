@@ -6,25 +6,14 @@ struct SizeSteppers: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            compactStepper("Width", value: width, range: EntryContainerSize.widthRange)
+            LabeledStepper(title: "Width", valueText: "\(size.width)") {
+                Stepper("Width", value: width, in: EntryContainerSize.widthRange)
+            }
             Divider()
-            compactStepper("Height", value: height, range: EntryContainerSize.heightRange)
+            LabeledStepper(title: "Height", valueText: "\(size.height)") {
+                Stepper("Height", value: height, in: EntryContainerSize.heightRange)
+            }
         }
-    }
-
-    /// "Width 3 [− +]" in half a row.
-    private func compactStepper(_ title: String, value: Binding<Int>, range: ClosedRange<Int>) -> some View {
-        HStack(spacing: 6) {
-            Text(title)
-                .lineLimit(1)
-            Text("\(value.wrappedValue)")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-            Stepper(title, value: value, in: range)
-                .labelsHidden()
-        }
-        .frame(maxWidth: .infinity)
     }
 
     private var width: Binding<Int> {
@@ -33,6 +22,28 @@ struct SizeSteppers: View {
 
     private var height: Binding<Int> {
         Binding { size.height } set: { size = EntryContainerSize(width: size.width, height: $0) }
+    }
+}
+
+/// Half of a row: title and value on top, the − / + buttons below.
+struct LabeledStepper<Control: View>: View {
+    let title: String
+    let valueText: String
+    @ViewBuilder var stepper: Control
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(valueText)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            stepper
+                .labelsHidden()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -113,13 +124,16 @@ struct ColorWithDefault: View {
     var body: some View {
         HStack {
             ColorPicker(title, selection: color, supportsOpacity: false)
-            if !hex.isEmpty {
-                Button("Default") { hex = "" }
-                    .buttonStyle(.borderless)
-            } else {
-                Text("Default")
-                    .foregroundStyle(.secondary)
+            Group {
+                if !hex.isEmpty {
+                    Button("Default") { hex = "" }
+                        .buttonStyle(.borderless)
+                } else {
+                    Text("Default")
+                        .foregroundStyle(.secondary)
+                }
             }
+            .padding(.leading, 16)
         }
     }
 

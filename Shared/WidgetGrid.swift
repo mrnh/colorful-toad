@@ -128,6 +128,12 @@ struct HabitTileView: View {
     @ViewBuilder
     private func content(cell: CGSize) -> some View {
         switch habit.label {
+        case let label? where label.coversIcon && label.position != .center:
+            // Text over the full-size shape, at the top or bottom edge.
+            ZStack(alignment: label.position == .top ? .top : .bottom) {
+                badgeArea(cell: cell)
+                labelText(label.style, lineLimit: 2)
+            }
         case let label? where label.position == .top:
             VStack(spacing: 2) {
                 labelText(label.style, lineLimit: 2)
@@ -159,7 +165,8 @@ struct HabitTileView: View {
                 iconColor: HexColor.color(from: habit.iconColorHex), iconScale: habit.iconScale,
                 stretchedSize: habit.isShapeStretched
                     ? CGSize(width: habit.shapeWidth * cell.width, height: habit.shapeHeight * cell.height)
-                    : nil
+                    : nil,
+                cornerRadius: habit.cornerRadius
             )
             .frame(width: proxy.size.width, height: proxy.size.height)
         }

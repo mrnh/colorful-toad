@@ -56,4 +56,21 @@ enum HabitTextPosition: String, Codable, CaseIterable, Identifiable, Sendable {
 struct HabitLabel: Codable, Hashable, Sendable {
     var position: HabitTextPosition
     var style: TextStyle
+    /// Top/bottom only: the text lies over the full-size shape instead of making room for itself.
+    var coversIcon = false
+
+    init(position: HabitTextPosition, style: TextStyle, coversIcon: Bool = false) {
+        self.position = position
+        self.style = style
+        self.coversIcon = coversIcon
+    }
+
+    private enum CodingKeys: String, CodingKey { case position, style, coversIcon }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        position = try c.decode(HabitTextPosition.self, forKey: .position)
+        style = try c.decode(TextStyle.self, forKey: .style)
+        coversIcon = try c.decodeIfPresent(Bool.self, forKey: .coversIcon) ?? false
+    }
 }

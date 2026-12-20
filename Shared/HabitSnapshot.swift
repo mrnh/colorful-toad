@@ -28,6 +28,11 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     /// 0 means the usual square shape sized by `shapeScale`.
     var shapeWidth: Double
     var shapeHeight: Double
+    /// Rounded corners in points at widget size (not for circles).
+    var cornerRadius: Double
+
+    static let defaultCornerRadius = 3.0
+    static let cornerRadiusRange: ClosedRange<Double> = 0...20
 
     var isShapeStretched: Bool { shape.isStretchable && shapeWidth > 0 && shapeHeight > 0 }
 
@@ -42,7 +47,8 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         id: UUID, title: String, iconName: String, shapeName: String, colorHex: String,
         width: Int, height: Int, recurrence: Recurrence = .default, resetMinutes: Int = 0,
         iconColorHex: String = HabitSnapshot.defaultIconColorHex, shapeScale: Double = HabitSnapshot.defaultShapeScale,
-        iconScale: Double = 1, label: HabitLabel? = nil, shapeWidth: Double = 0, shapeHeight: Double = 0
+        iconScale: Double = 1, label: HabitLabel? = nil, shapeWidth: Double = 0, shapeHeight: Double = 0,
+        cornerRadius: Double = HabitSnapshot.defaultCornerRadius
     ) {
         self.id = id
         self.title = title
@@ -59,11 +65,12 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.label = label
         self.shapeWidth = shapeWidth
         self.shapeHeight = shapeHeight
+        self.cornerRadius = cornerRadius
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, iconName, shapeName, colorHex, width, height, recurrence, resetMinutes
-        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight
+        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius
     }
 
     /// Tolerates files written before habits had a status (0.12/0.13).
@@ -84,6 +91,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         label = try? c.decodeIfPresent(HabitLabel.self, forKey: .label)
         shapeWidth = try c.decodeIfPresent(Double.self, forKey: .shapeWidth) ?? 0
         shapeHeight = try c.decodeIfPresent(Double.self, forKey: .shapeHeight) ?? 0
+        cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? Self.defaultCornerRadius
     }
 }
 

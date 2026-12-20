@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.20.0] - 2026-12-20 (build 44)
+
+- Icon search over all iOS 17 SF Symbols incl. Apple's keywords; −/+ steppers (title above) for shape and component size; edge radius for all shapes but circles (default 3 pt); 'Text covers icon' for top/bottom text; plain icon in the Icon row; accent color in Settings; more padding for clock and Default.
+
 ## [0.19.1] - 2026-12-21 (build 43)
 
 - 1000 icons from Apple's SF Symbols catalogue

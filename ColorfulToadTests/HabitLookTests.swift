@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import ColorfulToad
 
@@ -77,5 +78,28 @@ struct HabitLookTests {
         text.style = style
         #expect(text.style == style)
         #expect(text.snapshot.style == style)
+    }
+}
+
+struct CornerAndCoverTests {
+    @Test func oldSnapshotsGetTheDefaultRadiusAndNoCover() throws {
+        let json = ##"{"id":"\##(UUID().uuidString)","title":"Read","iconName":"book.fill","shapeName":"square","colorHex":"#FF9F0A","width":2,"height":1,"label":{"position":"top","style":{"text":"Hi","font":"standard","textSize":10,"colorHex":"","isBold":false,"isItalic":false,"alignment":"center"}}}"##
+        let habit = try JSONDecoder().decode(HabitSnapshot.self, from: Data(json.utf8))
+        #expect(habit.cornerRadius == 3)
+        #expect(habit.label?.coversIcon == false)
+    }
+
+    @Test func roundedPolygonStaysInsideItsRect() {
+        let rect = CGRect(x: 0, y: 0, width: 100, height: 100)
+        for sides in 3...6 {
+            let sharp = RegularPolygon(sides: sides).path(in: rect).boundingRect
+            let rounded = RegularPolygon(sides: sides, cornerRadius: 40).path(in: rect).boundingRect
+            #expect(rect.insetBy(dx: -0.5, dy: -0.5).contains(rounded))
+            #expect(rounded.width <= sharp.width + 0.5)
+        }
+    }
+
+    @Test func accentDefaultsToTheAppColor() {
+        #expect(AccentColorSetting.color(for: "") == Color.accentColor)
     }
 }

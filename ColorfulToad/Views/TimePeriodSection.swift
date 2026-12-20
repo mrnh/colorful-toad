@@ -69,6 +69,7 @@ struct TimePeriodSection: View {
                         .font(.body.weight(.medium))
                 }
                 .buttonStyle(.borderless)
+                .padding(.leading, 16)
                 .accessibilityLabel("Resets at")
                 .accessibilityValue(resetTimeText)
                 .popover(isPresented: $isPickingTime, arrowEdge: .top) {

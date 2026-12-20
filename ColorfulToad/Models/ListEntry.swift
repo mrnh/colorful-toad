@@ -33,6 +33,10 @@ final class ListEntry {
     /// Stretched circle/rectangle size in grid cells; 0 = square (see `HabitSnapshot.shapeWidth`).
     var shapeWidth: Double = 0
     var shapeHeight: Double = 0
+    /// Rounded corners in points at widget size (not for circles).
+    var cornerRadius: Double = HabitSnapshot.defaultCornerRadius
+    /// Top/bottom text lies over the shape instead of shrinking it.
+    var textCoversIcon: Bool = false
     /// Whether the optional text is shown, where, and how it looks (JSON-encoded `TextStyle`).
     var showsText: Bool = false
     var textPositionName: String = HabitTextPosition.bottom.rawValue
@@ -98,7 +102,7 @@ final class ListEntry {
     }
 
     var label: HabitLabel? {
-        showsText ? HabitLabel(position: textPosition, style: textStyle) : nil
+        showsText ? HabitLabel(position: textPosition, style: textStyle, coversIcon: textCoversIcon) : nil
     }
 
     /// Copies the look (colors, sizes, text), not the name, schedule or position in the list.
@@ -108,6 +112,8 @@ final class ListEntry {
         iconScale = other.iconScale
         shapeWidth = other.shapeWidth
         shapeHeight = other.shapeHeight
+        cornerRadius = other.cornerRadius
+        textCoversIcon = other.textCoversIcon
         showsText = other.showsText
         textPositionName = other.textPositionName
         textStyleData = other.textStyleData
@@ -120,7 +126,7 @@ final class ListEntry {
             colorHex: colorHex, width: containerSize.width, height: containerSize.height,
             recurrence: recurrence, resetMinutes: resetMinutes,
             iconColorHex: iconColorHex, shapeScale: shapeScale, iconScale: iconScale, label: label,
-            shapeWidth: shapeWidth, shapeHeight: shapeHeight
+            shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius
         )
     }
 }
