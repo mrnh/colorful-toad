@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.7.1] - 2026-12-20 (build 19)
+
+- Edit widget: font back in a drop-down, each option previewed in its own style.
+
 ## [0.7.0] - 2026-12-20 (build 18)
 
 - Edit widget: dashed layout guides (outline, quarters, eighths) on the preview only; font options are written in their own style.

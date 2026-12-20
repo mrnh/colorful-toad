@@ -46,26 +46,7 @@ private struct EditWidgetForm: View {
             Section("Text") {
                 TextField("Text (optional)", text: $design.text)
                     .submitLabel(.done)
-                // Each option is written in its own style, so the choice shows what you get.
-                ForEach(WidgetFontStyle.allCases) { style in
-                    Button {
-                        design.font = style
-                    } label: {
-                        HStack {
-                            Text(style.displayName)
-                                .font(style.font(size: 17))
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            if design.font == style {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(.tint)
-                                    .fontWeight(.semibold)
-                            }
-                        }
-                        .contentShape(.rect)
-                    }
-                    .accessibilityAddTraits(design.font == style ? .isSelected : [])
-                }
+                FontDropdown(selection: $design.font)
                 VStack(alignment: .leading) {
                     Text("Size: \(Int(design.textSize)) pt")
                     Slider(value: $design.textSize, in: WidgetDesign.textSizeRange, step: 1) {
@@ -148,4 +129,62 @@ private struct ToggleEditorRow: View {
 @MainActor
 private func dismissKeyboard() {
     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
+/// Drop-down for the font, with every option written in its own style.
+/// iOS system menus ignore custom fonts, so this uses a small popover instead of a Menu.
+private struct FontDropdown: View {
+    @Binding var selection: WidgetFontStyle
+    @State private var isOpen = false
+
+    var body: some View {
+        HStack {
+            Text("Font")
+            Spacer()
+            Button {
+                isOpen = true
+            } label: {
+                HStack(spacing: 4) {
+                    Text(selection.displayName)
+                        .font(selection.font(size: 17))
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote.weight(.semibold))
+                }
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Font")
+            .accessibilityValue(selection.displayName)
+            .popover(isPresented: $isOpen, arrowEdge: .top) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(WidgetFontStyle.allCases) { style in
+                        Button {
+                            selection = style
+                            isOpen = false
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "checkmark")
+                                    .fontWeight(.semibold)
+                                    .opacity(style == selection ? 1 : 0)
+                                Text(style.displayName)
+                                    .font(style.font(size: 17))
+                                Spacer(minLength: 0)
+                            }
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 11)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(style == selection ? .isSelected : [])
+                        if style != WidgetFontStyle.allCases.last {
+                            Divider()
+                        }
+                    }
+                }
+                .frame(width: 220)
+                .padding(.vertical, 4)
+                .presentationCompactAdaptation(.popover)
+            }
+        }
+    }
 }
