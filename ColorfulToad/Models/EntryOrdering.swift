@@ -58,4 +58,33 @@ enum EntryOrdering {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
+
+    // MARK: - Text components
+
+    static func nextSortIndex(after texts: [TextComponent]) -> Int {
+        (texts.map(\.sortIndex).max() ?? -1) + 1
+    }
+
+    /// Same as the habit version, for the Text list.
+    static func move(_ texts: [TextComponent], fromOffsets source: IndexSet, toOffset destination: Int) {
+        var reordered = texts
+        reordered.move(fromOffsets: source, toOffset: destination)
+        for (index, text) in reordered.enumerated() where text.sortIndex != index {
+            text.sortIndex = index
+        }
+    }
+
+    /// A copy of `text` placed right below it, with its own id. Not inserted; the caller does that.
+    static func makeDuplicate(of text: TextComponent, in texts: [TextComponent]) -> TextComponent {
+        for other in texts where other.sortIndex > text.sortIndex {
+            other.sortIndex += 1
+        }
+        let copy = TextComponent(
+            name: WidgetDesign.uniqueName(base: "\(text.name) copy", existing: texts.map(\.name)),
+            text: text.text,
+            sortIndex: text.sortIndex + 1
+        )
+        copy.copyStyle(from: text)
+        return copy
+    }
 }

@@ -1,11 +1,16 @@
 # Colorful Toad
 
-An iOS habit tracking app, built with SwiftUI. The main screen is a list: tap an entry to set
-its name, icon, shape, color and time period; delete (with confirmation) and reorder via Edit. Bottom navigation: Habits, Widgets, Settings (empty for now).
-In Widgets you design
-medium home screen widgets: drag habits onto an 8 × 4 grid (each habit takes its width × height in cells),
-move placed tiles by dragging, or drop them on the bin to remove them. Pick a design on the home screen
-via Edit Widget. Habit changes show up in every widget that uses the habit.
+An iOS habit tracking app, built with SwiftUI. Bottom navigation: Widgets (opens at launch),
+Components, Settings (empty for now).
+
+- **Components:** a list with a section per kind. Habits have a name, icon, shape, color, size and
+  time period. Texts have a name (only shown in the app), the text shown in widgets, a size, font,
+  text size, bold/italic, alignment and color; text that doesn't fit is cut off with "…".
+  Delete (with confirmation), reorder and duplicate via Edit.
+- **Widgets:** design medium home screen widgets by dragging components onto an 8 × 4 grid (each
+  takes its width × height in cells), move placed tiles by dragging, or drop them on the bin to
+  remove them. Pick a design on the home screen via Edit Widget. Changes to a component show up in
+  every widget that uses it.
 
 ## Requirements
 

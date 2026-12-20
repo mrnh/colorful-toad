@@ -46,10 +46,10 @@ struct WidgetGridTests {
 
     @Test func areasSkipDeletedHabitsAndTheMovedTile() {
         let big = habit(width: 2, height: 2)
-        let kept = WidgetTile(habitID: big.id, column: 0, row: 0)
-        let moved = WidgetTile(habitID: big.id, column: 4, row: 0)
-        let orphan = WidgetTile(habitID: UUID(), column: 6, row: 2)
-        let areas = WidgetGridLayout.areas(of: [kept, moved, orphan], habits: [big.id: big], ignoring: moved.id)
+        let kept = WidgetTile(componentID: big.id, column: 0, row: 0)
+        let moved = WidgetTile(componentID: big.id, column: 4, row: 0)
+        let orphan = WidgetTile(componentID: UUID(), column: 6, row: 2)
+        let areas = WidgetGridLayout.areas(of: [kept, moved, orphan], components: WidgetComponents(habits: [big.id: big]), ignoring: moved.id)
         #expect(areas == [Area(column: 0, row: 0, width: 2, height: 2)])
     }
 
@@ -83,5 +83,72 @@ struct WidgetGridTests {
         #expect(snapshot.id == entry.habitID)
         #expect(snapshot.title == "Read")
         #expect(snapshot.width == 3 && snapshot.height == 2)
+    }
+}
+
+struct TextComponentTests {
+    private func text(width: Int = 3, height: Int = 1) -> TextSnapshot {
+        TextSnapshot(id: UUID(), name: "Greeting", text: "Hello", width: width, height: height,
+                     font: .serif, textSize: 20, colorHex: "", isBold: true, isItalic: false, alignment: .center)
+    }
+
+    @Test func componentsKnowTheSizeOfHabitsAndTexts() {
+        let habit = HabitSnapshot(id: UUID(), title: "H", iconName: "star.fill", shapeName: "circle",
+                                  colorHex: "#34C759", width: 2, height: 2)
+        let text = text(width: 4, height: 1)
+        let components = WidgetComponents(habits: [habit.id: habit], texts: [text.id: text])
+        #expect(components.size(of: habit.id).map { [$0.width, $0.height] } == [2, 2])
+        #expect(components.size(of: text.id).map { [$0.width, $0.height] } == [4, 1])
+        #expect(!components.contains(UUID()))
+
+        let tiles = [WidgetTile(componentID: habit.id, column: 0, row: 0),
+                     WidgetTile(componentID: text.id, column: 2, row: 3)]
+        #expect(WidgetGridLayout.areas(of: tiles, components: components) == [
+            .init(column: 0, row: 0, width: 2, height: 2),
+            .init(column: 2, row: 3, width: 4, height: 1),
+        ])
+    }
+
+    @Test func textSnapshotsRoundTrip() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("texts-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let texts = [text(), text(width: 8, height: 4)]
+        try TextSnapshotStorage.save(texts, to: url)
+        #expect(TextSnapshotStorage.load(from: url) == texts)
+    }
+
+    @Test func tilesSavedAsHabitIDStillDecode() throws {
+        let id = UUID()
+        let json = #"{"id":"\#(UUID().uuidString)","habitID":"\#(id.uuidString)","column":3,"row":1}"#
+        let tile = try JSONDecoder().decode(WidgetTile.self, from: Data(json.utf8))
+        #expect(tile.componentID == id && tile.column == 3 && tile.row == 1)
+    }
+
+    @MainActor @Test func duplicateTextKeepsStyleWithNewID() throws {
+        let container = try ModelContainer(for: TextComponent.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let a = TextComponent(name: "A", text: "Hi", sortIndex: 0)
+        a.font = .rounded
+        a.isItalic = true
+        a.alignment = .trailing
+        a.size = EntryContainerSize(width: 5, height: 2)
+        let b = TextComponent(name: "B", text: "Yo", sortIndex: 1)
+        container.mainContext.insert(a)
+        container.mainContext.insert(b)
+
+        let copy = EntryOrdering.makeDuplicate(of: a, in: [a, b])
+        #expect(copy.name == "A copy")
+        #expect(copy.componentID != a.componentID)
+        #expect(copy.sortIndex == 1 && b.sortIndex == 2)
+        #expect(copy.snapshot.font == .rounded && copy.isItalic && copy.alignment == .trailing)
+        #expect(copy.size == EntryContainerSize(width: 5, height: 2))
+        #expect(copy.text == "Hi")
+    }
+
+    @MainActor @Test func snapshotClampsSize() {
+        let t = TextComponent(name: "T", text: "x", sortIndex: 0)
+        t.width = 20
+        t.height = 0
+        #expect(t.snapshot.width == 8 && t.snapshot.height == 1)
     }
 }

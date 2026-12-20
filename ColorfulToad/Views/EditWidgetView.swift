@@ -16,15 +16,16 @@ struct EditWidgetView: View {
     }
 }
 
-/// What is dragged in the widget editor: a habit from the list or a tile already on the widget.
+/// What is dragged in the widget editor: a component (habit or text) from the lists,
+/// or a tile already on the widget.
 enum WidgetDragItem: Equatable {
-    case habit(UUID)
+    case component(UUID)
     case tile(UUID)
 
     /// Travels with the drag as the item provider's name, so drop targets know what is dragged.
     var payload: String {
         switch self {
-        case .habit(let id): "habit:\(id.uuidString)"
+        case .component(let id): "component:\(id.uuidString)"
         case .tile(let id): "tile:\(id.uuidString)"
         }
     }
@@ -40,7 +41,7 @@ enum WidgetDragItem: Equatable {
               let id = UUID(uuidString: String(payload[payload.index(after: separator)...]))
         else { return nil }
         switch payload[..<separator] {
-        case "habit": self = .habit(id)
+        case "component": self = .component(id)
         case "tile": self = .tile(id)
         default: return nil
         }
@@ -62,7 +63,8 @@ private struct EditWidgetForm: View {
     }
 
     @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
-    @Environment(\.habitSnapshots) private var habits
+    @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
+    @Environment(\.widgetComponents) private var components
 
     /// What is being dragged right now (set when a drag starts).
     @State private var dragging: DragItem?
@@ -77,17 +79,38 @@ private struct EditWidgetForm: View {
                 ForEach(entries) { entry in
                     HabitSourceRow(entry: entry)
                         .onDrag {
-                            startDrag(.habit(entry.habitID))
+                            startDrag(.component(entry.habitID))
                         } preview: {
-                            dragPreview(for: entry.snapshot)
+                            dragPreview(width: entry.snapshot.width, height: entry.snapshot.height) {
+                                HabitTileView(habit: entry.snapshot)
+                            }
                         }
                 }
             } header: {
                 Text("Habits")
             } footer: {
-                Text(entries.isEmpty
-                     ? "Add habits on the Habits tab first."
-                     : "Touch and hold a habit, then drag it onto the widget. A habit can be added more than once.")
+                if entries.isEmpty {
+                    Text("Add habits on the Components tab first.")
+                }
+            }
+
+            Section {
+                ForEach(texts) { text in
+                    TextSourceRow(text: text.snapshot)
+                        .onDrag {
+                            startDrag(.component(text.componentID))
+                        } preview: {
+                            dragPreview(width: text.snapshot.width, height: text.snapshot.height) {
+                                TextTileView(text: text.snapshot)
+                            }
+                        }
+                }
+            } header: {
+                Text("Text")
+            } footer: {
+                Text(texts.isEmpty
+                     ? "Add texts on the Components tab first."
+                     : "Touch and hold a habit or text, then drag it onto the widget. Each can be added more than once.")
             }
 
             if Self.showsDetailSettings {
@@ -169,9 +192,9 @@ private struct EditWidgetForm: View {
                 }
 
                 ForEach(design.tiles) { tile in
-                    if let habit = habits[tile.habitID] {
-                        let frame = WidgetGridLayout.frame(of: area(of: tile, habit: habit), in: proxy.size)
-                        HabitTileView(habit: habit, showsOutline: true)
+                    if let tileArea = WidgetGridLayout.area(of: tile, in: components) {
+                        let frame = WidgetGridLayout.frame(of: tileArea, in: proxy.size)
+                        ComponentTileView(id: tile.componentID, components: components, showsOutline: true)
                             .frame(width: frame.width, height: frame.height)
                             .contentShape(.rect)
                             .opacity(dragging == .tile(tile.id) ? 0.3 : 1)
@@ -180,7 +203,7 @@ private struct EditWidgetForm: View {
                                 TileDragHandle(
                                     begin: { startDrag(.tile(tile.id)) },
                                     end: { dragEnded(.tile(tile.id)) },
-                                    preview: HabitTileView(habit: habit)
+                                    preview: ComponentTileView(id: tile.componentID, components: components)
                                         .frame(width: frame.width, height: frame.height)
                                 )
                             }
@@ -221,9 +244,10 @@ private struct EditWidgetForm: View {
             .transition(.scale.combined(with: .opacity))
     }
 
-    private func dragPreview(for habit: HabitSnapshot) -> some View {
-        HabitTileView(habit: habit)
-            .frame(width: CGFloat(habit.width) * 38, height: CGFloat(habit.height) * 32)
+    /// The tile as it will look on the widget (one cell is about 38 × 32 pt).
+    private func dragPreview(width: Int, height: Int, @ViewBuilder content: () -> some View) -> some View {
+        content()
+            .frame(width: CGFloat(width) * 38, height: CGFloat(height) * 32)
     }
 
     // MARK: - Drag logic
@@ -257,36 +281,33 @@ private struct EditWidgetForm: View {
         hoverArea = nil
     }
 
-    private func area(of tile: WidgetTile, habit: HabitSnapshot) -> WidgetGridLayout.Area {
-        .init(column: tile.column, row: tile.row, width: habit.width, height: habit.height)
-    }
-
-    private var draggedHabit: HabitSnapshot? {
+    /// Size in cells of what is being dragged.
+    private var draggedSize: (width: Int, height: Int)? {
         switch dragging {
-        case .habit(let id): habits[id]
-        case .tile(let id): design.tiles.first { $0.id == id }.flatMap { habits[$0.habitID] }
+        case .component(let id): components.size(of: id)
+        case .tile(let id): design.tiles.first { $0.id == id }.flatMap { components.size(of: $0.componentID) }
         case nil: nil
         }
     }
 
     /// The cells the dragged item would cover with its top-left corner in the cell under `point`.
     private func draggedArea(at point: CGPoint, in size: CGSize) -> WidgetGridLayout.Area? {
-        guard let habit = draggedHabit else { return nil }
+        guard let dragged = draggedSize else { return nil }
         let cell = WidgetGridLayout.cell(at: point, in: size)
-        return .init(column: cell.column, row: cell.row, width: habit.width, height: habit.height)
+        return .init(column: cell.column, row: cell.row, width: dragged.width, height: dragged.height)
     }
 
     private func canPlace(_ area: WidgetGridLayout.Area) -> Bool {
         var ignored: UUID?
         if case .tile(let id) = dragging { ignored = id }
-        let occupied = WidgetGridLayout.areas(of: design.tiles, habits: habits, ignoring: ignored)
+        let occupied = WidgetGridLayout.areas(of: design.tiles, components: components, ignoring: ignored)
         return WidgetGridLayout.canPlace(area, avoiding: occupied)
     }
 
     private func place(_ area: WidgetGridLayout.Area) {
         switch dragging {
-        case .habit(let habitID):
-            design.tiles.append(WidgetTile(habitID: habitID, column: area.column, row: area.row))
+        case .component(let componentID):
+            design.tiles.append(WidgetTile(componentID: componentID, column: area.column, row: area.row))
         case .tile(let id):
             if let index = design.tiles.firstIndex(where: { $0.id == id }) {
                 design.tiles[index].column = area.column
@@ -303,7 +324,7 @@ private struct EditWidgetForm: View {
         Section("Text") {
             TextField("Text (optional)", text: $design.text)
                 .submitLabel(.done)
-            FontDropdown(selection: $design.font)
+            FontStyleDropdown(selection: $design.font)
             VStack(alignment: .leading) {
                 Text("Size: \(Int(design.textSize)) pt")
                 Slider(value: $design.textSize, in: WidgetDesign.textSizeRange, step: 1) {
@@ -368,64 +389,6 @@ private struct ToggleEditorRow: View {
     }
 }
 
-/// Drop-down for the font, with every option written in its own style.
-/// iOS system menus ignore custom fonts, so this uses a small popover instead of a Menu.
-private struct FontDropdown: View {
-    @Binding var selection: WidgetFontStyle
-    @State private var isOpen = false
-
-    var body: some View {
-        HStack {
-            Text("Font")
-            Spacer()
-            Button {
-                isOpen = true
-            } label: {
-                HStack(spacing: 4) {
-                    Text(selection.displayName)
-                        .font(selection.font(size: 17))
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote.weight(.semibold))
-                }
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Font")
-            .accessibilityValue(selection.displayName)
-            .popover(isPresented: $isOpen, arrowEdge: .top) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(WidgetFontStyle.allCases) { style in
-                        Button {
-                            selection = style
-                            isOpen = false
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "checkmark")
-                                    .fontWeight(.semibold)
-                                    .opacity(style == selection ? 1 : 0)
-                                Text(style.displayName)
-                                    .font(style.font(size: 17))
-                                Spacer(minLength: 0)
-                            }
-                            .foregroundStyle(.primary)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 11)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(style == selection ? .isSelected : [])
-                        if style != WidgetFontStyle.allCases.last {
-                            Divider()
-                        }
-                    }
-                }
-                .frame(width: 220)
-                .padding(.vertical, 4)
-                .presentationCompactAdaptation(.popover)
-            }
-        }
-    }
-}
-
 /// Tracks a drag over the canvas: highlights the cells it would cover and places it on drop.
 private struct CanvasDropDelegate: DropDelegate {
     let size: CGSize
@@ -473,6 +436,23 @@ private struct HabitSourceRow: View {
             Text(entry.title)
             Spacer()
             Text("\(entry.containerWidth)×\(entry.containerHeight)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+        }
+        .contentShape(.rect)
+    }
+}
+
+/// A text component in the list below the canvas: "Aa" in its style, name and size.
+private struct TextSourceRow: View {
+    let text: TextSnapshot
+
+    var body: some View {
+        HStack(spacing: 12) {
+            TextComponentIcon(text: text, size: 30)
+            Text(text.name)
+            Spacer()
+            Text("\(text.width)×\(text.height)")
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(.secondary)
         }

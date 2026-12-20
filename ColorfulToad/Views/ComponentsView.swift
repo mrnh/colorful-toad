@@ -1,0 +1,252 @@
+import SwiftData
+import SwiftUI
+
+/// The Components tab: everything that can be placed on widgets, in one list with a section
+/// per kind (Habits, Text). Deleting (with confirmation), reordering and duplicating are only
+/// available after tapping Edit.
+struct ComponentsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
+    @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
+
+    @State private var isAddingEntry = false
+    @State private var isAddingText = false
+    @State private var entryBeingEdited: ListEntry?
+    @State private var textBeingEdited: TextComponent?
+    @State private var pendingDeletion: PendingDeletion?
+    @State private var editMode: EditMode = .inactive
+
+    private enum PendingDeletion {
+        case habit(ListEntry)
+        case text(TextComponent)
+
+        var name: String {
+            switch self {
+            case .habit(let entry): entry.title
+            case .text(let text): text.name
+            }
+        }
+    }
+
+    private var isEditing: Bool { editMode.isEditing }
+    private var isEmpty: Bool { entries.isEmpty && texts.isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !entries.isEmpty {
+                    Section("Habits") {
+                        ForEach(entries) { entry in
+                            habitRow(entry)
+                        }
+                        // Delete and reorder only in edit mode: no swipe-to-delete, no long-press drag.
+                        .onDelete(perform: isEditing ? askToDeleteHabit : nil)
+                        .onMove(perform: isEditing ? moveHabits : nil)
+                    }
+                }
+
+                if !texts.isEmpty {
+                    Section("Text") {
+                        ForEach(texts) { text in
+                            textRow(text)
+                        }
+                        .onDelete(perform: isEditing ? askToDeleteText : nil)
+                        .onMove(perform: isEditing ? moveTexts : nil)
+                    }
+                }
+            }
+            .environment(\.editMode, $editMode)
+            .safeAreaInset(edge: .bottom) {
+                Text(AppVersion.label)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .overlay {
+                if isEmpty {
+                    ContentUnavailableView("No components yet", systemImage: "square.on.square", description: Text("Tap + to add a habit or a text."))
+                }
+            }
+            .frogTitle("Components")
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if !isEmpty || isEditing {
+                        Button(isEditing ? "Done" : "Edit") {
+                            withAnimation { editMode = isEditing ? .inactive : .active }
+                        }
+                        .fontWeight(isEditing ? .semibold : .regular)
+                    }
+                    Menu {
+                        Button("Habit", systemImage: "checklist") { isAddingEntry = true }
+                        Button("Text", systemImage: "textformat") { isAddingText = true }
+                    } label: {
+                        Label("Add Component", systemImage: "plus")
+                    }
+                }
+            }
+            .sheet(isPresented: $isAddingEntry) {
+                EntryEditorView(entry: nil, nextSortIndex: EntryOrdering.nextSortIndex(after: entries))
+            }
+            .sheet(item: $entryBeingEdited) { entry in
+                EntryEditorView(entry: entry, nextSortIndex: entry.sortIndex)
+            }
+            .sheet(isPresented: $isAddingText) {
+                TextEditorView(component: nil, nextSortIndex: EntryOrdering.nextSortIndex(after: texts))
+            }
+            .sheet(item: $textBeingEdited) { text in
+                TextEditorView(component: text, nextSortIndex: text.sortIndex)
+            }
+            .alert(
+                "Delete “\(pendingDeletion?.name ?? "")”?",
+                isPresented: Binding(
+                    get: { pendingDeletion != nil },
+                    set: { if !$0 { pendingDeletion = nil } }
+                )
+            ) {
+                Button("Delete", role: .destructive) {
+                    switch pendingDeletion {
+                    case .habit(let entry): modelContext.delete(entry)
+                    case .text(let text): modelContext.delete(text)
+                    case nil: break
+                    }
+                    // Write now: autosave can lose the change if the app is closed right after.
+                    try? modelContext.save()
+                    pendingDeletion = nil
+                }
+                Button("Cancel", role: .cancel) {
+                    pendingDeletion = nil
+                }
+            } message: {
+                Text("This can't be undone. It is also removed from every widget.")
+            }
+        }
+    }
+
+    // MARK: - Rows
+
+    private func habitRow(_ entry: ListEntry) -> some View {
+        Button {
+            entryBeingEdited = entry
+        } label: {
+            HStack(spacing: 12) {
+                EntryBadge(iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.title)
+                        .foregroundStyle(.primary)
+                    Text("\(entry.recurrence.summary()) · \(entry.containerWidth)×\(entry.containerHeight)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                if isEditing {
+                    duplicateButton(name: entry.title) { duplicateHabit(entry) }
+                }
+            }
+        }
+        .tint(.primary)
+    }
+
+    private func textRow(_ text: TextComponent) -> some View {
+        Button {
+            textBeingEdited = text
+        } label: {
+            HStack(spacing: 12) {
+                TextComponentIcon(text: text.snapshot)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(text.name)
+                        .foregroundStyle(.primary)
+                    Text("\(text.text.isEmpty ? "No text" : text.text) · \(text.size.width)×\(text.size.height)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if isEditing {
+                    duplicateButton(name: text.name) { duplicateText(text) }
+                }
+            }
+        }
+        .tint(.primary)
+    }
+
+    private func duplicateButton(name: String, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation { action() }
+        } label: {
+            Image(systemName: "plus.square.on.square")
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Duplicate \(name)")
+    }
+
+    // MARK: - Actions
+
+    private func askToDeleteHabit(at offsets: IndexSet) {
+        // Ask first; the alert does the deleting.
+        if let index = offsets.first { pendingDeletion = .habit(entries[index]) }
+    }
+
+    private func askToDeleteText(at offsets: IndexSet) {
+        if let index = offsets.first { pendingDeletion = .text(texts[index]) }
+    }
+
+    private func duplicateHabit(_ entry: ListEntry) {
+        modelContext.insert(EntryOrdering.makeDuplicate(of: entry, in: entries))
+        try? modelContext.save()
+    }
+
+    private func duplicateText(_ text: TextComponent) {
+        modelContext.insert(EntryOrdering.makeDuplicate(of: text, in: texts))
+        try? modelContext.save()
+    }
+
+    private func moveHabits(from source: IndexSet, to destination: Int) {
+        EntryOrdering.move(entries, fromOffsets: source, toOffset: destination)
+        try? modelContext.save()
+    }
+
+    private func moveTexts(from source: IndexSet, to destination: Int) {
+        EntryOrdering.move(texts, fromOffsets: source, toOffset: destination)
+        try? modelContext.save()
+    }
+}
+
+/// "Aa" in the text's font, style and color, at the size of a habit badge.
+struct TextComponentIcon: View {
+    let text: TextSnapshot
+    var size: CGFloat = 36
+
+    var body: some View {
+        Text("Aa")
+            .font(text.font.font(size: size * 0.5))
+            .bold(text.isBold)
+            .italic(text.isItalic)
+            .foregroundStyle(text.colorHex.isEmpty ? Color.primary : HexColor.color(from: text.colorHex))
+            .frame(width: size, height: size)
+            .background(Color.secondary.opacity(0.12), in: .rect(cornerRadius: size * 0.25))
+            .accessibilityHidden(true)
+    }
+}
+
+#Preview("With components") {
+    let container = try! ModelContainer(
+        for: ListEntry.self, TextComponent.self,
+        configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+    )
+    let samples: [(String, String, EntryShape, String)] = [
+        ("Drink water", "drop.fill", .circle, "#0A84FF"),
+        ("Read", "book.fill", .hexagon, "#FF9F0A"),
+    ]
+    for (index, sample) in samples.enumerated() {
+        container.mainContext.insert(ListEntry(title: sample.0, sortIndex: index, iconName: sample.1, shape: sample.2, colorHex: sample.3))
+    }
+    container.mainContext.insert(TextComponent(name: "Greeting", text: "Good morning", sortIndex: 0))
+    return ComponentsView()
+        .modelContainer(container)
+}
+
+#Preview("Empty") {
+    ComponentsView()
+        .modelContainer(for: [ListEntry.self, TextComponent.self], inMemory: true)
+}

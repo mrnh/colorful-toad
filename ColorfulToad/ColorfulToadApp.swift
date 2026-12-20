@@ -11,7 +11,7 @@ struct ColorfulToadApp: App {
             RootTabView()
                 .environment(widgetDesigns)
         }
-        .modelContainer(for: ListEntry.self)
+        .modelContainer(for: [ListEntry.self, TextComponent.self])
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { widgetDesigns.reload() }
         }

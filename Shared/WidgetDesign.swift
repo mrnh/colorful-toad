@@ -14,7 +14,7 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     var font: WidgetFontStyle
     var textSize: Double
     var toggles: [WidgetToggle]
-    /// Habits placed on the 8 × 4 grid.
+    /// Components placed on the 8 × 4 grid.
     var tiles: [WidgetTile]
 
     init(
@@ -94,20 +94,27 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-/// A habit placed on a widget. Its size comes from the habit, so it follows later changes.
+/// A component (habit or text) placed on a widget. Its size comes from the component,
+/// so it follows later changes.
 struct WidgetTile: Codable, Identifiable, Hashable, Sendable {
     var id: UUID
-    var habitID: UUID
+    /// A habit's `habitID` or a text's `componentID`.
+    var componentID: UUID
     /// Top-left cell, 0…7.
     var column: Int
     /// Top-left cell, 0…3.
     var row: Int
 
-    init(id: UUID = UUID(), habitID: UUID, column: Int, row: Int) {
+    init(id: UUID = UUID(), componentID: UUID, column: Int, row: Int) {
         self.id = id
-        self.habitID = habitID
+        self.componentID = componentID
         self.column = column
         self.row = row
+    }
+
+    /// Stored as "habitID" since 0.12.0, when tiles could only be habits.
+    private enum CodingKeys: String, CodingKey {
+        case id, componentID = "habitID", column, row
     }
 }
 

@@ -38,15 +38,3 @@ extension [HabitSnapshot] {
         Dictionary(map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 }
-
-private struct HabitSnapshotsKey: EnvironmentKey {
-    static let defaultValue: [UUID: HabitSnapshot] = [:]
-}
-
-extension EnvironmentValues {
-    /// The habits that widget tiles can show, by id.
-    var habitSnapshots: [UUID: HabitSnapshot] {
-        get { self[HabitSnapshotsKey.self] }
-        set { self[HabitSnapshotsKey.self] = newValue }
-    }
-}

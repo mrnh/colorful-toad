@@ -1,0 +1,77 @@
+import Foundation
+import SwiftData
+
+/// A text component: a styled piece of text that can be placed on widgets.
+/// Stored locally with SwiftData, like habits.
+@Model
+final class TextComponent {
+    /// Stable id that widget tiles use to refer to this text.
+    var componentID: UUID = UUID()
+    /// Shown in lists only.
+    var name: String = ""
+    /// Shown in the widget.
+    var text: String = ""
+    /// Position in the Text list, 0 at the top.
+    var sortIndex: Int = 0
+    var createdAt: Date = Date.now
+    /// Tile size in widget grid cells.
+    var width: Int = 2
+    var height: Int = 1
+    /// Raw value of `WidgetFontStyle`.
+    var fontName: String = WidgetFontStyle.standard.rawValue
+    var textSize: Double = TextSnapshot.defaultTextSize
+    /// "#RRGGBB", or empty for the system text color.
+    var colorHex: String = ""
+    var isBold: Bool = false
+    var isItalic: Bool = false
+    /// Raw value of `TextAlignmentOption`.
+    var alignmentName: String = TextAlignmentOption.leading.rawValue
+
+    init(name: String, text: String, sortIndex: Int, createdAt: Date = .now) {
+        self.componentID = UUID()
+        self.name = name
+        self.text = text
+        self.sortIndex = sortIndex
+        self.createdAt = createdAt
+    }
+
+    var font: WidgetFontStyle {
+        get { WidgetFontStyle(rawValue: fontName) ?? .standard }
+        set { fontName = newValue.rawValue }
+    }
+
+    var alignment: TextAlignmentOption {
+        get { TextAlignmentOption(rawValue: alignmentName) ?? .leading }
+        set { alignmentName = newValue.rawValue }
+    }
+
+    var size: EntryContainerSize {
+        get { EntryContainerSize(width: width, height: height) }
+        set {
+            width = newValue.width
+            height = newValue.height
+        }
+    }
+
+    /// What widgets need to draw this text.
+    var snapshot: TextSnapshot {
+        TextSnapshot(
+            id: componentID, name: name, text: text, width: size.width, height: size.height,
+            font: font, textSize: textSize, colorHex: colorHex,
+            isBold: isBold, isItalic: isItalic, alignment: alignment
+        )
+    }
+
+    /// Copies the look and content of `other` (not its id, name or position).
+    func copyStyle(from other: TextComponent) {
+        text = other.text
+        width = other.width
+        height = other.height
+        fontName = other.fontName
+        textSize = other.textSize
+        colorHex = other.colorHex
+        isBold = other.isBold
+        isItalic = other.isItalic
+        alignmentName = other.alignmentName
+    }
+}

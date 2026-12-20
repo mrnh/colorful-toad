@@ -63,11 +63,16 @@ struct WidgetGridLayout {
         )
     }
 
-    /// Areas of the tiles whose habit still exists (deleted habits take no space).
-    static func areas(of tiles: [WidgetTile], habits: [UUID: HabitSnapshot], ignoring ignoredTile: UUID? = nil) -> [Area] {
+    /// The cells `tile` covers, or `nil` if its component was deleted.
+    static func area(of tile: WidgetTile, in components: WidgetComponents) -> Area? {
+        guard let size = components.size(of: tile.componentID) else { return nil }
+        return Area(column: tile.column, row: tile.row, width: size.width, height: size.height)
+    }
+
+    /// Areas of the tiles whose component still exists (deleted ones take no space).
+    static func areas(of tiles: [WidgetTile], components: WidgetComponents, ignoring ignoredTile: UUID? = nil) -> [Area] {
         tiles.compactMap { tile in
-            guard tile.id != ignoredTile, let habit = habits[tile.habitID] else { return nil }
-            return Area(column: tile.column, row: tile.row, width: habit.width, height: habit.height)
+            tile.id == ignoredTile ? nil : area(of: tile, in: components)
         }
     }
 

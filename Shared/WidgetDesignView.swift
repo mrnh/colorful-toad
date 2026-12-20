@@ -45,17 +45,14 @@ struct WidgetDesignView: View {
 
     let design: WidgetDesign
     var interaction: Interaction = .none
-    @Environment(\.habitSnapshots) private var habits
+    @Environment(\.widgetComponents) private var components
 
     var body: some View {
         GeometryReader { proxy in
             ForEach(design.tiles) { tile in
-                if let habit = habits[tile.habitID] {
-                    let frame = WidgetGridLayout.frame(
-                        of: .init(column: tile.column, row: tile.row, width: habit.width, height: habit.height),
-                        in: proxy.size
-                    )
-                    HabitTileView(habit: habit)
+                if let area = WidgetGridLayout.area(of: tile, in: components) {
+                    let frame = WidgetGridLayout.frame(of: area, in: proxy.size)
+                    ComponentTileView(id: tile.componentID, components: components)
                         .frame(width: frame.width, height: frame.height)
                         .position(x: frame.midX, y: frame.midY)
                 }

@@ -40,12 +40,12 @@ struct WidgetDesignTests {
 
     @Test func duplicateGetsNewIDsAndCopyName() {
         var original = WidgetDesign.textAndToggleSample(name: "Morning")
-        original.tiles = [WidgetTile(habitID: UUID(), column: 0, row: 0)]
+        original.tiles = [WidgetTile(componentID: UUID(), column: 0, row: 0)]
         let copy = original.duplicated(existingNames: ["Morning"])
         #expect(copy.id != original.id)
         #expect(copy.toggles[0].id != original.toggles[0].id)
         #expect(copy.tiles[0].id != original.tiles[0].id)
-        #expect(copy.tiles[0].habitID == original.tiles[0].habitID)
+        #expect(copy.tiles[0].componentID == original.tiles[0].componentID)
         #expect(copy.name == "Morning copy")
         #expect(copy.text == original.text)
     }
@@ -132,7 +132,7 @@ struct WidgetDesignsModelTests {
     @Test func reloadPicksUpChangesMadeOutsideTheApp() throws {
         let (model, _) = makeModel()
         var design = model.add()
-        design.tiles = [WidgetTile(habitID: UUID(), column: 1, row: 2)]
+        design.tiles = [WidgetTile(componentID: UUID(), column: 1, row: 2)]
         try WidgetDesignStorage.save([design], to: url)
         model.reload()
         #expect(model.designs[0].tiles.count == 1)
