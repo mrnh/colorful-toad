@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.8.1] - 2026-12-20 (build 22)
+
+- Keep the icon inside triangle badges; save habit changes right away so a quick close doesn't lose them
+
 ## [0.8.0] - 2026-12-20 (build 21)
 
 - Bottom navigation: Habits (main list), Widgets (widget designer, moved out of Settings), Settings (empty).

@@ -109,10 +109,10 @@ struct EntryBadge: View {
         ZStack {
             shape.shape.fill(color)
             Image(systemName: iconName)
-                .font(.system(size: size * 0.42, weight: .semibold))
+                // The triangle's inner circle is centered with a radius of a quarter of the size:
+                // a smaller, centered icon stays inside it.
+                .font(.system(size: size * (shape == .triangle ? 0.26 : 0.42), weight: .semibold))
                 .foregroundStyle(.white)
-                // Triangles have their visual center lower down.
-                .offset(y: shape == .triangle ? size * 0.1 : 0)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

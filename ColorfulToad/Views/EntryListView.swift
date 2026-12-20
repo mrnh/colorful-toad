@@ -81,6 +81,8 @@ struct EntryListView: View {
                 Button("Delete", role: .destructive) {
                     if let entry = entryPendingDeletion {
                         modelContext.delete(entry)
+                        // Write now: autosave can lose the change if the app is closed right after.
+                        try? modelContext.save()
                     }
                     entryPendingDeletion = nil
                 }
@@ -102,6 +104,7 @@ struct EntryListView: View {
 
     private func move(from source: IndexSet, to destination: Int) {
         EntryOrdering.move(entries, fromOffsets: source, toOffset: destination)
+        try? modelContext.save()
     }
 }
 

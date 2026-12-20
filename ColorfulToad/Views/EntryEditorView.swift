@@ -129,6 +129,8 @@ struct EntryEditorView: View {
                 shape: shape, colorHex: hex, recurrence: recurrence
             ))
         }
+        // Write now: autosave can lose the change if the app is closed right after.
+        try? modelContext.save()
         dismiss()
     }
 }
