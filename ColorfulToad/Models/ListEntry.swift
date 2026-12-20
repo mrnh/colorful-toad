@@ -25,6 +25,15 @@ final class ListEntry {
     var recurrenceData: Data?
     /// The time the status resets to open on due days, in minutes after midnight (0 = 00:00).
     var resetMinutes: Int = 0
+    /// "#RRGGBB" of the icon; `colorHex` is the shape's color.
+    var iconColorHex: String = HabitSnapshot.defaultIconColorHex
+    /// See `HabitSnapshot.shapeScale` and `iconScale`.
+    var shapeScale: Double = HabitSnapshot.defaultShapeScale
+    var iconScale: Double = 1
+    /// Whether the optional text is shown, where, and how it looks (JSON-encoded `TextStyle`).
+    var showsText: Bool = false
+    var textPositionName: String = HabitTextPosition.bottom.rawValue
+    var textStyleData: Data?
 
     init(
         title: String,
@@ -69,12 +78,43 @@ final class ListEntry {
         }
     }
 
+    var textPosition: HabitTextPosition {
+        get { HabitTextPosition(rawValue: textPositionName) ?? .bottom }
+        set { textPositionName = newValue.rawValue }
+    }
+
+    /// The text's content and look; "Text" until the user changes it.
+    var textStyle: TextStyle {
+        get {
+            guard let textStyleData else { return .habitDefault }
+            return (try? JSONDecoder().decode(TextStyle.self, from: textStyleData)) ?? .habitDefault
+        }
+        set {
+            textStyleData = try? JSONEncoder().encode(newValue)
+        }
+    }
+
+    var label: HabitLabel? {
+        showsText ? HabitLabel(position: textPosition, style: textStyle) : nil
+    }
+
+    /// Copies the look (colors, sizes, text), not the name, schedule or position in the list.
+    func copyLook(from other: ListEntry) {
+        iconColorHex = other.iconColorHex
+        shapeScale = other.shapeScale
+        iconScale = other.iconScale
+        showsText = other.showsText
+        textPositionName = other.textPositionName
+        textStyleData = other.textStyleData
+    }
+
     /// What widgets need to draw this habit.
     var snapshot: HabitSnapshot {
         HabitSnapshot(
             id: habitID, title: title, iconName: iconName, shapeName: shapeName,
             colorHex: colorHex, width: containerSize.width, height: containerSize.height,
-            recurrence: recurrence, resetMinutes: resetMinutes
+            recurrence: recurrence, resetMinutes: resetMinutes,
+            iconColorHex: iconColorHex, shapeScale: shapeScale, iconScale: iconScale, label: label
         )
     }
 }

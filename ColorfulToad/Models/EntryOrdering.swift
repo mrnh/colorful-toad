@@ -35,6 +35,7 @@ enum EntryOrdering {
         )
         copy.containerSize = entry.containerSize
         copy.resetMinutes = entry.resetMinutes
+        copy.copyLook(from: entry)
         return copy
     }
 

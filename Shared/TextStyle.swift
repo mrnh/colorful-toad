@@ -1,0 +1,58 @@
+import SwiftUI
+
+/// A piece of styled text: used by text components and by a habit's optional text.
+struct TextStyle: Codable, Hashable, Sendable {
+    var text: String
+    var font: WidgetFontStyle = .standard
+    var textSize: Double = TextSnapshot.defaultTextSize
+    /// "#RRGGBB", or empty for the system text color (black, or white in dark mode).
+    var colorHex: String = ""
+    var isBold = false
+    var isItalic = false
+    var alignment: TextAlignmentOption = .leading
+
+    /// A habit's text starts as "Text", centered.
+    static let habitDefault = TextStyle(text: "Text", alignment: .center)
+
+    var color: Color {
+        colorHex.isEmpty ? Color.primary : HexColor.color(from: colorHex)
+    }
+}
+
+/// The styled text on its own, cut off with "…" when it doesn't fit.
+struct StyledText: View {
+    let style: TextStyle
+    var lineLimit: Int?
+
+    var body: some View {
+        Text(style.text)
+            .font(style.font.font(size: style.textSize))
+            .bold(style.isBold)
+            .italic(style.isItalic)
+            .foregroundStyle(style.color)
+            .multilineTextAlignment(style.alignment.textAlignment)
+            .truncationMode(.tail)
+            .lineLimit(lineLimit)
+    }
+}
+
+/// Where a habit's text sits relative to its shape.
+enum HabitTextPosition: String, Codable, CaseIterable, Identifiable, Sendable {
+    case top, center, bottom
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .top: "Top"
+        case .center: "Center"
+        case .bottom: "Bottom"
+        }
+    }
+}
+
+/// A habit's optional text and where it goes.
+struct HabitLabel: Codable, Hashable, Sendable {
+    var position: HabitTextPosition
+    var style: TextStyle
+}

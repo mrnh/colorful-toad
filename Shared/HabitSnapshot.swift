@@ -16,12 +16,27 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     var recurrence: Recurrence
     /// Minutes after midnight, 0 = 00:00.
     var resetMinutes: Int
+    /// "#RRGGBB" of the icon (the shape uses `colorHex`).
+    var iconColorHex: String
+    /// Shape side as a share of the container's shorter side (0.3…1.5; above 1 it is cut off).
+    var shapeScale: Double
+    /// Icon size relative to its default size in the shape (0.5…1.5).
+    var iconScale: Double
+    /// Optional text above, below or on top of the shape.
+    var label: HabitLabel?
+
+    static let defaultIconColorHex = "#FFFFFF"
+    static let defaultShapeScale = 0.8
+    static let shapeScaleRange: ClosedRange<Double> = 0.3...1.5
+    static let iconScaleRange: ClosedRange<Double> = 0.5...1.5
 
     var shape: EntryShape { EntryShape(rawValue: shapeName) ?? .circle }
 
     init(
         id: UUID, title: String, iconName: String, shapeName: String, colorHex: String,
-        width: Int, height: Int, recurrence: Recurrence = .default, resetMinutes: Int = 0
+        width: Int, height: Int, recurrence: Recurrence = .default, resetMinutes: Int = 0,
+        iconColorHex: String = HabitSnapshot.defaultIconColorHex, shapeScale: Double = HabitSnapshot.defaultShapeScale,
+        iconScale: Double = 1, label: HabitLabel? = nil
     ) {
         self.id = id
         self.title = title
@@ -32,10 +47,15 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.height = height
         self.recurrence = recurrence
         self.resetMinutes = resetMinutes
+        self.iconColorHex = iconColorHex
+        self.shapeScale = shapeScale
+        self.iconScale = iconScale
+        self.label = label
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, iconName, shapeName, colorHex, width, height, recurrence, resetMinutes
+        case iconColorHex, shapeScale, iconScale, label
     }
 
     /// Tolerates files written before habits had a status (0.12/0.13).
@@ -50,6 +70,10 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         height = try c.decode(Int.self, forKey: .height)
         recurrence = (try? c.decodeIfPresent(Recurrence.self, forKey: .recurrence)) ?? .default
         resetMinutes = try c.decodeIfPresent(Int.self, forKey: .resetMinutes) ?? 0
+        iconColorHex = try c.decodeIfPresent(String.self, forKey: .iconColorHex) ?? Self.defaultIconColorHex
+        shapeScale = try c.decodeIfPresent(Double.self, forKey: .shapeScale) ?? Self.defaultShapeScale
+        iconScale = try c.decodeIfPresent(Double.self, forKey: .iconScale) ?? 1
+        label = try? c.decodeIfPresent(HabitLabel.self, forKey: .label)
     }
 }
 

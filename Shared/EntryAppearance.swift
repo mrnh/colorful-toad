@@ -106,6 +106,9 @@ struct EntryBadge: View {
     var size: CGFloat = 36
     /// Done: the shape fades to 50 % and a green checkmark sits on its top-right corner.
     var isDone = false
+    var iconColor: Color = .white
+    /// 1 = default icon size for the shape.
+    var iconScale: CGFloat = 1
 
     var body: some View {
         ZStack {
@@ -113,8 +116,8 @@ struct EntryBadge: View {
             Image(systemName: iconName)
                 // The triangle's inner circle is centered with a radius of a quarter of the size:
                 // a smaller, centered icon stays inside it.
-                .font(.system(size: size * (shape == .triangle ? 0.26 : 0.42), weight: .semibold))
-                .foregroundStyle(.white)
+                .font(.system(size: size * (shape == .triangle ? 0.26 : 0.42) * iconScale, weight: .semibold))
+                .foregroundStyle(iconColor)
         }
         .opacity(isDone ? 0.5 : 1)
         .frame(width: size, height: size)

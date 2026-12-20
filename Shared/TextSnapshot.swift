@@ -60,6 +60,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var isBold: Bool
     var isItalic: Bool
     var alignment: TextAlignmentOption
+
+    var style: TextStyle {
+        TextStyle(text: text, font: font, textSize: textSize, colorHex: colorHex,
+                  isBold: isBold, isItalic: isItalic, alignment: alignment)
+    }
 }
 
 enum TextSnapshotStorage {
@@ -86,13 +91,7 @@ struct TextTileView: View {
     var showsOutline = false
 
     var body: some View {
-        Text(text.text)
-            .font(text.font.font(size: text.textSize))
-            .bold(text.isBold)
-            .italic(text.isItalic)
-            .foregroundStyle(text.colorHex.isEmpty ? Color.primary : HexColor.color(from: text.colorHex))
-            .multilineTextAlignment(text.alignment.textAlignment)
-            .truncationMode(.tail)
+        StyledText(style: text.style)
             .padding(2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: text.alignment.frameAlignment)
             .clipped()

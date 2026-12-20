@@ -432,7 +432,8 @@ private struct HabitSourceRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            EntryBadge(iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex), size: 30)
+            EntryBadge(iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex), size: 30,
+                       iconColor: HexColor.color(from: entry.iconColorHex))
             Text(entry.title)
             Spacer()
             Text("\(entry.containerWidth)×\(entry.containerHeight)")

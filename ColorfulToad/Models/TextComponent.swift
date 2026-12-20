@@ -53,6 +53,23 @@ final class TextComponent {
         }
     }
 
+    /// The text and its look, as edited in the Text style sections.
+    var style: TextStyle {
+        get {
+            TextStyle(text: text, font: font, textSize: textSize, colorHex: colorHex,
+                      isBold: isBold, isItalic: isItalic, alignment: alignment)
+        }
+        set {
+            text = newValue.text
+            font = newValue.font
+            textSize = newValue.textSize
+            colorHex = newValue.colorHex
+            isBold = newValue.isBold
+            isItalic = newValue.isItalic
+            alignment = newValue.alignment
+        }
+    }
+
     /// What widgets need to draw this text.
     var snapshot: TextSnapshot {
         TextSnapshot(

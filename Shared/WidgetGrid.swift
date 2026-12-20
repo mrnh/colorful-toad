@@ -82,7 +82,8 @@ struct WidgetGridLayout {
     }
 }
 
-/// One placed habit, drawn like the preview in Edit Entry: the badge centered in its container.
+/// One placed habit, drawn like the preview in Edit Entry: the badge in its container, with the
+/// optional text above, below or on top. Anything larger than the container is cut off.
 struct HabitTileView: View {
     let habit: HabitSnapshot
     /// Dashed container outline (editor only).
@@ -90,18 +91,61 @@ struct HabitTileView: View {
     var isDone = false
 
     var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height) * 0.8
-            EntryBadge(iconName: habit.iconName, shape: habit.shape, color: HexColor.color(from: habit.colorHex), size: side, isDone: isDone)
-                .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .overlay {
-            if showsOutline {
-                Rectangle()
-                    .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        content
+            .clipped()
+            .overlay {
+                if showsOutline {
+                    Rectangle()
+                        .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(habit.title)
+            .accessibilityValue(isDone ? "Done" : "Open")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch habit.label {
+        case let label? where label.position == .top:
+            VStack(spacing: 2) {
+                labelText(label.style, lineLimit: 2)
+                badgeArea
+            }
+        case let label? where label.position == .bottom:
+            VStack(spacing: 2) {
+                badgeArea
+                labelText(label.style, lineLimit: 2)
+            }
+        case let label?:
+            ZStack {
+                badgeArea
+                labelText(label.style, lineLimit: nil)
+                    .frame(maxHeight: .infinity)
+            }
+        case nil:
+            badgeArea
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(habit.title)
+    }
+
+    /// The badge, centered in the space it gets.
+    private var badgeArea: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height) * habit.shapeScale
+            EntryBadge(
+                iconName: habit.iconName, shape: habit.shape, color: HexColor.color(from: habit.colorHex),
+                size: max(side, 0), isDone: isDone,
+                iconColor: HexColor.color(from: habit.iconColorHex), iconScale: habit.iconScale
+            )
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    private func labelText(_ style: TextStyle, lineLimit: Int?) -> some View {
+        StyledText(style: style, lineLimit: lineLimit)
+            .padding(.horizontal, 2)
+            .frame(maxWidth: .infinity, alignment: style.alignment.frameAlignment)
+            .fixedSize(horizontal: false, vertical: lineLimit != nil)
+            .opacity(isDone ? 0.5 : 1)
     }
 }

@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.15.0] - 2026-12-20 (build 36)
+
+- Habit editor: size via tap grid (also for texts), icon and shape size sliders, separate icon and shape colors, optional text (top/center/bottom) with its own style screen. Components edit mode shows an Open/Done status pill.
+
 ## [0.14.1] - 2026-12-20 (build 35)
 
 - Fix a unit test that did not compile (raw string)

@@ -134,7 +134,7 @@ struct ComponentsView: View {
             HStack(spacing: 12) {
                 EntryBadge(
                     iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex),
-                    isDone: components.isDone(entry.habitID)
+                    isDone: components.isDone(entry.habitID), iconColor: HexColor.color(from: entry.iconColorHex)
                 )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
@@ -176,18 +176,23 @@ struct ComponentsView: View {
         .tint(.primary)
     }
 
-    /// Edit mode only: shows the habit's status; tapping it switches between open and done.
+    /// Edit mode only: a pill with the habit's status ("Open" gray, "Done" green); tapping it switches.
     private func statusFlag(_ entry: ListEntry) -> some View {
         let isDone = components.isDone(entry.habitID)
         return Button {
             habitStatus.toggle(entry.snapshot, now: .now)
         } label: {
-            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundStyle(isDone ? Color.green : Color.secondary)
+            Text(isDone ? "Done" : "Open")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isDone ? Color.white : Color.primary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(isDone ? Color.green : Color.secondary.opacity(0.2), in: .capsule)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(isDone ? "Done, mark \(entry.title) as open" : "Open, mark \(entry.title) as done")
+        .accessibilityLabel("Status of \(entry.title)")
+        .accessibilityValue(isDone ? "Done" : "Open")
+        .accessibilityHint("Switches between open and done")
     }
 
     private func duplicateButton(name: String, action: @escaping () -> Void) -> some View {
