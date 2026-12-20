@@ -31,20 +31,20 @@ private struct EditWidgetForm: View {
     var body: some View {
         Form {
             Section {
-                HStack {
+                // Tap the name to rename the widget.
+                Button {
+                    newName = design.name
+                    isRenaming = true
+                } label: {
                     Text(design.name)
                         .font(.headline)
                         .lineLimit(1)
-                    Spacer()
-                    Button {
-                        newName = design.name
-                        isRenaming = true
-                    } label: {
-                        Image(systemName: "pencil")
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Rename widget")
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .accessibilityHint("Renames the widget")
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 0, trailing: 20))
 

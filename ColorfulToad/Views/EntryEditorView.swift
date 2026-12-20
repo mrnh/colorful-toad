@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Sheet to add a new entry (`entry == nil`) or edit an existing one:
-/// name, icon, shape, color and time period. Nothing is saved until the user taps Save.
+/// name, size, icon, shape, color and time period. Nothing is saved until the user taps Save.
 struct EntryEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -16,7 +16,15 @@ struct EntryEditorView: View {
     @State private var shape: EntryShape
     @State private var color: Color
     @State private var schedule: ScheduleDraft
-    @FocusState private var isTitleFocused: Bool
+    @State private var containerWidth: Int
+    @State private var containerHeight: Int
+    @FocusState private var focusedField: Field?
+
+    private enum Field { case title, width, height }
+
+    private var containerSize: EntryContainerSize {
+        EntryContainerSize(width: containerWidth, height: containerHeight)
+    }
 
     init(entry: ListEntry?, nextSortIndex: Int) {
         self.entry = entry
@@ -26,6 +34,9 @@ struct EntryEditorView: View {
         _shape = State(initialValue: entry?.shape ?? .circle)
         _color = State(initialValue: HexColor.color(from: entry?.colorHex ?? HexColor.default))
         _schedule = State(initialValue: ScheduleDraft(entry?.recurrence ?? .default))
+        let size = entry?.containerSize ?? EntryContainerSize(width: 1, height: 1)
+        _containerWidth = State(initialValue: size.width)
+        _containerHeight = State(initialValue: size.height)
     }
 
     var body: some View {
@@ -34,7 +45,7 @@ struct EntryEditorView: View {
                 Section {
                     HStack {
                         Spacer()
-                        EntryBadge(iconName: iconName, shape: shape, color: color, size: 72)
+                        EntryContainerPreview(iconName: iconName, shape: shape, color: color, size: containerSize)
                         Spacer()
                     }
                     .listRowBackground(Color.clear)
@@ -42,8 +53,20 @@ struct EntryEditorView: View {
 
                 Section("Name") {
                     TextField("Name", text: $title)
-                        .focused($isTitleFocused)
+                        .focused($focusedField, equals: .title)
                         .submitLabel(.done)
+                }
+
+                Section {
+                    HStack(spacing: 16) {
+                        numberField("Width", value: $containerWidth, range: EntryContainerSize.widthRange, field: .width)
+                        Text("×").foregroundStyle(.secondary)
+                        numberField("Height", value: $containerHeight, range: EntryContainerSize.heightRange, field: .height)
+                    }
+                } header: {
+                    Text("Size")
+                } footer: {
+                    Text("In cells of the widget grid: width 1–\(EntryContainerSize.widthRange.upperBound), height 1–\(EntryContainerSize.heightRange.upperBound).")
                 }
 
                 Section("Icon") {
@@ -105,11 +128,31 @@ struct EntryEditorView: View {
             }
             // While the keyboard is open, a swipe down closes only the keyboard (via the form's
             // scroll), not the whole sheet. With the keyboard closed, the swipe closes the sheet.
-            .interactiveDismissDisabled(isTitleFocused)
+            .interactiveDismissDisabled(focusedField != nil)
             .onAppear {
                 // Only a new entry starts with the keyboard open.
-                if entry == nil { isTitleFocused = true }
+                if entry == nil { focusedField = .title }
             }
+        }
+    }
+
+    /// A small number box, clamped to `range` (the keyboard closes with a swipe down).
+    private func numberField(_ label: String, value: Binding<Int>, range: ClosedRange<Int>, field: Field) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .foregroundStyle(.secondary)
+            TextField(label, value: value, format: .number)
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.center)
+                .frame(width: 44)
+                .padding(.vertical, 6)
+                .background(Color.secondary.opacity(0.12), in: .rect(cornerRadius: 8))
+                .focused($focusedField, equals: field)
+                .onChange(of: value.wrappedValue) { _, newValue in
+                    let clamped = EntryContainerSize.clamp(newValue, to: range)
+                    if clamped != newValue { value.wrappedValue = clamped }
+                }
+                .accessibilityLabel(label)
         }
     }
 
@@ -122,11 +165,14 @@ struct EntryEditorView: View {
             entry.shape = shape
             entry.colorHex = hex
             entry.recurrence = recurrence
+            entry.containerSize = containerSize
         } else {
-            modelContext.insert(ListEntry(
+            let newEntry = ListEntry(
                 title: newTitle, sortIndex: nextSortIndex, iconName: iconName,
                 shape: shape, colorHex: hex, recurrence: recurrence
-            ))
+            )
+            newEntry.containerSize = containerSize
+            modelContext.insert(newEntry)
         }
         // Write now: autosave can lose the change if the app is closed right after.
         try? modelContext.save()

@@ -15,6 +15,9 @@ final class ListEntry {
     var shapeName: String = EntryShape.circle.rawValue
     /// "#RRGGBB".
     var colorHex: String = HexColor.default
+    /// Icon container size in widget grid cells (see `EntryContainerSize`).
+    var containerWidth: Int = 1
+    var containerHeight: Int = 1
     /// JSON-encoded `Recurrence`; `nil` means the default (daily).
     var recurrenceData: Data?
 
@@ -34,6 +37,14 @@ final class ListEntry {
         self.colorHex = colorHex
         self.createdAt = createdAt
         self.recurrence = recurrence
+    }
+
+    var containerSize: EntryContainerSize {
+        get { EntryContainerSize(width: containerWidth, height: containerHeight) }
+        set {
+            containerWidth = newValue.width
+            containerHeight = newValue.height
+        }
     }
 
     var shape: EntryShape {

@@ -69,3 +69,37 @@ struct EntryAppearanceTests {
         #expect(entry.shapeName == "hexagon")
     }
 }
+
+struct EntryContainerSizeTests {
+    @Test func clampsToWidgetGrid() {
+        let size = EntryContainerSize(width: 12, height: 0)
+        #expect(size.width == 8)
+        #expect(size.height == 1)
+    }
+
+    @Test func aspectRatioFollowsCells() {
+        let oneByOne = EntryContainerSize(width: 1, height: 1)
+        let twoByOne = EntryContainerSize(width: 2, height: 1)
+        #expect(abs(twoByOne.aspectRatio - 2 * oneByOne.aspectRatio) < 0.0001)
+        // The full grid has the widget content area's shape (306 × 126).
+        #expect(abs(EntryContainerSize(width: 8, height: 4).aspectRatio - 306.0 / 126.0) < 0.0001)
+    }
+
+    @Test func fittedSizeStaysInsideBox() {
+        let box = CGSize(width: 240, height: 120)
+        let wide = EntryContainerPreview.fittedSize(aspectRatio: 4, in: box)
+        #expect(wide.width == 240 && abs(wide.height - 60) < 0.0001)
+        let tall = EntryContainerPreview.fittedSize(aspectRatio: 0.5, in: box)
+        #expect(tall.height == 120 && abs(tall.width - 60) < 0.0001)
+    }
+
+    @MainActor
+    @Test func entryDefaultsToOneCellAndStoresSize() throws {
+        let container = try ModelContainer(for: ListEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let entry = ListEntry(title: "A", sortIndex: 0)
+        container.mainContext.insert(entry)
+        #expect(entry.containerSize == EntryContainerSize(width: 1, height: 1))
+        entry.containerSize = EntryContainerSize(width: 3, height: 2)
+        #expect(entry.containerWidth == 3 && entry.containerHeight == 2)
+    }
+}

@@ -118,3 +118,59 @@ struct EntryBadge: View {
         .accessibilityHidden(true)
     }
 }
+
+/// Size of the container an entry's icon lives in, in cells of the widget grid
+/// (the 8 × 4 grid shown as dashed guides in the widget editor).
+struct EntryContainerSize: Equatable {
+    static let widthRange = 1...WidgetGuides.columns
+    static let heightRange = 1...WidgetGuides.rows
+    /// One grid cell of a medium widget's content area (306 × 126 pt) is about 38 × 32 pt.
+    static let cellAspectRatio: CGFloat = (306.0 / CGFloat(WidgetGuides.columns)) / (126.0 / CGFloat(WidgetGuides.rows))
+
+    var width: Int
+    var height: Int
+
+    init(width: Int, height: Int) {
+        self.width = Self.clamp(width, to: Self.widthRange)
+        self.height = Self.clamp(height, to: Self.heightRange)
+    }
+
+    /// Width ÷ height of the container on screen.
+    var aspectRatio: CGFloat {
+        CGFloat(width) * Self.cellAspectRatio / CGFloat(height)
+    }
+
+    static func clamp(_ value: Int, to range: ClosedRange<Int>) -> Int {
+        min(max(value, range.lowerBound), range.upperBound)
+    }
+}
+
+/// The badge centered in a dashed frame that shows the container's size and shape.
+struct EntryContainerPreview: View {
+    let iconName: String
+    let shape: EntryShape
+    let color: Color
+    let size: EntryContainerSize
+    /// The preview fits inside this box.
+    var maxSize = CGSize(width: 240, height: 120)
+
+    var body: some View {
+        let frame = Self.fittedSize(aspectRatio: size.aspectRatio, in: maxSize)
+        EntryBadge(iconName: iconName, shape: shape, color: color, size: min(frame.width, frame.height) * 0.8)
+            .frame(width: frame.width, height: frame.height)
+            .overlay {
+                Rectangle()
+                    .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .accessibilityHidden(true)
+            }
+    }
+
+    /// Largest size with the given width ÷ height that fits in `box`.
+    static func fittedSize(aspectRatio: CGFloat, in box: CGSize) -> CGSize {
+        if box.width / box.height > aspectRatio {
+            CGSize(width: box.height * aspectRatio, height: box.height)
+        } else {
+            CGSize(width: box.width, height: box.width / aspectRatio)
+        }
+    }
+}

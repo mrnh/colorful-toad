@@ -52,7 +52,7 @@ struct EntryListView: View {
                 }
             }
             .navigationTitle("Habits")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if !entries.isEmpty || isEditing {

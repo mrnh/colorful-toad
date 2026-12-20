@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.9.0] - 2026-12-20 (build 25)
+
+- Edit Entry: Size (width × height in widget grid cells) with a dashed preview of the icon's container. Large left-aligned titles. Tap a widget's name to rename it.
+
 ## [0.8.3] - 2026-12-20 (build 24)
 
 - Compact inline titles on all tabs. Edit widget shows only the name (with a pen to rename) above the preview; text, font, size and toggle settings are hidden for now.
