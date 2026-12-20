@@ -52,11 +52,25 @@ struct WidgetDesignView: View {
             ForEach(design.tiles) { tile in
                 if let area = WidgetGridLayout.area(of: tile, in: components) {
                     let frame = WidgetGridLayout.frame(of: area, in: proxy.size)
-                    ComponentTileView(id: tile.componentID, components: components)
+                    tileView(tile)
                         .frame(width: frame.width, height: frame.height)
                         .position(x: frame.midX, y: frame.midY)
                 }
             }
+        }
+    }
+
+    /// On the home screen, tapping a habit marks it done (or open again). Texts can't be tapped.
+    @ViewBuilder
+    private func tileView(_ tile: WidgetTile) -> some View {
+        let tileContent = ComponentTileView(id: tile.componentID, components: components)
+        if case .widgetIntent = interaction, components.habits[tile.componentID] != nil {
+            Button(intent: ToggleHabitIntent(habitID: tile.componentID)) {
+                tileContent
+            }
+            .buttonStyle(.plain)
+        } else {
+            tileContent
         }
     }
 

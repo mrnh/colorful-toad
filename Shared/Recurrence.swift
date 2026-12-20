@@ -1,7 +1,7 @@
 import Foundation
 
 /// When a list entry is due. Weekdays use `Calendar` numbering: 1 = Sunday … 7 = Saturday.
-enum Recurrence: Codable, Hashable {
+enum Recurrence: Codable, Hashable, Sendable {
     case daily
     /// On the chosen weekdays, every week.
     case weekly(weekdays: Set<Int>)
@@ -27,7 +27,7 @@ enum Recurrence: Codable, Hashable {
         }
     }
 
-    enum Kind: String, CaseIterable, Identifiable {
+    enum Kind: String, CaseIterable, Identifiable, Sendable {
         case daily, weekly, everyNthWeek, monthly, everyNthDay, everyWorkday
 
         var id: String { rawValue }

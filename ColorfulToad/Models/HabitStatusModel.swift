@@ -1,0 +1,40 @@
+import Foundation
+import Observation
+import WidgetKit
+
+/// The app's view of when each habit was last marked done. Shared with the widget through
+/// a file in the App Group, so taps on the home screen show up here and the other way round.
+@MainActor
+@Observable
+final class HabitStatusModel {
+    private(set) var lastDone: [UUID: Date]
+    private let url: URL
+    private let reloadWidgets: () -> Void
+
+    init(
+        url: URL = HabitStatusStorage.defaultURL,
+        reloadWidgets: @escaping () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
+    ) {
+        self.url = url
+        self.reloadWidgets = reloadWidgets
+        self.lastDone = HabitStatusStorage.load(from: url)
+    }
+
+    /// Picks up habits tapped on the home screen while the app was in the background.
+    func reload() {
+        let stored = HabitStatusStorage.load(from: url)
+        if stored != lastDone { lastDone = stored }
+    }
+
+    func isDone(_ habit: HabitSnapshot, at date: Date = .now) -> Bool {
+        habit.isDone(lastDone: lastDone[habit.id], at: date)
+    }
+
+    /// Open → done, done → open, for every widget that shows the habit.
+    func toggle(_ habit: HabitSnapshot, now: Date = .now) {
+        reload() // don't overwrite a tap made on the home screen in the meantime
+        try? HabitStatusStorage.toggle(habit, now: now, at: url)
+        lastDone = HabitStatusStorage.load(from: url)
+        reloadWidgets()
+    }
+}

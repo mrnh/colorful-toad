@@ -110,6 +110,15 @@ struct TextTileView: View {
 struct WidgetComponents: Equatable, Sendable {
     var habits: [UUID: HabitSnapshot] = [:]
     var texts: [UUID: TextSnapshot] = [:]
+    /// When each habit was last marked done.
+    var lastDone: [UUID: Date] = [:]
+    /// The moment the status is shown for (a widget timeline entry's date, or now in the app).
+    var date: Date = .now
+
+    /// Whether the habit `id` is done at `date`. Texts have no status.
+    func isDone(_ id: UUID) -> Bool {
+        habits[id]?.isDone(lastDone: lastDone[id], at: date) ?? false
+    }
 
     /// The tile size in grid cells, or `nil` if the component was deleted.
     func size(of id: UUID) -> (width: Int, height: Int)? {
@@ -121,8 +130,17 @@ struct WidgetComponents: Equatable, Sendable {
     func contains(_ id: UUID) -> Bool { size(of: id) != nil }
 
     /// What the app last saved to the App Group (used by the widget extension).
-    static func loadSaved() -> WidgetComponents {
-        WidgetComponents(habits: HabitSnapshotStorage.load().byID, texts: TextSnapshotStorage.load().byID)
+    static func loadSaved(at date: Date = .now) -> WidgetComponents {
+        WidgetComponents(
+            habits: HabitSnapshotStorage.load().byID, texts: TextSnapshotStorage.load().byID,
+            lastDone: HabitStatusStorage.load(), date: date
+        )
+    }
+
+    /// The upcoming status resets of the given habits, earliest first, without duplicates.
+    func upcomingResets(of ids: [UUID], after date: Date, limit: Int) -> [Date] {
+        let resets = Set(ids.compactMap { habits[$0]?.nextReset(after: date) })
+        return Array(resets.sorted().prefix(limit))
     }
 }
 
@@ -140,7 +158,7 @@ struct ComponentTileView: View {
 
     var body: some View {
         if let habit = components.habits[id] {
-            HabitTileView(habit: habit, showsOutline: showsOutline)
+            HabitTileView(habit: habit, showsOutline: showsOutline, isDone: components.isDone(id))
         } else if let text = components.texts[id] {
             TextTileView(text: text, showsOutline: showsOutline)
         }

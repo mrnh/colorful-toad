@@ -8,6 +8,8 @@ struct ComponentsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
     @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
+    @Environment(\.widgetComponents) private var components
+    @Environment(HabitStatusModel.self) private var habitStatus
 
     @State private var isAddingEntry = false
     @State private var isAddingText = false
@@ -130,7 +132,10 @@ struct ComponentsView: View {
             entryBeingEdited = entry
         } label: {
             HStack(spacing: 12) {
-                EntryBadge(iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex))
+                EntryBadge(
+                    iconName: entry.iconName, shape: entry.shape, color: HexColor.color(from: entry.colorHex),
+                    isDone: components.isDone(entry.habitID)
+                )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
                         .foregroundStyle(.primary)
@@ -140,6 +145,7 @@ struct ComponentsView: View {
                 }
                 Spacer(minLength: 0)
                 if isEditing {
+                    statusFlag(entry)
                     duplicateButton(name: entry.title) { duplicateHabit(entry) }
                 }
             }
@@ -168,6 +174,20 @@ struct ComponentsView: View {
             }
         }
         .tint(.primary)
+    }
+
+    /// Edit mode only: shows the habit's status; tapping it switches between open and done.
+    private func statusFlag(_ entry: ListEntry) -> some View {
+        let isDone = components.isDone(entry.habitID)
+        return Button {
+            habitStatus.toggle(entry.snapshot, now: .now)
+        } label: {
+            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(isDone ? Color.green : Color.secondary)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(isDone ? "Done, mark \(entry.title) as open" : "Open, mark \(entry.title) as done")
     }
 
     private func duplicateButton(name: String, action: @escaping () -> Void) -> some View {
@@ -244,9 +264,11 @@ struct TextComponentIcon: View {
     container.mainContext.insert(TextComponent(name: "Greeting", text: "Good morning", sortIndex: 0))
     return ComponentsView()
         .modelContainer(container)
+        .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
 }
 
 #Preview("Empty") {
     ComponentsView()
         .modelContainer(for: [ListEntry.self, TextComponent.self], inMemory: true)
+        .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
 }

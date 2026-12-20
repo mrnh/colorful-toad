@@ -33,7 +33,7 @@ struct EntryEditorView: View {
         _iconName = State(initialValue: entry?.iconName ?? EntryIcons.default)
         _shape = State(initialValue: entry?.shape ?? .circle)
         _color = State(initialValue: HexColor.color(from: entry?.colorHex ?? HexColor.default))
-        _schedule = State(initialValue: ScheduleDraft(entry?.recurrence ?? .default))
+        _schedule = State(initialValue: ScheduleDraft(entry?.recurrence ?? .default, resetMinutes: entry?.resetMinutes ?? 0))
         let size = entry?.containerSize ?? EntryContainerSize(width: 1, height: 1)
         _containerWidth = State(initialValue: size.width)
         _containerHeight = State(initialValue: size.height)
@@ -166,6 +166,7 @@ struct EntryEditorView: View {
             entry.shape = shape
             entry.colorHex = hex
             entry.recurrence = recurrence
+            entry.resetMinutes = schedule.resetMinutes
             entry.containerSize = containerSize
         } else {
             let newEntry = ListEntry(
@@ -173,6 +174,7 @@ struct EntryEditorView: View {
                 shape: shape, colorHex: hex, recurrence: recurrence
             )
             newEntry.containerSize = containerSize
+            newEntry.resetMinutes = schedule.resetMinutes
             modelContext.insert(newEntry)
         }
         // Write now: autosave can lose the change if the app is closed right after.

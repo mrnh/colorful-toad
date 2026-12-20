@@ -34,6 +34,7 @@ enum EntryOrdering {
             recurrence: entry.recurrence
         )
         copy.containerSize = entry.containerSize
+        copy.resetMinutes = entry.resetMinutes
         return copy
     }
 

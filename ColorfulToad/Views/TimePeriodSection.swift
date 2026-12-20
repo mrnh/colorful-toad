@@ -8,8 +8,11 @@ struct ScheduleDraft: Equatable {
     var interval: Int = 2
     var monthDay: Int = Calendar.current.component(.day, from: .now)
     var start: Date = Calendar.current.startOfDay(for: .now)
+    /// When the status resets to open on due days, in minutes after midnight.
+    var resetMinutes: Int = 0
 
-    init(_ recurrence: Recurrence) {
+    init(_ recurrence: Recurrence, resetMinutes: Int = 0) {
+        self.resetMinutes = resetMinutes
         kind = recurrence.kind
         switch recurrence {
         case .daily, .everyWorkday:
@@ -73,6 +76,8 @@ struct TimePeriodSection: View {
             case .everyWorkday:
                 EmptyView()
             }
+
+            DatePicker("Resets at", selection: resetTime, displayedComponents: .hourAndMinute)
         } header: {
             Text("Time period")
         } footer: {
@@ -80,7 +85,21 @@ struct TimePeriodSection: View {
         }
     }
 
+    /// `schedule.resetMinutes` as a time of day today, for the picker.
+    private var resetTime: Binding<Date> {
+        Binding {
+            HabitStatus.resetTime(on: Calendar.current.startOfDay(for: .now), minutes: schedule.resetMinutes) ?? .now
+        } set: { date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            schedule.resetMinutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        }
+    }
+
     private var footer: String {
+        "\(dueText) The status goes back to open at the reset time on due days."
+    }
+
+    private var dueText: String {
         switch schedule.kind {
         case .daily: "Due every day."
         case .weekly: schedule.weekdays.isEmpty ? "Pick at least one day." : "Due every week on the selected days."

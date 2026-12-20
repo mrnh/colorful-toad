@@ -87,11 +87,12 @@ struct HabitTileView: View {
     let habit: HabitSnapshot
     /// Dashed container outline (editor only).
     var showsOutline = false
+    var isDone = false
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height) * 0.8
-            EntryBadge(iconName: habit.iconName, shape: habit.shape, color: HexColor.color(from: habit.colorHex), size: side)
+            EntryBadge(iconName: habit.iconName, shape: habit.shape, color: HexColor.color(from: habit.colorHex), size: side, isDone: isDone)
                 .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .overlay {

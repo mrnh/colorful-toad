@@ -12,8 +12,45 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     var colorHex: String
     var width: Int
     var height: Int
+    /// When the habit is due; its status resets to open at `resetMinutes` on those days.
+    var recurrence: Recurrence
+    /// Minutes after midnight, 0 = 00:00.
+    var resetMinutes: Int
 
     var shape: EntryShape { EntryShape(rawValue: shapeName) ?? .circle }
+
+    init(
+        id: UUID, title: String, iconName: String, shapeName: String, colorHex: String,
+        width: Int, height: Int, recurrence: Recurrence = .default, resetMinutes: Int = 0
+    ) {
+        self.id = id
+        self.title = title
+        self.iconName = iconName
+        self.shapeName = shapeName
+        self.colorHex = colorHex
+        self.width = width
+        self.height = height
+        self.recurrence = recurrence
+        self.resetMinutes = resetMinutes
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, iconName, shapeName, colorHex, width, height, recurrence, resetMinutes
+    }
+
+    /// Tolerates files written before habits had a status (0.12/0.13).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        iconName = try c.decode(String.self, forKey: .iconName)
+        shapeName = try c.decode(String.self, forKey: .shapeName)
+        colorHex = try c.decode(String.self, forKey: .colorHex)
+        width = try c.decode(Int.self, forKey: .width)
+        height = try c.decode(Int.self, forKey: .height)
+        recurrence = (try? c.decodeIfPresent(Recurrence.self, forKey: .recurrence)) ?? .default
+        resetMinutes = try c.decodeIfPresent(Int.self, forKey: .resetMinutes) ?? 0
+    }
 }
 
 enum HabitSnapshotStorage {

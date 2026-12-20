@@ -104,6 +104,8 @@ struct EntryBadge: View {
     let shape: EntryShape
     let color: Color
     var size: CGFloat = 36
+    /// Done: the shape fades to 50 % and a green checkmark sits on its top-right corner.
+    var isDone = false
 
     var body: some View {
         ZStack {
@@ -114,8 +116,29 @@ struct EntryBadge: View {
                 .font(.system(size: size * (shape == .triangle ? 0.26 : 0.42), weight: .semibold))
                 .foregroundStyle(.white)
         }
+        .opacity(isDone ? 0.5 : 1)
         .frame(width: size, height: size)
+        .overlay(alignment: .topTrailing) {
+            if isDone {
+                DoneCheckmark(size: size / 3)
+                    .offset(x: size * 0.06, y: -size * 0.06)
+            }
+        }
         .accessibilityHidden(true)
+    }
+}
+
+/// Small green circle with a white check, shown on done habits.
+struct DoneCheckmark: View {
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: size * 0.55, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Color.green, in: .circle)
+            .overlay(Circle().stroke(.white, lineWidth: max(1, size * 0.08)))
     }
 }
 

@@ -7,6 +7,9 @@ Components, Settings (empty for now).
   time period. Texts have a name (only shown in the app), the text shown in widgets, a size, font,
   text size, bold/italic, alignment and color; text that doesn't fit is cut off with "…".
   Delete (with confirmation), reorder and duplicate via Edit.
+- **Habit status:** tap a habit in a widget to mark it done (tap again to undo). Done habits fade to
+  50 % with a green checkmark, everywhere. The status resets to open at the habit's reset time
+  (default 00:00) on each due day. In Edit mode on Components, a status flag toggles it too.
 - **Widgets:** design medium home screen widgets by dragging components onto an 8 × 4 grid (each
   takes its width × height in cells), move placed tiles by dragging, or drop them on the bin to
   remove them. Pick a design on the home screen via Edit Widget. Changes to a component show up in

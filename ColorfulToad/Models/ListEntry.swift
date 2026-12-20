@@ -23,6 +23,8 @@ final class ListEntry {
     var containerHeight: Int = 1
     /// JSON-encoded `Recurrence`; `nil` means the default (daily).
     var recurrenceData: Data?
+    /// The time the status resets to open on due days, in minutes after midnight (0 = 00:00).
+    var resetMinutes: Int = 0
 
     init(
         title: String,
@@ -71,7 +73,8 @@ final class ListEntry {
     var snapshot: HabitSnapshot {
         HabitSnapshot(
             id: habitID, title: title, iconName: iconName, shapeName: shapeName,
-            colorHex: colorHex, width: containerSize.width, height: containerSize.height
+            colorHex: colorHex, width: containerSize.width, height: containerSize.height,
+            recurrence: recurrence, resetMinutes: resetMinutes
         )
     }
 }

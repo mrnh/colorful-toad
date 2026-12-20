@@ -75,3 +75,27 @@ struct FlipToggleIntent: AppIntent {
         return .result()
     }
 }
+
+/// Runs when a habit is tapped on the home screen: open → done, done → open.
+/// The status is shared by every widget that shows the habit. WidgetKit reloads afterwards.
+struct ToggleHabitIntent: AppIntent {
+    static var title: LocalizedStringResource = "Mark habit done"
+    static var isDiscoverable = false
+
+    @Parameter(title: "Habit ID")
+    var habitID: String
+
+    init() {}
+
+    init(habitID: UUID) {
+        self.habitID = habitID.uuidString
+    }
+
+    func perform() async throws -> some IntentResult {
+        if let id = UUID(uuidString: habitID),
+           let habit = HabitSnapshotStorage.load().first(where: { $0.id == id }) {
+            try HabitStatusStorage.toggle(habit)
+        }
+        return .result()
+    }
+}

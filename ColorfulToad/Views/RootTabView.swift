@@ -8,12 +8,23 @@ struct RootTabView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
     @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
+    @Environment(HabitStatusModel.self) private var habitStatus
+    /// The moment statuses are shown for; moves forward at each habit's reset time.
+    @State private var statusDate = Date.now
+    @Environment(\.scenePhase) private var scenePhase
 
     private var habitSnapshots: [HabitSnapshot] { entries.map(\.snapshot) }
     private var textSnapshots: [TextSnapshot] { texts.map(\.snapshot) }
 
     private var components: WidgetComponents {
-        WidgetComponents(habits: habitSnapshots.byID, texts: textSnapshots.byID)
+        WidgetComponents(
+            habits: habitSnapshots.byID, texts: textSnapshots.byID,
+            lastDone: habitStatus.lastDone, date: statusDate
+        )
+    }
+
+    private var nextReset: Date? {
+        habitSnapshots.compactMap { $0.nextReset(after: statusDate) }.min()
     }
 
     var body: some View {
@@ -40,6 +51,22 @@ struct RootTabView: View {
             try? HabitSnapshotStorage.save(newValue)
             WidgetCenter.shared.reloadAllTimelines()
         }
+        // While the app is open, refresh the statuses when the next habit resets to open.
+        .task(id: nextReset) {
+            statusDate = .now
+            guard let nextReset else { return }
+            let delay = nextReset.timeIntervalSinceNow
+            if delay > 0 {
+                try? await Task.sleep(for: .seconds(delay + 1))
+            }
+            if !Task.isCancelled { statusDate = .now }
+        }
+        .onChange(of: habitStatus.lastDone) {
+            statusDate = .now
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { statusDate = .now }
+        }
         .onChange(of: textSnapshots, initial: true) { _, newValue in
             try? TextSnapshotStorage.save(newValue)
             WidgetCenter.shared.reloadAllTimelines()
@@ -51,4 +78,5 @@ struct RootTabView: View {
     RootTabView()
         .modelContainer(for: [ListEntry.self, TextComponent.self], inMemory: true)
         .environment(WidgetDesignsModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-designs.json")))
+        .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
 }

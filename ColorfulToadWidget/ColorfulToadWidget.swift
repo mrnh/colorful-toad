@@ -25,15 +25,25 @@ struct Provider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: SelectWidgetDesignIntent, in context: Context) async -> Timeline<DesignEntry> {
-        // Content only changes when the user edits it; the app and the toggle intent trigger reloads.
-        Timeline(entries: [entry(for: configuration)], policy: .never)
+        // Edits and taps trigger reloads. Besides that, the widget changes when a habit's status
+        // resets to open, so there is one entry per upcoming reset.
+        let now = Date.now
+        let first = entry(for: configuration, at: now)
+        guard let design = first.design else { return Timeline(entries: [first], policy: .never) }
+        let resets = first.components.upcomingResets(of: design.tiles.map(\.componentID), after: now, limit: 20)
+        let later = resets.map { date in
+            var components = first.components
+            components.date = date
+            return DesignEntry(date: date, design: design, components: components)
+        }
+        return Timeline(entries: [first] + later, policy: later.isEmpty ? .never : .atEnd)
     }
 
-    private func entry(for configuration: SelectWidgetDesignIntent) -> DesignEntry {
+    private func entry(for configuration: SelectWidgetDesignIntent, at date: Date = .now) -> DesignEntry {
         let design = configuration.design.flatMap { chosen in
             WidgetDesignStorage.load().first { $0.id == chosen.id }
         }
-        return DesignEntry(date: .now, design: design)
+        return DesignEntry(date: date, design: design, components: .loadSaved(at: date))
     }
 }
 
