@@ -14,6 +14,7 @@ struct ComponentsView: View {
     @State private var isAddingEntry = false
     @State private var isAddingText = false
     @State private var isAddingDate = false
+    @State private var isAddingWeather = false
     @State private var entryBeingEdited: ListEntry?
     @State private var textBeingEdited: TextComponent?
     @State private var pendingDeletion: PendingDeletion?
@@ -91,7 +92,7 @@ struct ComponentsView: View {
             .environment(\.editMode, $editMode)
             .overlay {
                 if isEmpty {
-                    ContentUnavailableView("No components yet", systemImage: "square.on.square", description: Text("Tap + to add a habit, a text or the date."))
+                    ContentUnavailableView("No components yet", systemImage: "square.on.square", description: Text("Tap + to add a habit, a text, the date or the weather."))
                 }
             }
             .frogTitle("Components")
@@ -107,6 +108,7 @@ struct ComponentsView: View {
                         Button("Habit", systemImage: "checklist") { isAddingEntry = true }
                         Button("Text", systemImage: "textformat") { isAddingText = true }
                         Button("Date", systemImage: "calendar") { isAddingDate = true }
+                        Button("Weather", systemImage: "cloud.sun") { isAddingWeather = true }
                     } label: {
                         Label("Add Component", systemImage: "plus")
                     }
@@ -123,6 +125,9 @@ struct ComponentsView: View {
             }
             .sheet(isPresented: $isAddingDate) {
                 TextEditorView(component: nil, kind: .date, nextSortIndex: EntryOrdering.nextSortIndex(after: intelligentTexts))
+            }
+            .sheet(isPresented: $isAddingWeather) {
+                TextEditorView(component: nil, kind: .weather, nextSortIndex: EntryOrdering.nextSortIndex(after: intelligentTexts))
             }
             .sheet(item: $textBeingEdited) { text in
                 TextEditorView(component: text, kind: text.kind, nextSortIndex: text.sortIndex)
@@ -209,8 +214,14 @@ struct ComponentsView: View {
     /// The text itself, or for a date component today's date as the widget shows it.
     private func rowSubtitle(_ text: TextComponent) -> String {
         switch text.kind {
-        case .text: text.text.isEmpty ? "No text" : text.text
-        case .date: text.kind.text(custom: text.text, at: components.date)
+        case .text:
+            return text.text.isEmpty ? "No text" : text.text
+        case .date:
+            return text.kind.text(custom: text.text, at: components.date)
+        case .weather:
+            let options = text.weather
+            let reading = components.weather[options.location.key]?.reading(for: options.timeframe, at: components.date)
+            return "\(options.location.displayName) · \(options.timeframe.displayName) · \(WeatherText.text(reading, format: options.format))"
         }
     }
 
@@ -356,10 +367,12 @@ struct TextComponentIcon: View {
     return ComponentsView()
         .modelContainer(container)
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
+        .environment(WeatherModel())
 }
 
 #Preview("Empty") {
     ComponentsView()
         .modelContainer(for: [ListEntry.self, TextComponent.self], inMemory: true)
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
+        .environment(WeatherModel())
 }

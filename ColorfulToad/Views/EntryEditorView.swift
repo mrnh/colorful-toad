@@ -482,7 +482,7 @@ private struct PointSlider: View {
 }
 
 /// A percentage slider with a reset to its default.
-private struct ScaleSlider: View {
+struct ScaleSlider: View {
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>

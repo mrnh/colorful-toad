@@ -28,10 +28,17 @@ final class TextComponent {
     var alignmentName: String = TextAlignmentOption.leading.rawValue
     /// Raw value of `TextKind`: plain text, or an intelligent component such as the date.
     var kindName: String = TextKind.text.rawValue
+    /// Settings of a weather component as JSON (`WeatherOptions`); empty for other kinds.
+    var weatherJSON: String = ""
 
     var kind: TextKind {
         get { TextKind(rawValue: kindName) ?? .text }
         set { kindName = newValue.rawValue }
+    }
+
+    var weather: WeatherOptions {
+        get { WeatherOptions.decoded(from: weatherJSON) }
+        set { weatherJSON = newValue.json }
     }
 
     init(name: String, text: String, sortIndex: Int, createdAt: Date = .now) {
@@ -82,7 +89,8 @@ final class TextComponent {
         TextSnapshot(
             id: componentID, name: name, text: text, width: size.width, height: size.height,
             font: font, textSize: textSize, colorHex: colorHex,
-            isBold: isBold, isItalic: isItalic, alignment: alignment, kind: kind
+            isBold: isBold, isItalic: isItalic, alignment: alignment, kind: kind,
+            weather: kind == .weather ? weather : nil
         )
     }
 
@@ -98,5 +106,6 @@ final class TextComponent {
         isItalic = other.isItalic
         alignmentName = other.alignmentName
         kindName = other.kindName
+        weatherJSON = other.weatherJSON
     }
 }

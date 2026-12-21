@@ -153,7 +153,7 @@ private struct EditWidgetForm: View {
             Section {
                 if showsIntelligent {
                     if intelligentTexts.isEmpty {
-                        Text("Add a date on the Components tab first.")
+                        Text("Add a date or the weather on the Components tab first.")
                             .foregroundStyle(.secondary)
                     } else {
                         textSources(intelligentTexts)

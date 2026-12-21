@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// The in-app accent color chosen in Settings. Widgets on the home screen don't use it.
 enum AccentColorSetting {
@@ -13,6 +14,8 @@ enum AccentColorSetting {
 /// App settings: accent color and the app version.
 struct SettingsView: View {
     @AppStorage(AccentColorSetting.key) private var accentHex = ""
+    @AppStorage(WeatherSettings.refreshKey, store: WeatherSettings.sharedDefaults)
+    private var weatherRefreshMinutes = WeatherSettings.defaultRefreshMinutes
 
     var body: some View {
         List {
@@ -20,6 +23,22 @@ struct SettingsView: View {
                 ColorWithDefault(title: "Accent color", hex: $accentHex, defaultColor: Color.accentColor)
             } footer: {
                 Text("Used for buttons and highlights in the app. Widgets keep their own colors.")
+            }
+
+            Section {
+                Picker("Refresh every", selection: $weatherRefreshMinutes) {
+                    ForEach(WeatherSettings.refreshChoices, id: \.self) { minutes in
+                        Text(minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h").tag(minutes)
+                    }
+                }
+                .onChange(of: weatherRefreshMinutes) {
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+                Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
+            } header: {
+                Text("Weather")
+            } footer: {
+                Text("iOS decides when widgets may update and can delay a refresh. The app always loads fresh weather when it opens.")
             }
 
             Section {

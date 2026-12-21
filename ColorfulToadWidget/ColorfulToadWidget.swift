@@ -1,4 +1,5 @@
 import AppIntents
+import CoreLocation
 import SwiftUI
 import WidgetKit
 
@@ -30,15 +31,38 @@ struct Provider: AppIntentTimelineProvider {
         // Lets the app draw its previews at this iPhone's real widget size.
         if context.family == .systemMedium { WidgetMetrics.saveMediumSize(context.displaySize) }
         let now = Date.now
-        let first = entry(for: configuration, at: now)
+        var first = entry(for: configuration, at: now)
         guard let design = first.design else { return Timeline(entries: [first], policy: .never) }
-        let resets = first.components.upcomingResets(of: design.tiles.map(\.componentID), after: now, limit: 20)
-        let later = resets.map { date in
+        let ids = design.tiles.map(\.componentID)
+
+        // Weather: fetch what's out of date, then come back after the refresh interval.
+        let weatherLocations = ids.compactMap { first.components.texts[$0]?.weather?.location }
+        var nextWeatherRefresh: Date?
+        if !weatherLocations.isEmpty {
+            WeatherLocationReader.saveWidgetLocationIfAllowed()
+            let updated = await WeatherUpdater.update(weatherLocations, in: first.components.weather, now: now)
+            if updated != first.components.weather {
+                try? WeatherStorage.save(updated)
+                first.components.weather = updated
+            }
+            nextWeatherRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
+        }
+
+        var moments = Set(first.components.upcomingResets(of: ids, after: now, limit: 20))
+        // "Now" and "in X hours" change every hour, from the cached hourly forecast.
+        if let nextWeatherRefresh {
+            for forecast in first.components.weather.values {
+                moments.formUnion(forecast.hourStarts(after: now, until: nextWeatherRefresh))
+            }
+        }
+        let later = moments.sorted().prefix(30).map { date in
             var components = first.components
             components.date = date
             return DesignEntry(date: date, design: design, components: components)
         }
-        return Timeline(entries: [first] + later, policy: later.isEmpty ? .never : .atEnd)
+        let entries = [first] + later
+        if let nextWeatherRefresh { return Timeline(entries: entries, policy: .after(nextWeatherRefresh)) }
+        return Timeline(entries: entries, policy: later.isEmpty ? .never : .atEnd)
     }
 
     private func entry(for configuration: SelectWidgetDesignIntent, at date: Date = .now) -> DesignEntry {
@@ -129,4 +153,16 @@ struct ColorfulToadWidgetBundle: WidgetBundle {
 } timeline: {
     DesignEntry(date: .now, design: .sample(name: "Widget"))
     DesignEntry(date: .now, design: nil)
+}
+
+/// The widget's own look at the iPhone's position, when the user allowed location for widgets.
+/// Otherwise the position the app saved last is used.
+enum WeatherLocationReader {
+    static func saveWidgetLocationIfAllowed() {
+        let manager = CLLocationManager()
+        guard manager.isAuthorizedForWidgetUpdates, let location = manager.location else { return }
+        WeatherSettings.saveCurrentCoordinates(
+            latitude: location.coordinate.latitude, longitude: location.coordinate.longitude
+        )
+    }
 }

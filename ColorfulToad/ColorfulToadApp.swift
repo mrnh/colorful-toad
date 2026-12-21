@@ -5,6 +5,7 @@ import SwiftUI
 struct ColorfulToadApp: App {
     @State private var widgetDesigns = WidgetDesignsModel()
     @State private var habitStatus = HabitStatusModel()
+    @State private var weather = WeatherModel()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -12,6 +13,7 @@ struct ColorfulToadApp: App {
             RootTabView()
                 .environment(widgetDesigns)
                 .environment(habitStatus)
+                .environment(weather)
         }
         .modelContainer(for: [ListEntry.self, TextComponent.self])
         .onChange(of: scenePhase) { _, phase in

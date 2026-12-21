@@ -31,6 +31,14 @@ enum TextAlignmentOption: String, Codable, CaseIterable, Identifiable, Sendable 
         }
     }
 
+    var horizontalAlignment: HorizontalAlignment {
+        switch self {
+        case .leading: .leading
+        case .center: .center
+        case .trailing: .trailing
+        }
+    }
+
     var frameAlignment: Alignment {
         switch self {
         case .leading: .leading
@@ -60,13 +68,15 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var isBold: Bool
     var isItalic: Bool
     var alignment: TextAlignmentOption
-    /// Plain text, or an intelligent component whose text comes from iOS (the date).
+    /// Plain text, or an intelligent component whose text comes from iOS (date, weather).
     var kind: TextKind
+    /// Settings of a weather component; `nil` for other kinds.
+    var weather: WeatherOptions?
 
     init(
         id: UUID, name: String, text: String, width: Int, height: Int, font: WidgetFontStyle,
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
-        kind: TextKind = .text
+        kind: TextKind = .text, weather: WeatherOptions? = nil
     ) {
         self.id = id
         self.name = name
@@ -80,10 +90,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.isItalic = isItalic
         self.alignment = alignment
         self.kind = kind
+        self.weather = weather
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -101,6 +112,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         isItalic = try c.decode(Bool.self, forKey: .isItalic)
         alignment = try c.decode(TextAlignmentOption.self, forKey: .alignment)
         kind = (try? c.decodeIfPresent(TextKind.self, forKey: .kind)) ?? .text
+        weather = try? c.decodeIfPresent(WeatherOptions.self, forKey: .weather)
     }
 
     var style: TextStyle {
@@ -122,6 +134,8 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case text
     /// Today's date, e.g. "Monday, 21 December" (in the iPhone's language).
     case date
+    /// The weather from Open-Meteo, e.g. "10 °C, rainy" with an icon.
+    case weather
 
     var id: String { rawValue }
 
@@ -129,6 +143,7 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .text: "Text"
         case .date: "Date"
+        case .weather: "Weather"
         }
     }
 
@@ -139,6 +154,8 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .text: custom
         case .date: Self.dateText(date, locale: locale)
+        // Drawn by `WeatherTileContent`, which needs the forecast.
+        case .weather: custom
         }
     }
 
@@ -173,7 +190,13 @@ struct TextTileView: View {
     var date: Date = .now
 
     var body: some View {
-        StyledText(style: text.style(at: date))
+        Group {
+            if text.kind == .weather {
+                WeatherTileContent(text: text, date: date)
+            } else {
+                StyledText(style: text.style(at: date))
+            }
+        }
             .padding(2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: text.alignment.frameAlignment)
             .clipped()
@@ -195,6 +218,8 @@ struct WidgetComponents: Equatable, Sendable {
     var lastDone: [UUID: Date] = [:]
     /// The moment the status is shown for (a widget timeline entry's date, or now in the app).
     var date: Date = .now
+    /// Cached forecasts by `WeatherLocation.key`.
+    var weather: [String: WeatherForecast] = [:]
 
     /// Whether the habit `id` is done at `date`. Texts have no status.
     func isDone(_ id: UUID) -> Bool {
@@ -214,7 +239,7 @@ struct WidgetComponents: Equatable, Sendable {
     static func loadSaved(at date: Date = .now) -> WidgetComponents {
         WidgetComponents(
             habits: HabitSnapshotStorage.load().byID, texts: TextSnapshotStorage.load().byID,
-            lastDone: HabitStatusStorage.load(), date: date
+            lastDone: HabitStatusStorage.load(), date: date, weather: WeatherStorage.load()
         )
     }
 

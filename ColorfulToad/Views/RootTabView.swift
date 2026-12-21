@@ -9,6 +9,7 @@ struct RootTabView: View {
     @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
     @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
     @Environment(HabitStatusModel.self) private var habitStatus
+    @Environment(WeatherModel.self) private var weather
     /// The moment statuses are shown for; moves forward at each habit's reset time.
     @State private var statusDate = Date.now
     @Environment(\.scenePhase) private var scenePhase
@@ -21,8 +22,14 @@ struct RootTabView: View {
     private var components: WidgetComponents {
         WidgetComponents(
             habits: habitSnapshots.byID, texts: textSnapshots.byID,
-            lastDone: habitStatus.lastDone, date: statusDate
+            lastDone: habitStatus.lastDone, date: statusDate, weather: weather.forecasts
         )
+    }
+
+    /// The places the weather components show.
+    private var weatherLocations: [WeatherLocation] {
+        textSnapshots.compactMap(\.weather)
+            .map(\.location)
     }
 
     private var nextReset: Date? {
@@ -69,7 +76,14 @@ struct RootTabView: View {
             statusDate = .now
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { statusDate = .now }
+            if phase == .active {
+                statusDate = .now
+                Task { await weather.refresh(weatherLocations) }
+            }
+        }
+        // New or changed weather components get their forecast right away.
+        .task(id: weatherLocations) {
+            await weather.refresh(weatherLocations)
         }
         .onChange(of: textSnapshots, initial: true) { _, newValue in
             try? TextSnapshotStorage.save(newValue)
@@ -83,4 +97,5 @@ struct RootTabView: View {
         .modelContainer(for: [ListEntry.self, TextComponent.self], inMemory: true)
         .environment(WidgetDesignsModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-designs.json")))
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
+        .environment(WeatherModel())
 }

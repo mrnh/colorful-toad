@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.22.0] - 2026-12-21 (build 52)
+
+- Weather component under Intelligent Components (Open-Meteo): current location or a fixed city, now / in 1–12 hours / today / tomorrow / day after tomorrow, 12 text formats, optional weather icon (position, size, color), refresh interval in Settings
+
 ## [0.21.3] - 2026-12-21 (build 51)
 
 - Margin None zooms the grid evenly (same aspect ratio) until it reaches the left and right edges, with a small gap at top and bottom

@@ -7,6 +7,7 @@ import SwiftUI
 struct TextEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(WeatherModel.self) private var weatherModel
 
     let component: TextComponent?
     let kind: TextKind
@@ -15,6 +16,7 @@ struct TextEditorView: View {
     @State private var name: String
     @State private var size: EntryContainerSize
     @State private var style: TextStyle
+    @State private var weather: WeatherOptions
     @FocusState private var isNameFocused: Bool
 
     init(component: TextComponent?, kind: TextKind = .text, nextSortIndex: Int) {
@@ -22,7 +24,8 @@ struct TextEditorView: View {
         self.kind = component?.kind ?? kind
         self.nextSortIndex = nextSortIndex
         _name = State(initialValue: component?.name ?? (kind == .text ? "" : kind.displayName))
-        _size = State(initialValue: component?.size ?? EntryContainerSize(width: 2, height: 1))
+        _size = State(initialValue: component?.size ?? EntryContainerSize(width: kind == .weather ? 3 : 2, height: 1))
+        _weather = State(initialValue: component?.weather ?? WeatherOptions())
         _style = State(initialValue: component?.style ?? TextStyle(text: ""))
     }
 
@@ -32,7 +35,7 @@ struct TextEditorView: View {
             text: style.text.isEmpty ? "Text" : style.text,
             width: size.width, height: size.height, font: style.font, textSize: style.textSize,
             colorHex: style.colorHex, isBold: style.isBold, isItalic: style.isItalic, alignment: style.alignment,
-            kind: kind
+            kind: kind, weather: kind == .weather ? weather : nil
         )
     }
 
@@ -55,6 +58,10 @@ struct TextEditorView: View {
                     Text("Size")
                 } footer: {
                     Text("In cells of the widget grid: width 1–\(EntryContainerSize.widthRange.upperBound), height 1–\(EntryContainerSize.heightRange.upperBound).")
+                }
+
+                if kind == .weather {
+                    WeatherOptionsSections(options: $weather)
                 }
 
                 TextStyleSections(
@@ -85,6 +92,11 @@ struct TextEditorView: View {
                 }
             }
             .interactiveDismissDisabled(isNameFocused)
+            // The preview shows real weather for the chosen place.
+            .task(id: weather.location) {
+                guard kind == .weather else { return }
+                await weatherModel.refresh([weather.location], remembers: false)
+            }
             .onAppear {
                 if component == nil && kind == .text { isNameFocused = true }
             }
@@ -98,6 +110,7 @@ struct TextEditorView: View {
         target.size = size
         target.style = style
         target.kind = kind
+        if kind == .weather { target.weather = weather }
         if component == nil { modelContext.insert(target) }
         // Write now: autosave can lose the change if the app is closed right after.
         try? modelContext.save()
@@ -108,4 +121,5 @@ struct TextEditorView: View {
 #Preview {
     TextEditorView(component: nil, nextSortIndex: 0)
         .modelContainer(for: TextComponent.self, inMemory: true)
+        .environment(WeatherModel())
 }
