@@ -296,7 +296,9 @@ private struct EditWidgetForm: View {
 
     /// One grid cell of this widget on the home screen (depends on its margin).
     private var cellSize: CGSize {
-        WidgetMetrics.cellSize(widgetSize: WidgetMetrics.mediumSize(), margin: design.margin.previewPadding)
+        let standard = WidgetMetrics.cellSize(widgetSize: WidgetMetrics.mediumSize())
+        let zoom = WidgetMetrics.textScale(for: design.margin)
+        return CGSize(width: standard.width * zoom, height: standard.height * zoom)
     }
 
     /// The tile as it will look on the widget.
@@ -546,7 +548,7 @@ private struct WidgetSettingsSheet: View {
                 } header: {
                     Text("Margin")
                 } footer: {
-                    Text("None lets the grid reach the widget's edges, which makes everything on it larger.")
+                    Text("None zooms the whole grid evenly until it reaches the widget's left and right edges, which makes everything on it larger.")
                 }
             }
             .navigationTitle("Widget settings")

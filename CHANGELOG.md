@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.21.3] - 2026-12-21 (build 51)
+
+- Margin None zooms the grid evenly (same aspect ratio) until it reaches the left and right edges, with a small gap at top and bottom
+
 ## [0.21.2] - 2026-12-21 (build 50)
 
 - Margin None zooms text together with the grid, so text is cut off in the same places as with the default margin

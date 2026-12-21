@@ -14,7 +14,7 @@ struct WidgetFrame<Content: View>: View {
 
     var body: some View {
         content
-            .padding(margin.previewPadding)
+            .padding(WidgetMetrics.gridInsets(for: margin))
             .aspectRatio(Self.aspectRatio, contentMode: .fit)
             .frame(maxWidth: Self.size.width)
             .background(WidgetBackground.style(backgroundHex), in: .rect(cornerRadius: 22))

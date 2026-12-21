@@ -57,15 +57,19 @@ struct ColorfulToadWidgetView: View {
     var body: some View {
         Group {
             if let design = entry.design {
-                WidgetDesignView(design: design, interaction: .widgetIntent)
-                    .environment(\.widgetComponents, entry.components)
-                    .padding(design.margin == .standard ? systemMargins : EdgeInsets())
-                    // Margin "None" zooms the grid; text zooms with it.
-                    .environment(\.widgetTextScale, design.margin == .none
-                        ? WidgetMetrics.textScale(
-                            widgetWidth: WidgetMetrics.mediumSize().width,
-                            standardMargins: systemMargins.leading + systemMargins.trailing)
-                        : 1)
+                // Margin "None" zooms the standard grid evenly until it reaches the first
+                // edges; text zooms with it.
+                GeometryReader { proxy in
+                    let isZoomed = design.margin == .none
+                    WidgetDesignView(design: design, interaction: .widgetIntent)
+                        .environment(\.widgetComponents, entry.components)
+                        .environment(\.widgetTextScale, isZoomed
+                            ? WidgetMetrics.zoom(widgetSize: proxy.size, standardMargins: systemMargins)
+                            : 1)
+                        .padding(isZoomed
+                            ? WidgetMetrics.noMarginInsets(widgetSize: proxy.size, standardMargins: systemMargins)
+                            : systemMargins)
+                }
             } else {
                 ChooseWidgetPlaceholder()
                     .padding(systemMargins)

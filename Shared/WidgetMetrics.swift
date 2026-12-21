@@ -38,18 +38,42 @@ enum WidgetMetrics {
         )
     }
 
-    /// How much text grows on a widget with margin "None": the grid fills the whole widget
-    /// instead of the area inside the standard margins, and text zooms with it so it is cut
-    /// off in the same places. Uses the width, since text is cut off at the side.
-    static func textScale(widgetWidth: CGFloat, standardMargins: CGFloat) -> CGFloat {
-        let standardWidth = widgetWidth - standardMargins
-        guard widgetWidth > 0, standardWidth > 0 else { return 1 }
-        return widgetWidth / standardWidth
+    /// Margin "None" zooms the standard grid evenly (same aspect ratio) until it reaches the
+    /// first pair of widget edges, usually left and right. Everything on it, text included,
+    /// grows by this factor, so it is cut off in the same places as with the standard margin.
+    static func zoom(widgetSize: CGSize, standardMargins: EdgeInsets) -> CGFloat {
+        let width = widgetSize.width - standardMargins.leading - standardMargins.trailing
+        let height = widgetSize.height - standardMargins.top - standardMargins.bottom
+        guard width > 0, height > 0 else { return 1 }
+        return min(widgetSize.width / width, widgetSize.height / height)
     }
 
-    /// The text zoom for a widget with `margin`, at this iPhone's widget size (in the app).
+    /// The padding around the zoomed grid for margin "None": zero on the two edges it
+    /// reaches, the rest split evenly on the other two.
+    static func noMarginInsets(widgetSize: CGSize, standardMargins: EdgeInsets) -> EdgeInsets {
+        let scale = zoom(widgetSize: widgetSize, standardMargins: standardMargins)
+        let width = (widgetSize.width - standardMargins.leading - standardMargins.trailing) * scale
+        let height = (widgetSize.height - standardMargins.top - standardMargins.bottom) * scale
+        let horizontal = max(0, (widgetSize.width - width) / 2)
+        let vertical = max(0, (widgetSize.height - height) / 2)
+        return EdgeInsets(top: vertical, leading: horizontal, bottom: vertical, trailing: horizontal)
+    }
+
+    /// The same margin on all four sides.
+    static func insets(_ margin: CGFloat) -> EdgeInsets {
+        EdgeInsets(top: margin, leading: margin, bottom: margin, trailing: margin)
+    }
+
+    /// Padding around the grid of a widget with `margin`, at this iPhone's widget size (in the app).
+    static func gridInsets(for margin: WidgetMargin, widgetSize: CGSize = mediumSize()) -> EdgeInsets {
+        margin == .none
+            ? noMarginInsets(widgetSize: widgetSize, standardMargins: insets(standardMargin))
+            : insets(standardMargin)
+    }
+
+    /// The zoom of a widget with `margin`, at this iPhone's widget size (in the app).
     static func textScale(for margin: WidgetMargin, widgetSize: CGSize = mediumSize()) -> CGFloat {
-        margin == .none ? textScale(widgetWidth: widgetSize.width, standardMargins: 2 * standardMargin) : 1
+        margin == .none ? zoom(widgetSize: widgetSize, standardMargins: insets(standardMargin)) : 1
     }
 }
 

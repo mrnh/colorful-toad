@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
 @testable import ColorfulToad
 
@@ -96,22 +97,35 @@ struct WidgetMetricsTests {
     }
 }
 
-/// Margin "None" zooms the grid, and text zooms by the same factor.
-struct WidgetTextScaleTests {
-    @Test func standardMarginKeepsTextSize() {
-        #expect(WidgetMetrics.textScale(for: .standard, widgetSize: CGSize(width: 338, height: 158)) == 1)
+/// Margin "None" zooms the standard grid evenly until it reaches the first edges.
+struct WidgetZoomTests {
+    let widget = CGSize(width: 338, height: 158)
+
+    @Test func standardMarginDoesNotZoom() {
+        #expect(WidgetMetrics.textScale(for: .standard, widgetSize: widget) == 1)
+        #expect(WidgetMetrics.gridInsets(for: .standard, widgetSize: widget) == WidgetMetrics.insets(16))
     }
 
-    @Test func noMarginGrowsTextLikeTheGrid() {
-        let scale = WidgetMetrics.textScale(for: .none, widgetSize: CGSize(width: 338, height: 158))
-        #expect(abs(scale - 338.0 / 306.0) < 0.0001)
-        // A cell with margin None is exactly `scale` times as wide as a standard one.
-        let standard = WidgetMetrics.cellSize(widgetSize: CGSize(width: 338, height: 158))
-        let none = WidgetMetrics.cellSize(widgetSize: CGSize(width: 338, height: 158), margin: 0)
-        #expect(abs(none.width / standard.width - scale) < 0.0001)
+    @Test func noMarginZoomsUntilLeftAndRightEdges() {
+        let zoom = WidgetMetrics.textScale(for: .none, widgetSize: widget)
+        #expect(abs(zoom - 338.0 / 306.0) < 0.0001)
+        let insets = WidgetMetrics.gridInsets(for: .none, widgetSize: widget)
+        #expect(insets.leading == 0 && insets.trailing == 0)
+        // The grid keeps the standard aspect ratio: 306 × 126 grown by `zoom`.
+        let gridHeight = widget.height - insets.top - insets.bottom
+        #expect(abs(gridHeight - 126 * zoom) < 0.0001)
+        #expect(insets.top > 0 && abs(insets.top - insets.bottom) < 0.0001)
     }
 
-    @Test func emptySizeDoesNotScale() {
-        #expect(WidgetMetrics.textScale(widgetWidth: 0, standardMargins: 32) == 1)
+    @Test func tallWidgetZoomsUntilTopAndBottom() {
+        let margins = WidgetMetrics.insets(10)
+        let tall = WidgetMetrics.noMarginInsets(widgetSize: CGSize(width: 100, height: 300), standardMargins: margins)
+        #expect(tall.top == 0 && tall.leading > 0)
+        let wide = WidgetMetrics.noMarginInsets(widgetSize: CGSize(width: 300, height: 100), standardMargins: margins)
+        #expect(wide.leading == 0 && wide.top > 0)
+    }
+
+    @Test func emptySizeDoesNotZoom() {
+        #expect(WidgetMetrics.zoom(widgetSize: .zero, standardMargins: WidgetMetrics.insets(16)) == 1)
     }
 }
