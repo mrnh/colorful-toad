@@ -316,9 +316,6 @@ enum EntryIcons {
         }
     }
 }
-        }
-    }
-}
 
 /// Colors are stored as "#RRGGBB" so they survive app updates and are easy to read.
 enum HexColor {
