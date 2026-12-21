@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.21.0] - 2026-12-21 (build 48)
+
+- Date component under Intelligent Components: shows today's date (e.g. “Monday, 21 December”) in the phone's language, with the same style options as text; widgets refresh at midnight
+
 ## [0.20.3] - 2026-12-21 (build 47)
 
 - Every component below the widget can be dragged again, not only the first of each section

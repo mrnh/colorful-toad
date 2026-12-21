@@ -13,6 +13,7 @@ struct ComponentsView: View {
 
     @State private var isAddingEntry = false
     @State private var isAddingText = false
+    @State private var isAddingDate = false
     @State private var entryBeingEdited: ListEntry?
     @State private var textBeingEdited: TextComponent?
     @State private var pendingDeletion: PendingDeletion?
@@ -36,6 +37,9 @@ struct ComponentsView: View {
 
     private var isEditing: Bool { editMode.isEditing }
     private var isEmpty: Bool { entries.isEmpty && texts.isEmpty }
+    /// Plain texts go to the Text section, date texts (and later other kinds) to Intelligent Components.
+    private var plainTexts: [TextComponent] { texts.filter { $0.kind == .text } }
+    private var intelligentTexts: [TextComponent] { texts.filter { $0.kind.isIntelligent } }
 
     var body: some View {
         NavigationStack {
@@ -55,36 +59,39 @@ struct ComponentsView: View {
                     }
                 }
 
-                if !texts.isEmpty {
+                if !plainTexts.isEmpty {
                     Section {
                         if showsTexts {
-                            ForEach(texts) { text in
+                            ForEach(plainTexts) { text in
                                 textRow(text)
                             }
                             .onDelete(perform: isEditing ? askToDeleteText : nil)
                             .onMove(perform: isEditing ? moveTexts : nil)
                         }
                     } header: {
-                        SectionToggleHeader(title: "Text", count: texts.count, isExpanded: $showsTexts)
+                        SectionToggleHeader(title: "Text", count: plainTexts.count, isExpanded: $showsTexts)
                     }
                 }
 
-                // Placeholder for components that will compute their content; none exist yet.
-                if !isEmpty {
+                // Components whose content comes from the phone (for now: the date).
+                if !intelligentTexts.isEmpty {
                     Section {
                         if showsIntelligent {
-                            Text("Coming later.")
-                                .foregroundStyle(.secondary)
+                            ForEach(intelligentTexts) { text in
+                                textRow(text)
+                            }
+                            .onDelete(perform: isEditing ? askToDeleteIntelligent : nil)
+                            .onMove(perform: isEditing ? moveIntelligent : nil)
                         }
                     } header: {
-                        SectionToggleHeader(title: "Intelligent Components", count: 0, isExpanded: $showsIntelligent)
+                        SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count, isExpanded: $showsIntelligent)
                     }
                 }
             }
             .environment(\.editMode, $editMode)
             .overlay {
                 if isEmpty {
-                    ContentUnavailableView("No components yet", systemImage: "square.on.square", description: Text("Tap + to add a habit or a text."))
+                    ContentUnavailableView("No components yet", systemImage: "square.on.square", description: Text("Tap + to add a habit, a text or the date."))
                 }
             }
             .frogTitle("Components")
@@ -99,6 +106,7 @@ struct ComponentsView: View {
                     Menu {
                         Button("Habit", systemImage: "checklist") { isAddingEntry = true }
                         Button("Text", systemImage: "textformat") { isAddingText = true }
+                        Button("Date", systemImage: "calendar") { isAddingDate = true }
                     } label: {
                         Label("Add Component", systemImage: "plus")
                     }
@@ -111,10 +119,13 @@ struct ComponentsView: View {
                 EntryEditorView(entry: entry, nextSortIndex: entry.sortIndex)
             }
             .sheet(isPresented: $isAddingText) {
-                TextEditorView(component: nil, nextSortIndex: EntryOrdering.nextSortIndex(after: texts))
+                TextEditorView(component: nil, kind: .text, nextSortIndex: EntryOrdering.nextSortIndex(after: plainTexts))
+            }
+            .sheet(isPresented: $isAddingDate) {
+                TextEditorView(component: nil, kind: .date, nextSortIndex: EntryOrdering.nextSortIndex(after: intelligentTexts))
             }
             .sheet(item: $textBeingEdited) { text in
-                TextEditorView(component: text, nextSortIndex: text.sortIndex)
+                TextEditorView(component: text, kind: text.kind, nextSortIndex: text.sortIndex)
             }
             .alert(
                 "Delete “\(pendingDeletion?.name ?? "")”?",
@@ -179,7 +190,7 @@ struct ComponentsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(text.name)
                         .foregroundStyle(.primary)
-                    Text(text.text.isEmpty ? "No text" : text.text)
+                    Text(rowSubtitle(text))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -193,6 +204,14 @@ struct ComponentsView: View {
             }
         }
         .tint(.primary)
+    }
+
+    /// The text itself, or for a date component today's date as the widget shows it.
+    private func rowSubtitle(_ text: TextComponent) -> String {
+        switch text.kind {
+        case .text: text.text.isEmpty ? "No text" : text.text
+        case .date: text.kind.text(custom: text.text, at: components.date)
+        }
     }
 
     /// A pill with the habit's status ("Open" gray, "Done" green); tapping it switches.
@@ -240,7 +259,11 @@ struct ComponentsView: View {
     }
 
     private func askToDeleteText(at offsets: IndexSet) {
-        if let index = offsets.first { pendingDeletion = .text(texts[index]) }
+        if let index = offsets.first { pendingDeletion = .text(plainTexts[index]) }
+    }
+
+    private func askToDeleteIntelligent(at offsets: IndexSet) {
+        if let index = offsets.first { pendingDeletion = .text(intelligentTexts[index]) }
     }
 
     private func duplicateHabit(_ entry: ListEntry) {
@@ -249,7 +272,7 @@ struct ComponentsView: View {
     }
 
     private func duplicateText(_ text: TextComponent) {
-        modelContext.insert(EntryOrdering.makeDuplicate(of: text, in: texts))
+        modelContext.insert(EntryOrdering.makeDuplicate(of: text, in: text.kind == .text ? plainTexts : intelligentTexts))
         try? modelContext.save()
     }
 
@@ -259,7 +282,12 @@ struct ComponentsView: View {
     }
 
     private func moveTexts(from source: IndexSet, to destination: Int) {
-        EntryOrdering.move(texts, fromOffsets: source, toOffset: destination)
+        EntryOrdering.move(plainTexts, fromOffsets: source, toOffset: destination)
+        try? modelContext.save()
+    }
+
+    private func moveIntelligent(from source: IndexSet, to destination: Int) {
+        EntryOrdering.move(intelligentTexts, fromOffsets: source, toOffset: destination)
         try? modelContext.save()
     }
 }

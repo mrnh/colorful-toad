@@ -2,12 +2,14 @@ import SwiftData
 import SwiftUI
 
 /// Sheet to add a new text component (`component == nil`) or edit one: name, size, text and
-/// styling. Nothing is saved until the user taps Save.
+/// styling. For a date component the text field is hidden: iOS supplies today's date.
+/// Nothing is saved until the user taps Save.
 struct TextEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
     let component: TextComponent?
+    let kind: TextKind
     let nextSortIndex: Int
 
     @State private var name: String
@@ -15,10 +17,11 @@ struct TextEditorView: View {
     @State private var style: TextStyle
     @FocusState private var isNameFocused: Bool
 
-    init(component: TextComponent?, nextSortIndex: Int) {
+    init(component: TextComponent?, kind: TextKind = .text, nextSortIndex: Int) {
         self.component = component
+        self.kind = component?.kind ?? kind
         self.nextSortIndex = nextSortIndex
-        _name = State(initialValue: component?.name ?? "")
+        _name = State(initialValue: component?.name ?? (kind == .text ? "" : kind.displayName))
         _size = State(initialValue: component?.size ?? EntryContainerSize(width: 2, height: 1))
         _style = State(initialValue: component?.style ?? TextStyle(text: ""))
     }
@@ -28,7 +31,8 @@ struct TextEditorView: View {
             id: component?.componentID ?? UUID(), name: name,
             text: style.text.isEmpty ? "Text" : style.text,
             width: size.width, height: size.height, font: style.font, textSize: style.textSize,
-            colorHex: style.colorHex, isBold: style.isBold, isItalic: style.isItalic, alignment: style.alignment
+            colorHex: style.colorHex, isBold: style.isBold, isItalic: style.isItalic, alignment: style.alignment,
+            kind: kind
         )
     }
 
@@ -53,7 +57,11 @@ struct TextEditorView: View {
                     Text("In cells of the widget grid: width 1–\(EntryContainerSize.widthRange.upperBound), height 1–\(EntryContainerSize.heightRange.upperBound).")
                 }
 
-                TextStyleSections(style: $style, textFooter: "Shown in the widget. Text that doesn't fit is cut off with “…”.")
+                TextStyleSections(
+                    style: $style,
+                    textFooter: "Shown in the widget. Text that doesn't fit is cut off with “…”.",
+                    showsTextField: kind == .text
+                )
             }
             .scrollDismissesKeyboard(.interactively)
             // The preview stays pinned under the title bar; the form scrolls underneath.
@@ -65,7 +73,7 @@ struct TextEditorView: View {
                 .frame(maxWidth: .infinity)
                 .background(.bar)
             }
-            .navigationTitle(component == nil ? "New Text" : "Edit Text")
+            .navigationTitle(component == nil ? "New \(kind.displayName)" : "Edit \(kind.displayName)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -78,7 +86,7 @@ struct TextEditorView: View {
             }
             .interactiveDismissDisabled(isNameFocused)
             .onAppear {
-                if component == nil { isNameFocused = true }
+                if component == nil && kind == .text { isNameFocused = true }
             }
         }
     }
@@ -89,6 +97,7 @@ struct TextEditorView: View {
         target.name = newName
         target.size = size
         target.style = style
+        target.kind = kind
         if component == nil { modelContext.insert(target) }
         // Write now: autosave can lose the change if the app is closed right after.
         try? modelContext.save()

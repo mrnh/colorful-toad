@@ -26,6 +26,13 @@ final class TextComponent {
     var isItalic: Bool = false
     /// Raw value of `TextAlignmentOption`.
     var alignmentName: String = TextAlignmentOption.leading.rawValue
+    /// Raw value of `TextKind`: plain text, or an intelligent component such as the date.
+    var kindName: String = TextKind.text.rawValue
+
+    var kind: TextKind {
+        get { TextKind(rawValue: kindName) ?? .text }
+        set { kindName = newValue.rawValue }
+    }
 
     init(name: String, text: String, sortIndex: Int, createdAt: Date = .now) {
         self.componentID = UUID()
@@ -75,7 +82,7 @@ final class TextComponent {
         TextSnapshot(
             id: componentID, name: name, text: text, width: size.width, height: size.height,
             font: font, textSize: textSize, colorHex: colorHex,
-            isBold: isBold, isItalic: isItalic, alignment: alignment
+            isBold: isBold, isItalic: isItalic, alignment: alignment, kind: kind
         )
     }
 
@@ -90,5 +97,6 @@ final class TextComponent {
         isBold = other.isBold
         isItalic = other.isItalic
         alignmentName = other.alignmentName
+        kindName = other.kindName
     }
 }

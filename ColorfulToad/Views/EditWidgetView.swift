@@ -57,6 +57,7 @@ private struct EditWidgetForm: View {
     /// Collapsible sections, expanded by default.
     @State private var showsHabits = true
     @State private var showsTexts = true
+    @State private var showsIntelligent = true
     let onChange: (WidgetDesign) -> Void
 
     init(design: WidgetDesign, onChange: @escaping (WidgetDesign) -> Void) {
@@ -74,6 +75,33 @@ private struct EditWidgetForm: View {
     @State private var hoverArea: WidgetGridLayout.Area?
 
     typealias DragItem = WidgetDragItem
+
+    private var plainTexts: [TextComponent] { texts.filter { $0.kind == .text } }
+    private var intelligentTexts: [TextComponent] { texts.filter { $0.kind.isIntelligent } }
+
+    /// Text components (plain or date) to drag onto the widget, one UIKit drag per item
+    /// (see the habits section).
+    private func textSources(_ list: [TextComponent]) -> some View {
+        FlowLayout(spacing: 12) {
+            ForEach(list) { component in
+                let text = component.snapshot
+                let date = components.date
+                ComponentSourceItem(name: text.name, width: text.width, height: text.height) {
+                    TextTileView(text: text, showsOutline: true, date: date)
+                }
+                .overlay {
+                    TileDragHandle(
+                        begin: { startDrag(.component(text.id)) },
+                        end: { dragEnded(.component(text.id)) },
+                        preview: dragPreview(width: text.width, height: text.height) {
+                            TextTileView(text: text, date: date)
+                        }
+                    )
+                }
+            }
+        }
+        .padding(.vertical, 6)
+    }
 
     var body: some View {
         List {
@@ -111,33 +139,28 @@ private struct EditWidgetForm: View {
 
             Section {
                 if showsTexts {
-                    if texts.isEmpty {
+                    if plainTexts.isEmpty {
                         Text("Add texts on the Components tab first.")
                             .foregroundStyle(.secondary)
                     } else {
-                        FlowLayout(spacing: 12) {
-                            ForEach(texts) { component in
-                                let text = component.snapshot
-                                ComponentSourceItem(name: text.name, width: text.width, height: text.height) {
-                                    TextTileView(text: text, showsOutline: true)
-                                }
-                                // See the habits above: one UIKit drag per item.
-                                .overlay {
-                                    TileDragHandle(
-                                        begin: { startDrag(.component(text.id)) },
-                                        end: { dragEnded(.component(text.id)) },
-                                        preview: dragPreview(width: text.width, height: text.height) {
-                                            TextTileView(text: text)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                        .padding(.vertical, 6)
+                        textSources(plainTexts)
                     }
                 }
             } header: {
-                SectionToggleHeader(title: "Text", count: texts.count, isExpanded: $showsTexts)
+                SectionToggleHeader(title: "Text", count: plainTexts.count, isExpanded: $showsTexts)
+            }
+
+            Section {
+                if showsIntelligent {
+                    if intelligentTexts.isEmpty {
+                        Text("Add a date on the Components tab first.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        textSources(intelligentTexts)
+                    }
+                }
+            } header: {
+                SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count, isExpanded: $showsIntelligent)
             } footer: {
                 Text("Touch and hold a component, then drag it onto the widget. Each can be added more than once.")
             }

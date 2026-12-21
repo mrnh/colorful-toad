@@ -60,10 +60,90 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var isBold: Bool
     var isItalic: Bool
     var alignment: TextAlignmentOption
+    /// Plain text, or an intelligent component whose text comes from iOS (the date).
+    var kind: TextKind
+
+    init(
+        id: UUID, name: String, text: String, width: Int, height: Int, font: WidgetFontStyle,
+        textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
+        kind: TextKind = .text
+    ) {
+        self.id = id
+        self.name = name
+        self.text = text
+        self.width = width
+        self.height = height
+        self.font = font
+        self.textSize = textSize
+        self.colorHex = colorHex
+        self.isBold = isBold
+        self.isItalic = isItalic
+        self.alignment = alignment
+        self.kind = kind
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind
+    }
+
+    /// Tolerates files written before intelligent components existed.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        text = try c.decode(String.self, forKey: .text)
+        width = try c.decode(Int.self, forKey: .width)
+        height = try c.decode(Int.self, forKey: .height)
+        font = try c.decode(WidgetFontStyle.self, forKey: .font)
+        textSize = try c.decode(Double.self, forKey: .textSize)
+        colorHex = try c.decode(String.self, forKey: .colorHex)
+        isBold = try c.decode(Bool.self, forKey: .isBold)
+        isItalic = try c.decode(Bool.self, forKey: .isItalic)
+        alignment = try c.decode(TextAlignmentOption.self, forKey: .alignment)
+        kind = (try? c.decodeIfPresent(TextKind.self, forKey: .kind)) ?? .text
+    }
 
     var style: TextStyle {
         TextStyle(text: text, font: font, textSize: textSize, colorHex: colorHex,
                   isBold: isBold, isItalic: isItalic, alignment: alignment)
+    }
+
+    /// The style with the text that is shown at `date`.
+    func style(at date: Date) -> TextStyle {
+        var style = style
+        style.text = kind.text(custom: text, at: date)
+        return style
+    }
+}
+
+/// What a text component shows.
+enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// The text the user typed.
+    case text
+    /// Today's date, e.g. "Monday, 21 December" (in the iPhone's language).
+    case date
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .text: "Text"
+        case .date: "Date"
+        }
+    }
+
+    /// Intelligent components get their text from iOS.
+    var isIntelligent: Bool { self != .text }
+
+    func text(custom: String, at date: Date, locale: Locale = .current) -> String {
+        switch self {
+        case .text: custom
+        case .date: Self.dateText(date, locale: locale)
+        }
+    }
+
+    static func dateText(_ date: Date, locale: Locale = .current) -> String {
+        date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
     }
 }
 
@@ -89,9 +169,11 @@ struct TextTileView: View {
     let text: TextSnapshot
     /// Dashed container outline (editor only).
     var showsOutline = false
+    /// The moment shown, for intelligent components such as the date.
+    var date: Date = .now
 
     var body: some View {
-        StyledText(style: text.style)
+        StyledText(style: text.style(at: date))
             .padding(2)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: text.alignment.frameAlignment)
             .clipped()
@@ -136,10 +218,15 @@ struct WidgetComponents: Equatable, Sendable {
         )
     }
 
-    /// The upcoming status resets of the given habits, earliest first, without duplicates.
-    func upcomingResets(of ids: [UUID], after date: Date, limit: Int) -> [Date] {
-        let resets = Set(ids.compactMap { habits[$0]?.nextReset(after: date) })
-        return Array(resets.sorted().prefix(limit))
+    /// The upcoming moments the given components change on their own, earliest first, without
+    /// duplicates: habit status resets, and midnight for date components.
+    func upcomingResets(of ids: [UUID], after date: Date, limit: Int, calendar: Calendar = .current) -> [Date] {
+        var moments = Set(ids.compactMap { habits[$0]?.nextReset(after: date) })
+        if ids.contains(where: { texts[$0]?.kind == .date }),
+           let midnight = calendar.nextDate(after: date, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime) {
+            moments.insert(midnight)
+        }
+        return Array(moments.sorted().prefix(limit))
     }
 }
 
@@ -159,7 +246,7 @@ struct ComponentTileView: View {
         if let habit = components.habits[id] {
             HabitTileView(habit: habit, showsOutline: showsOutline, isDone: components.isDone(id))
         } else if let text = components.texts[id] {
-            TextTileView(text: text, showsOutline: showsOutline)
+            TextTileView(text: text, showsOutline: showsOutline, date: components.date)
         }
     }
 }

@@ -69,15 +69,19 @@ struct ComponentPreview<Content: View>: View {
 struct TextStyleSections: View {
     @Binding var style: TextStyle
     var textFooter = "Text that doesn't fit is cut off with “…”."
+    /// Off for intelligent components, whose text comes from iOS (e.g. the date).
+    var showsTextField = true
 
     var body: some View {
-        Section {
-            TextField("Text", text: $style.text, axis: .vertical)
-                .lineLimit(1...5)
-        } header: {
-            Text("Text")
-        } footer: {
-            Text(textFooter)
+        if showsTextField {
+            Section {
+                TextField("Text", text: $style.text, axis: .vertical)
+                    .lineLimit(1...5)
+            } header: {
+                Text("Text")
+            } footer: {
+                Text(textFooter)
+            }
         }
 
         Section("Style") {
