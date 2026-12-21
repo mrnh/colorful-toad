@@ -95,3 +95,23 @@ struct WidgetMetricsTests {
         #expect(cell == CGSize(width: 306.0 / 8, height: 126.0 / 4))
     }
 }
+
+/// Margin "None" zooms the grid, and text zooms by the same factor.
+struct WidgetTextScaleTests {
+    @Test func standardMarginKeepsTextSize() {
+        #expect(WidgetMetrics.textScale(for: .standard, widgetSize: CGSize(width: 338, height: 158)) == 1)
+    }
+
+    @Test func noMarginGrowsTextLikeTheGrid() {
+        let scale = WidgetMetrics.textScale(for: .none, widgetSize: CGSize(width: 338, height: 158))
+        #expect(abs(scale - 338.0 / 306.0) < 0.0001)
+        // A cell with margin None is exactly `scale` times as wide as a standard one.
+        let standard = WidgetMetrics.cellSize(widgetSize: CGSize(width: 338, height: 158))
+        let none = WidgetMetrics.cellSize(widgetSize: CGSize(width: 338, height: 158), margin: 0)
+        #expect(abs(none.width / standard.width - scale) < 0.0001)
+    }
+
+    @Test func emptySizeDoesNotScale() {
+        #expect(WidgetMetrics.textScale(widgetWidth: 0, standardMargins: 32) == 1)
+    }
+}

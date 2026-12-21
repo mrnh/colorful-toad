@@ -194,6 +194,8 @@ private struct EditWidgetForm: View {
             .background(.bar)
             .animation(.default, value: dragging)
         }
+        // Margin "None" zooms the grid; text zooms with it (canvas and components below).
+        .environment(\.widgetTextScale, WidgetMetrics.textScale(for: design.margin))
         .navigationTitle(design.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

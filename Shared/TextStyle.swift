@@ -24,10 +24,12 @@ struct TextStyle: Codable, Hashable, Sendable {
 struct StyledText: View {
     let style: TextStyle
     var lineLimit: Int?
+    /// Larger than 1 on widgets with margin "None", whose grid is zoomed in.
+    @Environment(\.widgetTextScale) private var textScale
 
     var body: some View {
         Text(style.text)
-            .font(style.font.font(size: style.textSize))
+            .font(style.font.font(size: style.textSize * textScale))
             .bold(style.isBold)
             .italic(style.isItalic)
             .foregroundStyle(style.color)

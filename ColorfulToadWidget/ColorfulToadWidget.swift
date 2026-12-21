@@ -60,6 +60,12 @@ struct ColorfulToadWidgetView: View {
                 WidgetDesignView(design: design, interaction: .widgetIntent)
                     .environment(\.widgetComponents, entry.components)
                     .padding(design.margin == .standard ? systemMargins : EdgeInsets())
+                    // Margin "None" zooms the grid; text zooms with it.
+                    .environment(\.widgetTextScale, design.margin == .none
+                        ? WidgetMetrics.textScale(
+                            widgetWidth: WidgetMetrics.mediumSize().width,
+                            standardMargins: systemMargins.leading + systemMargins.trailing)
+                        : 1)
             } else {
                 ChooseWidgetPlaceholder()
                     .padding(systemMargins)

@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.21.2] - 2026-12-21 (build 50)
+
+- Margin None zooms text together with the grid, so text is cut off in the same places as with the default margin
+
 ## [0.21.1] - 2026-12-21 (build 49)
 
 - Previews (component editor, Edit widget canvas and component list) are drawn at the real widget size of this iPhone and the widget's margin, so text is cut off in the same places as on the home screen

@@ -33,6 +33,7 @@ struct WidgetCard: View {
     var body: some View {
         WidgetFrame(margin: design.margin, backgroundHex: design.backgroundHex) {
             WidgetDesignView(design: design, interaction: interaction)
+                .environment(\.widgetTextScale, WidgetMetrics.textScale(for: design.margin))
                 .overlay {
                     if showsGuides {
                         WidgetGuidesOverlay()
