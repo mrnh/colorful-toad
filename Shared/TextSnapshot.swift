@@ -72,6 +72,8 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var kind: TextKind
     /// Settings of a weather component; `nil` for other kinds.
     var weather: WeatherOptions?
+    /// See `WidgetGuides.gridVersion`.
+    var gridVersion = WidgetGuides.gridVersion
 
     init(
         id: UUID, name: String, text: String, width: Int, height: Int, font: WidgetFontStyle,
@@ -94,7 +96,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, gridVersion
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -113,6 +115,12 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         alignment = try c.decode(TextAlignmentOption.self, forKey: .alignment)
         kind = (try? c.decodeIfPresent(TextKind.self, forKey: .kind)) ?? .text
         weather = try? c.decodeIfPresent(WeatherOptions.self, forKey: .weather)
+        // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
+        if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
+            width = GridMigration.size(width)
+            height = GridMigration.size(height)
+        }
+        gridVersion = WidgetGuides.gridVersion
     }
 
     var style: TextStyle {

@@ -43,7 +43,7 @@ struct WidgetCard: View {
     }
 }
 
-/// The dashed 8 × 4 guides, as drawn in the editor.
+/// The dashed 16 × 8 guides, as drawn in the editor.
 struct WidgetGuidesOverlay: View {
     var body: some View {
         WidgetGuides()

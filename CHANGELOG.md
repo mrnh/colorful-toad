@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.23.0] - 2026-12-21 (build 55)
+
+- Finer widget grid: 16 × 8 instead of 8 × 4. Existing components double their size and widget tiles move to the same place (column × 2), so everything looks as before
+
 ## [0.22.2] - 2026-12-21 (build 54)
 
 - Place search closes its search field and keyboard after picking a place; the habit checkmark is always shown completely inside its tile

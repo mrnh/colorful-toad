@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// Outline of the content area, 3 horizontal lines (quarters) and 7 vertical lines (eighths).
+/// Outline of the content area with the grid lines: 16 columns × 8 rows.
 struct WidgetGuides: Shape {
-    static let rows = 4
-    static let columns = 8
+    static let rows = 8
+    static let columns = 16
+    /// 1 = the 8 × 4 grid before 0.23.0, 2 = 16 × 8. Data saved with version 1 has all
+    /// positions and sizes doubled when it is read (see `GridMigration`).
+    static let gridVersion = 2
 
     func path(in rect: CGRect) -> Path {
         var path = Path(rect)
@@ -21,7 +24,7 @@ struct WidgetGuides: Shape {
     }
 }
 
-/// Placement rules for tiles on the 8 × 4 grid. Pure logic, shared by the editor and the tests.
+/// Placement rules for tiles on the 16 × 8 grid. Pure logic, shared by the editor and the tests.
 struct WidgetGridLayout {
     static let columns = WidgetGuides.columns
     static let rows = WidgetGuides.rows
@@ -209,4 +212,22 @@ struct HabitTileView: View {
             .fixedSize(horizontal: false, vertical: lineLimit != nil)
             .opacity(isDone ? 0.5 : 1)
     }
+}
+
+/// Converts data from the 8 × 4 grid (before 0.23.0) to the 16 × 8 grid: every position and
+/// size doubles, so everything stays where it was and keeps its size on screen.
+enum GridMigration {
+    static let factor = 2
+
+    static func needsMigration(_ version: Int?) -> Bool { (version ?? 1) < WidgetGuides.gridVersion }
+
+    static func tile(_ tile: WidgetTile) -> WidgetTile {
+        var tile = tile
+        tile.column *= factor
+        tile.row *= factor
+        return tile
+    }
+
+    static func size(_ value: Int) -> Int { value * factor }
+    static func shapeUnits(_ value: Double) -> Double { value * Double(factor) }
 }

@@ -149,9 +149,9 @@ struct WidgetDesignsModelTests {
 }
 
 struct WidgetGuidesTests {
-    @Test func gridDividesIntoQuartersAndEighths() {
-        #expect(WidgetGuides.rows == 4)
-        #expect(WidgetGuides.columns == 8)
+    @Test func gridIsSixteenByEight() {
+        #expect(WidgetGuides.rows == 8)
+        #expect(WidgetGuides.columns == 16)
     }
 
     @Test func pathCoversContentArea() {

@@ -7,6 +7,17 @@ struct ColorfulToadApp: App {
     @State private var habitStatus = HabitStatusModel()
     @State private var weather = WeatherModel()
     @Environment(\.scenePhase) private var scenePhase
+    private let container: ModelContainer
+
+    init() {
+        do {
+            container = try ModelContainer(for: ListEntry.self, TextComponent.self)
+        } catch {
+            fatalError("Could not open the app's data: \(error)")
+        }
+        // Before anything reads the components: sizes from the 8 × 4 grid → 16 × 8.
+        GridSizeMigration.migrateIfNeeded(context: ModelContext(container))
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -15,7 +26,7 @@ struct ColorfulToadApp: App {
                 .environment(habitStatus)
                 .environment(weather)
         }
-        .modelContainer(for: [ListEntry.self, TextComponent.self])
+        .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 widgetDesigns.reload()

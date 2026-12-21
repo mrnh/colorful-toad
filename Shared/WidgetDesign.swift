@@ -14,11 +14,13 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     var font: WidgetFontStyle
     var textSize: Double
     var toggles: [WidgetToggle]
-    /// Components placed on the 8 × 4 grid.
+    /// Components placed on the 16 × 8 grid.
     var tiles: [WidgetTile]
     /// "#RRGGBB", or empty for the system background (white, or black in dark mode).
     var backgroundHex: String
     var margin: WidgetMargin
+    /// See `WidgetGuides.gridVersion`.
+    var gridVersion = WidgetGuides.gridVersion
 
     init(
         id: UUID = UUID(),
@@ -43,7 +45,7 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, font, textSize, toggles, tiles, backgroundHex, margin
+        case id, name, text, font, textSize, toggles, tiles, backgroundHex, margin, gridVersion
     }
 
     /// Tolerates designs saved before tiles existed (and any missing older field).
@@ -58,6 +60,11 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         tiles = try c.decodeIfPresent([WidgetTile].self, forKey: .tiles) ?? []
         backgroundHex = try c.decodeIfPresent(String.self, forKey: .backgroundHex) ?? ""
         margin = (try? c.decodeIfPresent(WidgetMargin.self, forKey: .margin)) ?? .standard
+        // Designs from the 8 × 4 grid: move every tile to the same place on the 16 × 8 grid.
+        if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
+            tiles = tiles.map(GridMigration.tile)
+        }
+        gridVersion = WidgetGuides.gridVersion
     }
 
     /// A new design starts empty.
@@ -109,9 +116,9 @@ struct WidgetTile: Codable, Identifiable, Hashable, Sendable {
     var id: UUID
     /// A habit's `habitID` or a text's `componentID`.
     var componentID: UUID
-    /// Top-left cell, 0…7.
+    /// Top-left cell, 0…15.
     var column: Int
-    /// Top-left cell, 0…3.
+    /// Top-left cell, 0…15.
     var row: Int
 
     init(id: UUID = UUID(), componentID: UUID, column: Int, row: Int) {
@@ -141,7 +148,7 @@ struct WidgetToggle: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-/// Space between the widget's edge and the 8 × 4 grid.
+/// Space between the widget's edge and the 16 × 8 grid.
 enum WidgetMargin: String, Codable, CaseIterable, Identifiable, Sendable {
     /// The system's usual widget margins (16 pt on most iPhones).
     case standard

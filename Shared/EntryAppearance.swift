@@ -419,7 +419,7 @@ struct DoneCheckmark: View {
 struct EntryContainerSize: Equatable {
     static let widthRange = 1...WidgetGuides.columns
     static let heightRange = 1...WidgetGuides.rows
-    /// One grid cell of a medium widget's content area (306 × 126 pt) is about 38 × 32 pt.
+    /// One grid cell of a medium widget's content area (306 × 126 pt) is about 19 × 16 pt.
     static let cellAspectRatio: CGFloat = (306.0 / CGFloat(WidgetGuides.columns)) / (126.0 / CGFloat(WidgetGuides.rows))
 
     var width: Int

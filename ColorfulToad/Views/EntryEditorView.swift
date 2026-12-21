@@ -36,7 +36,7 @@ struct EntryEditorView: View {
         self.entry = entry
         self.nextSortIndex = nextSortIndex
         _title = State(initialValue: entry?.title ?? "")
-        _size = State(initialValue: entry?.containerSize ?? EntryContainerSize(width: 1, height: 1))
+        _size = State(initialValue: entry?.containerSize ?? EntryContainerSize(width: 2, height: 2))
         _iconName = State(initialValue: entry?.iconName ?? EntryIcons.default)
         _iconColor = State(initialValue: HexColor.color(from: entry?.iconColorHex ?? HabitSnapshot.defaultIconColorHex))
         _iconScale = State(initialValue: entry?.iconScale ?? 1)

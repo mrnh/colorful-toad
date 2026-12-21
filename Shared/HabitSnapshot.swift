@@ -28,6 +28,8 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     /// 0 means the usual square shape sized by `shapeScale`.
     var shapeWidth: Double
     var shapeHeight: Double
+    /// See `WidgetGuides.gridVersion`.
+    var gridVersion = WidgetGuides.gridVersion
     /// Rounded corners in points at widget size (not for circles).
     var cornerRadius: Double
 
@@ -70,7 +72,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, title, iconName, shapeName, colorHex, width, height, recurrence, resetMinutes
-        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius
+        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius, gridVersion
     }
 
     /// Tolerates files written before habits had a status (0.12/0.13).
@@ -92,6 +94,14 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         shapeWidth = try c.decodeIfPresent(Double.self, forKey: .shapeWidth) ?? 0
         shapeHeight = try c.decodeIfPresent(Double.self, forKey: .shapeHeight) ?? 0
         cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? Self.defaultCornerRadius
+        // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
+        if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
+            width = GridMigration.size(width)
+            height = GridMigration.size(height)
+            shapeWidth = GridMigration.shapeUnits(shapeWidth)
+            shapeHeight = GridMigration.shapeUnits(shapeHeight)
+        }
+        gridVersion = WidgetGuides.gridVersion
     }
 }
 

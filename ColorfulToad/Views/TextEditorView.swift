@@ -24,7 +24,7 @@ struct TextEditorView: View {
         self.kind = component?.kind ?? kind
         self.nextSortIndex = nextSortIndex
         _name = State(initialValue: component?.name ?? (kind == .text ? "" : kind.displayName))
-        _size = State(initialValue: component?.size ?? EntryContainerSize(width: kind == .weather ? 3 : 2, height: 1))
+        _size = State(initialValue: component?.size ?? EntryContainerSize(width: kind == .weather ? 6 : 4, height: 2))
         _weather = State(initialValue: component?.weather ?? WeatherOptions())
         _style = State(initialValue: component?.style ?? TextStyle(text: ""))
     }
