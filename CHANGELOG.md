@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.23.1] - 2026-12-21 (build 56)
+
+- Test: text size limit is the 16-column grid
+
 ## [0.23.0] - 2026-12-21 (build 55)
 
 - Finer widget grid: 16 × 8 instead of 8 × 4. Existing components double their size and widget tiles move to the same place (column × 2), so everything looks as before

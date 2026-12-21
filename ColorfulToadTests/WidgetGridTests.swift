@@ -149,7 +149,7 @@ struct TextComponentTests {
         let t = TextComponent(name: "T", text: "x", sortIndex: 0)
         t.width = 20
         t.height = 0
-        #expect(t.snapshot.width == 8 && t.snapshot.height == 1)
+        #expect(t.snapshot.width == WidgetGuides.columns && t.snapshot.height == 1)
     }
 }
 
