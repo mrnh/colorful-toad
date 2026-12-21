@@ -192,9 +192,9 @@ struct EntryEditorView: View {
 
             if shape.isStretchable {
                 HStack(spacing: 16) {
-                    HalfCellStepper(title: "Width", value: stretchedWidth, maximum: Double(size.width))
+                    HalfCellStepper(title: "Width", value: stretchedWidth, maximum: maximumShapeWidth)
                     Divider()
-                    HalfCellStepper(title: "Height", value: stretchedHeight, maximum: Double(size.height))
+                    HalfCellStepper(title: "Height", value: stretchedHeight, maximum: maximumShapeHeight)
                 }
                 if shapeWidth > 0 {
                     Button("Back to \(shape == .circle ? "circle" : "square")") {
@@ -232,15 +232,21 @@ struct EntryEditorView: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
-    /// The square shape's size in cells, as the starting point for the sliders.
-    private var automaticShapeSize: (width: Double, height: Double) {
-        let cell = ComponentPreview<EmptyView>.cellSize
-        let side = min(Double(size.width) * cell.width, Double(size.height) * cell.height) * shapeScale
-        // The unstretched square is drawn inside a circle of `side`, so its edge is side / √2.
-        let edge = shape == .square ? side / 2.squareRoot() : side
-        func halfSteps(_ cells: Double) -> Double { max(0.5, (cells * 2).rounded() / 2) }
-        return (halfSteps(edge / cell.width), halfSteps(edge / cell.height))
+    private var previewCell: CGSize { ComponentPreview<EmptyView>.cellSize }
+
+    private var previewContainer: CGSize {
+        CGSize(width: CGFloat(size.width) * previewCell.width, height: CGFloat(size.height) * previewCell.height)
     }
+
+    /// The unstretched shape's size in units (see `ShapeSizing`), the steppers' starting point.
+    private var automaticShapeSize: (width: Double, height: Double) {
+        let side = ShapeSizing.automaticUnits(shape: shape, shapeScale: shapeScale,
+                                              container: previewContainer, cell: previewCell)
+        return (side, side)
+    }
+
+    private var maximumShapeWidth: Double { ShapeSizing.maximumUnits(points: previewContainer.width, cell: previewCell) }
+    private var maximumShapeHeight: Double { ShapeSizing.maximumUnits(points: previewContainer.height, cell: previewCell) }
 
     /// Moving one slider fixes both values, starting from the square's current size.
     private var stretchedWidth: Binding<Double> {
@@ -308,8 +314,8 @@ struct EntryEditorView: View {
         target.shape = shape
         target.colorHex = HexColor.string(from: shapeColor)
         target.shapeScale = shapeScale
-        target.shapeWidth = shape.isStretchable ? min(shapeWidth, Double(size.width)) : 0
-        target.shapeHeight = shape.isStretchable ? min(shapeHeight, Double(size.height)) : 0
+        target.shapeWidth = shape.isStretchable ? min(shapeWidth, maximumShapeWidth) : 0
+        target.shapeHeight = shape.isStretchable ? min(shapeHeight, maximumShapeHeight) : 0
         target.cornerRadius = cornerRadius
         target.textCoversIcon = textCoversIcon
         target.showsText = showsText

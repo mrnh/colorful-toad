@@ -31,8 +31,8 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     /// Rounded corners in points at widget size (not for circles).
     var cornerRadius: Double
 
-    static let defaultCornerRadius = 3.0
-    static let cornerRadiusRange: ClosedRange<Double> = 0...20
+    static let defaultCornerRadius = 10.0
+    static let cornerRadiusRange: ClosedRange<Double> = 0...50
 
     var isShapeStretched: Bool { shape.isStretchable && shapeWidth > 0 && shapeHeight > 0 }
 
@@ -115,5 +115,36 @@ enum HabitSnapshotStorage {
 extension [HabitSnapshot] {
     var byID: [UUID: HabitSnapshot] {
         Dictionary(map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+}
+
+/// Sizes of stretched circles and rectangles. They are measured in half steps of a square unit,
+/// the shorter side of a grid cell, so that 1.5 × 1.5 is a true circle or square.
+enum ShapeSizing {
+    static func unit(cell: CGSize) -> CGFloat { min(cell.width, cell.height) }
+
+    /// The size the shape has before it is stretched (the shape size percentage of the
+    /// container's shorter side), rounded to half units, so "Back to circle" matches the steppers.
+    static func automaticUnits(shape: EntryShape, shapeScale: Double, container: CGSize, cell: CGSize) -> Double {
+        let side = Double(min(container.width, container.height)) * shapeScale
+        // The square used to sit inside a circle of `side`; keep that size.
+        let edge = shape == .square ? side / 2.squareRoot() : side
+        return halfSteps(edge / Double(unit(cell: cell)))
+    }
+
+    /// The largest value that still fits `points`, in half units.
+    static func maximumUnits(points: CGFloat, cell: CGSize) -> Double {
+        max(0.5, (Double(points / unit(cell: cell)) * 2).rounded(.down) / 2)
+    }
+
+    static func halfSteps(_ units: Double) -> Double {
+        max(0.5, (units * 2).rounded() / 2)
+    }
+
+    /// Width and height in units: the stretched values, or the automatic square/circle.
+    static func units(for habit: HabitSnapshot, container: CGSize, cell: CGSize) -> (width: Double, height: Double) {
+        if habit.isShapeStretched { return (habit.shapeWidth, habit.shapeHeight) }
+        let side = automaticUnits(shape: habit.shape, shapeScale: habit.shapeScale, container: container, cell: cell)
+        return (side, side)
     }
 }

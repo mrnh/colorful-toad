@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.20.2] - 2026-12-21 (build 46)
+
+- Edge radius 0–50 pt (default 10 for new habits); circle/rectangle sizes in square half-units so 1.5 × 1.5 is round/square and 'Back to circle' matches; default accent color #016E8F.
+
 ## [0.20.1] - 2026-12-21 (build 45)
 
 - All SF Symbols with keywords in the app; fix a compile error

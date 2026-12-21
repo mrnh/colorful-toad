@@ -110,7 +110,7 @@ struct HabitTileView: View {
             // One grid cell of this tile, for stretched shapes measured in cells.
             let cell = CGSize(width: proxy.size.width / CGFloat(max(habit.width, 1)),
                               height: proxy.size.height / CGFloat(max(habit.height, 1)))
-            content(cell: cell)
+            content(cell: cell, tile: proxy.size)
                 .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .clipped()
@@ -126,50 +126,56 @@ struct HabitTileView: View {
     }
 
     @ViewBuilder
-    private func content(cell: CGSize) -> some View {
+    private func content(cell: CGSize, tile: CGSize) -> some View {
         switch habit.label {
         case let label? where label.coversIcon && label.position != .center:
             // Text over the full-size shape, at the top or bottom edge.
             ZStack(alignment: label.position == .top ? .top : .bottom) {
-                badgeArea(cell: cell)
+                badgeArea(cell: cell, tile: tile)
                 labelText(label.style, lineLimit: 2)
             }
         case let label? where label.position == .top:
             VStack(spacing: 2) {
                 labelText(label.style, lineLimit: 2)
-                badgeArea(cell: cell)
+                badgeArea(cell: cell, tile: tile)
             }
         case let label? where label.position == .bottom:
             VStack(spacing: 2) {
-                badgeArea(cell: cell)
+                badgeArea(cell: cell, tile: tile)
                 labelText(label.style, lineLimit: 2)
             }
         case let label?:
             ZStack {
-                badgeArea(cell: cell)
+                badgeArea(cell: cell, tile: tile)
                 labelText(label.style, lineLimit: nil)
                     .frame(maxHeight: .infinity)
             }
         case nil:
-            badgeArea(cell: cell)
+            badgeArea(cell: cell, tile: tile)
         }
     }
 
     /// The badge, centered in the space it gets.
-    private func badgeArea(cell: CGSize) -> some View {
+    private func badgeArea(cell: CGSize, tile: CGSize) -> some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height) * habit.shapeScale
             EntryBadge(
                 iconName: habit.iconName, shape: habit.shape, color: HexColor.color(from: habit.colorHex),
                 size: max(side, 0), isDone: isDone,
                 iconColor: HexColor.color(from: habit.iconColorHex), iconScale: habit.iconScale,
-                stretchedSize: habit.isShapeStretched
-                    ? CGSize(width: habit.shapeWidth * cell.width, height: habit.shapeHeight * cell.height)
-                    : nil,
+                stretchedSize: stretchedSize(cell: cell, tile: tile),
                 cornerRadius: habit.cornerRadius
             )
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
+    }
+
+    /// Circles and rectangles are always drawn from their size in units (see `ShapeSizing`).
+    private func stretchedSize(cell: CGSize, tile: CGSize) -> CGSize? {
+        guard habit.shape.isStretchable else { return nil }
+        let units = ShapeSizing.units(for: habit, container: tile, cell: cell)
+        let unit = Double(ShapeSizing.unit(cell: cell))
+        return CGSize(width: units.width * unit, height: units.height * unit)
     }
 
     private func labelText(_ style: TextStyle, lineLimit: Int?) -> some View {
