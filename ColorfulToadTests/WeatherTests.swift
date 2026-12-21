@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import ColorfulToad
 
 /// The Weather component: Open-Meteo parsing, picking the right hour/day, and the texts.
@@ -99,6 +100,22 @@ struct WeatherTests {
         #expect(WeatherCondition.symbolName(code: 0, isDay: false) == "moon.stars.fill")
         #expect(WeatherCondition.symbolName(code: 61, isDay: true) == "cloud.rain.fill")
         #expect(WeatherCondition.symbolName(code: 95, isDay: true) == "cloud.bolt.rain.fill")
+    }
+
+    @Test func outlineIsTheUnfilledSymbol() {
+        #expect(WeatherCondition.outlineSymbolName(code: 61, isDay: true) == "cloud.rain")
+        #expect(WeatherCondition.outlineSymbolName(code: 0, isDay: false) == "moon.stars")
+        // Every outline symbol exists, for every code and day/night.
+        for code in [0, 1, 2, 3, 45, 51, 56, 61, 65, 71, 80, 82, 95] {
+            for isDay in [true, false] {
+                #expect(UIImage(systemName: WeatherCondition.outlineSymbolName(code: code, isDay: isDay)) != nil)
+                #expect(UIImage(systemName: WeatherCondition.symbolName(code: code, isDay: isDay)) != nil)
+            }
+        }
+    }
+
+    @Test func oldOptionsGetAnOutline() {
+        #expect(WeatherOptions.decoded(from: #"{"format":"lowHigh"}"#).showsIconOutline)
     }
 
     @Test func optionsSurviveJSONAndFillMissingValues() throws {

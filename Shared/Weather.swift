@@ -113,11 +113,13 @@ struct WeatherOptions: Codable, Hashable, Sendable {
     var iconScale: Double = 1.3
     /// "#RRGGBB", or empty for Apple's multicolor look.
     var iconColorHex = ""
+    /// A thin outline around the icon, so light parts (white clouds) show on light backgrounds.
+    var showsIconOutline = true
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case location, timeframe, format, showsIcon, iconPosition, iconScale, iconColorHex
+        case location, timeframe, format, showsIcon, iconPosition, iconScale, iconColorHex, showsIconOutline
     }
 
     /// Missing or unknown values fall back to the defaults, so later additions stay readable.
@@ -131,6 +133,7 @@ struct WeatherOptions: Codable, Hashable, Sendable {
         iconPosition = (try? c.decodeIfPresent(WeatherIconPosition.self, forKey: .iconPosition)) ?? defaults.iconPosition
         iconScale = (try? c.decodeIfPresent(Double.self, forKey: .iconScale)) ?? defaults.iconScale
         iconColorHex = (try? c.decodeIfPresent(String.self, forKey: .iconColorHex)) ?? defaults.iconColorHex
+        showsIconOutline = (try? c.decodeIfPresent(Bool.self, forKey: .showsIconOutline)) ?? defaults.showsIconOutline
     }
 
     /// Stored on the SwiftData model as JSON; empty or broken JSON gives the defaults.
@@ -284,6 +287,12 @@ enum WeatherCondition {
         case 95, 96, 99: "cloud.bolt.rain.fill"
         default: "cloud.fill"
         }
+    }
+
+    /// The same symbol without fill, drawn on top as an outline ("cloud.rain.fill" → "cloud.rain").
+    static func outlineSymbolName(code: Int, isDay: Bool) -> String {
+        let name = symbolName(code: code, isDay: isDay)
+        return name.hasSuffix(".fill") ? String(name.dropLast(5)) : name
     }
 
     /// A short description, e.g. "rainy" / "regnerisch".
@@ -623,11 +632,18 @@ struct WeatherTileContent: View {
 
     private func iconView(_ reading: WeatherReading, options: WeatherOptions) -> some View {
         let size = text.textSize * options.iconScale * textScale
+        let textColor = text.colorHex.isEmpty ? Color.primary : HexColor.color(from: text.colorHex)
         return Image(systemName: WeatherCondition.symbolName(code: reading.code, isDay: reading.isDay))
             .symbolRenderingMode(options.iconColorHex.isEmpty ? .multicolor : .monochrome)
-            .foregroundStyle(options.iconColorHex.isEmpty
-                ? (text.colorHex.isEmpty ? Color.primary : HexColor.color(from: text.colorHex))
-                : HexColor.color(from: options.iconColorHex))
+            .foregroundStyle(options.iconColorHex.isEmpty ? textColor : HexColor.color(from: options.iconColorHex))
+            .overlay {
+                // The unfilled symbol traces the edges of the filled one, in the text color.
+                if options.showsIconOutline {
+                    Image(systemName: WeatherCondition.outlineSymbolName(code: reading.code, isDay: reading.isDay))
+                        .symbolRenderingMode(.monochrome)
+                        .foregroundStyle(textColor.opacity(0.6))
+                }
+            }
             .font(.system(size: size))
     }
 }

@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.22.1] - 2026-12-21 (build 53)
+
+- Weather icons get a thin outline (on by default, can be turned off), so white clouds show in light mode
+
 ## [0.22.0] - 2026-12-21 (build 52)
 
 - Weather component under Intelligent Components (Open-Meteo): current location or a fixed city, now / in 1–12 hours / today / tomorrow / day after tomorrow, 12 text formats, optional weather icon (position, size, color), refresh interval in Settings

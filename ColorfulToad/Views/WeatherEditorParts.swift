@@ -40,6 +40,7 @@ struct WeatherOptionsSections: View {
                 ScaleSlider(title: "Icon size", value: $options.iconScale,
                             range: WeatherOptions.iconScaleRange, defaultValue: WeatherOptions().iconScale)
                 ColorWithDefault(title: "Icon color", hex: $options.iconColorHex, defaultColor: .yellow)
+                Toggle("Outline", isOn: $options.showsIconOutline)
             }
         }
     }
