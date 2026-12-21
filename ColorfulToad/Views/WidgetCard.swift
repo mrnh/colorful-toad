@@ -2,8 +2,10 @@ import SwiftUI
 
 /// The outer look of a medium home screen widget: padding, shape, background and shadow.
 struct WidgetFrame<Content: View>: View {
-    /// Medium widget on a 6.1" iPhone is about 338 × 158 points.
-    static var aspectRatio: CGFloat { 338 / 158 }
+    /// Drawn at the real size of a medium widget on this iPhone (smaller only if the screen
+    /// has no room), so text is cut off exactly where the home screen cuts it off.
+    static var size: CGSize { WidgetMetrics.mediumSize() }
+    static var aspectRatio: CGFloat { size.width / size.height }
 
     var margin: WidgetMargin = .standard
     /// "#RRGGBB", or empty for the system background.
@@ -14,6 +16,7 @@ struct WidgetFrame<Content: View>: View {
         content
             .padding(margin.previewPadding)
             .aspectRatio(Self.aspectRatio, contentMode: .fit)
+            .frame(maxWidth: Self.size.width)
             .background(WidgetBackground.style(backgroundHex), in: .rect(cornerRadius: 22))
             .clipShape(.rect(cornerRadius: 22))
             .shadow(color: .black.opacity(0.12), radius: 8, y: 3)

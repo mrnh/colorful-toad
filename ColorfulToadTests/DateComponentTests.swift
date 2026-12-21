@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import SwiftData
 import Testing
@@ -68,5 +69,29 @@ struct DateComponentTests {
         container.mainContext.insert(component)
         #expect(component.snapshot.kind == .date)
         #expect(EntryOrdering.makeDuplicate(of: component, in: [component]).kind == .date)
+    }
+}
+
+/// Previews use the medium widget size the widget extension reported.
+struct WidgetMetricsTests {
+    private func freshDefaults() -> UserDefaults {
+        let name = "WidgetMetricsTests-\(UUID().uuidString)"
+        return UserDefaults(suiteName: name)!
+    }
+
+    @Test func fallsBackToSixPointOneInchSize() {
+        #expect(WidgetMetrics.mediumSize(from: freshDefaults()) == CGSize(width: 338, height: 158))
+    }
+
+    @Test func usesReportedSizeAndIgnoresEmptyOnes() {
+        let defaults = freshDefaults()
+        WidgetMetrics.saveMediumSize(CGSize(width: 364, height: 170), to: defaults)
+        WidgetMetrics.saveMediumSize(.zero, to: defaults)
+        #expect(WidgetMetrics.mediumSize(from: defaults) == CGSize(width: 364, height: 170))
+    }
+
+    @Test func cellIsContentAreaDividedByGrid() {
+        let cell = WidgetMetrics.cellSize(widgetSize: CGSize(width: 338, height: 158))
+        #expect(cell == CGSize(width: 306.0 / 8, height: 126.0 / 4))
     }
 }

@@ -27,6 +27,8 @@ struct Provider: AppIntentTimelineProvider {
     func timeline(for configuration: SelectWidgetDesignIntent, in context: Context) async -> Timeline<DesignEntry> {
         // Edits and taps trigger reloads. Besides that, the widget changes when a habit's status
         // resets to open, so there is one entry per upcoming reset.
+        // Lets the app draw its previews at this iPhone's real widget size.
+        if context.family == .systemMedium { WidgetMetrics.saveMediumSize(context.displaySize) }
         let now = Date.now
         let first = entry(for: configuration, at: now)
         guard let design = first.design else { return Timeline(entries: [first], policy: .never) }

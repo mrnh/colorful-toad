@@ -86,7 +86,7 @@ private struct EditWidgetForm: View {
             ForEach(list) { component in
                 let text = component.snapshot
                 let date = components.date
-                ComponentSourceItem(name: text.name, width: text.width, height: text.height) {
+                ComponentSourceItem(name: text.name, width: text.width, height: text.height, cellSize: cellSize) {
                     TextTileView(text: text, showsOutline: true, date: date)
                 }
                 .overlay {
@@ -114,7 +114,7 @@ private struct EditWidgetForm: View {
                         FlowLayout(spacing: 12) {
                             ForEach(entries) { entry in
                                 let habit = entry.snapshot
-                                ComponentSourceItem(name: habit.title, width: habit.width, height: habit.height) {
+                                ComponentSourceItem(name: habit.title, width: habit.width, height: habit.height, cellSize: cellSize) {
                                     HabitTileView(habit: habit, showsOutline: true)
                                 }
                                 // All items share one list row, and a list row only lets its
@@ -292,10 +292,15 @@ private struct EditWidgetForm: View {
             .transition(.scale.combined(with: .opacity))
     }
 
-    /// The tile as it will look on the widget (one cell is about 38 × 32 pt).
+    /// One grid cell of this widget on the home screen (depends on its margin).
+    private var cellSize: CGSize {
+        WidgetMetrics.cellSize(widgetSize: WidgetMetrics.mediumSize(), margin: design.margin.previewPadding)
+    }
+
+    /// The tile as it will look on the widget.
     private func dragPreview(width: Int, height: Int, @ViewBuilder content: () -> some View) -> some View {
         content()
-            .frame(width: CGFloat(width) * 38, height: CGFloat(height) * 32)
+            .frame(width: CGFloat(width) * cellSize.width, height: CGFloat(height) * cellSize.height)
     }
 
     // MARK: - Drag logic
@@ -479,11 +484,12 @@ private struct ComponentSourceItem<Tile: View>: View {
     let name: String
     let width: Int
     let height: Int
+    /// A grid cell of the widget being edited, so the tile shows at its home screen size.
+    let cellSize: CGSize
     @ViewBuilder var tile: Tile
 
     var body: some View {
-        let size = CGSize(width: CGFloat(width) * ComponentPreview<EmptyView>.cellSize.width,
-                          height: CGFloat(height) * ComponentPreview<EmptyView>.cellSize.height)
+        let size = CGSize(width: CGFloat(width) * cellSize.width, height: CGFloat(height) * cellSize.height)
         VStack(spacing: 4) {
             tile
                 .frame(width: size.width, height: size.height)

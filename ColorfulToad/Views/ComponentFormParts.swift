@@ -50,8 +50,10 @@ struct LabeledStepper<Control: View>: View {
 /// A component at the size it has in the widget (one grid cell ≈ 38 × 32 pt of a medium
 /// widget's 306 × 126 pt content area), inside its dashed outline. Used for the pinned previews.
 struct ComponentPreview<Content: View>: View {
+    /// A grid cell of this iPhone's real medium widget with the standard margin. Widgets with
+    /// margin "None" have larger cells; the Edit widget screen shows those at their own size.
     static var cellSize: CGSize {
-        CGSize(width: 306 / CGFloat(WidgetGuides.columns), height: 126 / CGFloat(WidgetGuides.rows))
+        WidgetMetrics.cellSize(widgetSize: WidgetMetrics.mediumSize())
     }
 
     let size: EntryContainerSize
