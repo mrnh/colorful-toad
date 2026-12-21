@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Outline of the content area with the grid lines: 16 columns × 8 rows.
+/// Outline of the content area with the grid lines: 20 columns × 8 rows.
 struct WidgetGuides: Shape {
     static let rows = 8
-    static let columns = 16
-    /// 1 = the 8 × 4 grid before 0.23.0, 2 = 16 × 8. Data saved with version 1 has all
+    /// 16 in 0.23.x; four columns were added on the right in 0.24.0 (cells got narrower,
+    /// positions and sizes stayed the same).
+    static let columns = 20
+    /// 1 = the 8 × 4 grid before 0.23.0, 2 = the finer grid since. Data saved with version 1 has all
     /// positions and sizes doubled when it is read (see `GridMigration`).
     static let gridVersion = 2
 
@@ -24,7 +26,7 @@ struct WidgetGuides: Shape {
     }
 }
 
-/// Placement rules for tiles on the 16 × 8 grid. Pure logic, shared by the editor and the tests.
+/// Placement rules for tiles on the 20 × 8 grid. Pure logic, shared by the editor and the tests.
 struct WidgetGridLayout {
     static let columns = WidgetGuides.columns
     static let rows = WidgetGuides.rows

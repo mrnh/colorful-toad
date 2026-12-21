@@ -17,22 +17,22 @@ struct WidgetGridTests {
     }
 
     @Test func cellUnderPointSnapsToGridAndClamps() {
-        let size = CGSize(width: 640, height: 120) // 16 × 8 cells of 40 × 15
+        let size = CGSize(width: 640, height: 120) // 20 × 8 cells of 32 × 15
         #expect(cell(CGPoint(x: 0, y: 0), size) == [0, 0])
         #expect(cell(CGPoint(x: 85, y: 61), size) == [2, 4])
-        #expect(cell(CGPoint(x: 999, y: 999), size) == [15, 7])
+        #expect(cell(CGPoint(x: 999, y: 999), size) == [19, 7])
         #expect(cell(CGPoint(x: -5, y: -5), size) == [0, 0])
     }
 
     @Test func frameCoversItsCells() {
         let frame = WidgetGridLayout.frame(of: Area(column: 2, row: 1, width: 3, height: 2),
                                            in: CGSize(width: 640, height: 120))
-        #expect(frame == CGRect(x: 80, y: 15, width: 120, height: 30))
+        #expect(frame == CGRect(x: 64, y: 15, width: 96, height: 30))
     }
 
     @Test func outOfBoundsAreasCannotBePlaced() {
-        #expect(WidgetGridLayout.canPlace(Area(column: 14, row: 6, width: 2, height: 2), avoiding: []))
-        #expect(!WidgetGridLayout.canPlace(Area(column: 15, row: 0, width: 2, height: 1), avoiding: []))
+        #expect(WidgetGridLayout.canPlace(Area(column: 18, row: 6, width: 2, height: 2), avoiding: []))
+        #expect(!WidgetGridLayout.canPlace(Area(column: 19, row: 0, width: 2, height: 1), avoiding: []))
         #expect(!WidgetGridLayout.canPlace(Area(column: 0, row: 7, width: 1, height: 2), avoiding: []))
     }
 
@@ -147,7 +147,7 @@ struct TextComponentTests {
 
     @MainActor @Test func snapshotClampsSize() {
         let t = TextComponent(name: "T", text: "x", sortIndex: 0)
-        t.width = 20
+        t.width = 25
         t.height = 0
         #expect(t.snapshot.width == WidgetGuides.columns && t.snapshot.height == 1)
     }
@@ -168,7 +168,7 @@ struct MisplacedTileTests {
 
     @Test func grownTileSticksOutOrOverlaps() {
         let wide = habit(4, 1), small = habit(1, 1)
-        let sticksOut = WidgetTile(componentID: wide.id, column: 14, row: 0)  // columns 14…17
+        let sticksOut = WidgetTile(componentID: wide.id, column: 18, row: 0)  // columns 18…21
         let fine = WidgetTile(componentID: small.id, column: 0, row: 7)
         let overlapping = WidgetTile(componentID: wide.id, column: 0, row: 7) // covers `fine`
         let components = WidgetComponents(habits: [wide.id: wide, small.id: small])

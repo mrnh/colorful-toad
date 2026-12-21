@@ -14,7 +14,7 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     var font: WidgetFontStyle
     var textSize: Double
     var toggles: [WidgetToggle]
-    /// Components placed on the 16 × 8 grid.
+    /// Components placed on the 20 × 8 grid.
     var tiles: [WidgetTile]
     /// "#RRGGBB", or empty for the system background (white, or black in dark mode).
     var backgroundHex: String
@@ -116,9 +116,9 @@ struct WidgetTile: Codable, Identifiable, Hashable, Sendable {
     var id: UUID
     /// A habit's `habitID` or a text's `componentID`.
     var componentID: UUID
-    /// Top-left cell, 0…15.
+    /// Top-left cell, 0…19.
     var column: Int
-    /// Top-left cell, 0…15.
+    /// Top-left cell, 0…7.
     var row: Int
 
     init(id: UUID = UUID(), componentID: UUID, column: Int, row: Int) {
@@ -148,7 +148,7 @@ struct WidgetToggle: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
-/// Space between the widget's edge and the 16 × 8 grid.
+/// Space between the widget's edge and the grid.
 enum WidgetMargin: String, Codable, CaseIterable, Identifiable, Sendable {
     /// The system's usual widget margins (16 pt on most iPhones).
     case standard

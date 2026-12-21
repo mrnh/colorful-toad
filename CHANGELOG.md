@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.24.0] - 2026-12-21 (build 57)
+
+- Widget grid has 20 × 8 cells: four more columns on the right; cells are narrower, positions and sizes in cells stay the same
+
 ## [0.23.1] - 2026-12-21 (build 56)
 
 - Test: text size limit is the 16-column grid

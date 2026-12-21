@@ -93,7 +93,7 @@ struct WidgetMetricsTests {
 
     @Test func cellIsContentAreaDividedByGrid() {
         let cell = WidgetMetrics.cellSize(widgetSize: CGSize(width: 338, height: 158))
-        #expect(cell == CGSize(width: 306.0 / 16, height: 126.0 / 8))
+        #expect(cell == CGSize(width: 306.0 / 20, height: 126.0 / 8))
     }
 }
 

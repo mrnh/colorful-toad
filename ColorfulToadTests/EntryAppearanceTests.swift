@@ -84,8 +84,8 @@ struct EntryAppearanceTests {
 
 struct EntryContainerSizeTests {
     @Test func clampsToWidgetGrid() {
-        let size = EntryContainerSize(width: 20, height: 0)
-        #expect(size.width == 16)
+        let size = EntryContainerSize(width: 25, height: 0)
+        #expect(size.width == 20)
         #expect(size.height == 1)
     }
 
@@ -94,7 +94,7 @@ struct EntryContainerSizeTests {
         let twoByOne = EntryContainerSize(width: 2, height: 1)
         #expect(abs(twoByOne.aspectRatio - 2 * oneByOne.aspectRatio) < 0.0001)
         // The full grid has the widget content area's shape (306 × 126).
-        #expect(abs(EntryContainerSize(width: 16, height: 8).aspectRatio - 306.0 / 126.0) < 0.0001)
+        #expect(abs(EntryContainerSize(width: 20, height: 8).aspectRatio - 306.0 / 126.0) < 0.0001)
     }
 
     @Test func fittedSizeStaysInsideBox() {
