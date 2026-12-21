@@ -89,12 +89,16 @@ private struct EditWidgetForm: View {
                                 ComponentSourceItem(name: habit.title, width: habit.width, height: habit.height) {
                                     HabitTileView(habit: habit, showsOutline: true)
                                 }
-                                .onDrag {
-                                    startDrag(.component(habit.id))
-                                } preview: {
-                                    dragPreview(width: habit.width, height: habit.height) {
-                                        HabitTileView(habit: habit)
-                                    }
+                                // All items share one list row, and a list row only lets its
+                                // first SwiftUI .onDrag start; a UIKit drag per item works for all.
+                                .overlay {
+                                    TileDragHandle(
+                                        begin: { startDrag(.component(habit.id)) },
+                                        end: { dragEnded(.component(habit.id)) },
+                                        preview: dragPreview(width: habit.width, height: habit.height) {
+                                            HabitTileView(habit: habit)
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -117,12 +121,15 @@ private struct EditWidgetForm: View {
                                 ComponentSourceItem(name: text.name, width: text.width, height: text.height) {
                                     TextTileView(text: text, showsOutline: true)
                                 }
-                                .onDrag {
-                                    startDrag(.component(text.id))
-                                } preview: {
-                                    dragPreview(width: text.width, height: text.height) {
-                                        TextTileView(text: text)
-                                    }
+                                // See the habits above: one UIKit drag per item.
+                                .overlay {
+                                    TileDragHandle(
+                                        begin: { startDrag(.component(text.id)) },
+                                        end: { dragEnded(.component(text.id)) },
+                                        preview: dragPreview(width: text.width, height: text.height) {
+                                            TextTileView(text: text)
+                                        }
+                                    )
                                 }
                             }
                         }
