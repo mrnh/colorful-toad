@@ -158,16 +158,40 @@ struct HabitTileView: View {
     /// The badge, centered in the space it gets.
     private func badgeArea(cell: CGSize, tile: CGSize) -> some View {
         GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height) * habit.shapeScale
+            let side = max(min(proxy.size.width, proxy.size.height) * habit.shapeScale, 0)
+            let stretched = stretchedSize(cell: cell, tile: tile)
+            let badge = habit.shape.isStretchable ? (stretched ?? CGSize(width: side, height: side)) : CGSize(width: side, height: side)
             EntryBadge(
                 iconName: habit.iconName, shape: habit.shape, color: HexColor.color(from: habit.colorHex),
-                size: max(side, 0), isDone: isDone,
+                size: side, isDone: isDone,
                 iconColor: HexColor.color(from: habit.iconColorHex), iconScale: habit.iconScale,
-                stretchedSize: stretchedSize(cell: cell, tile: tile),
-                cornerRadius: habit.cornerRadius
+                stretchedSize: stretched,
+                cornerRadius: habit.cornerRadius, showsCheckmark: false
             )
             .frame(width: proxy.size.width, height: proxy.size.height)
+            .overlay(alignment: .topLeading) {
+                if isDone {
+                    let check = Self.checkmarkPlacement(badge: badge, area: proxy.size)
+                    DoneCheckmark(size: check.size)
+                        .position(check.center)
+                }
+            }
         }
+    }
+
+    /// The checkmark at the badge's top-right corner, moved inward where it would stick out of
+    /// the tile (large shapes, small cells), so it is always shown completely.
+    static func checkmarkPlacement(badge: CGSize, area: CGSize) -> (size: CGFloat, center: CGPoint) {
+        let size = max(min(badge.width, badge.height, area.width, area.height) / 3, 0)
+        let half = size / 2
+        // Badge is centered in the area; its corner, with the checkmark slightly outside.
+        let cornerX = (area.width + badge.width) / 2
+        let cornerY = (area.height - badge.height) / 2
+        // Up to 1 pt for the white ring around the checkmark.
+        let inset = half + max(1, size * 0.04)
+        let x = min(max(cornerX - size * 0.32, inset), area.width - inset)
+        let y = min(max(cornerY + size * 0.32, inset), area.height - inset)
+        return (size, CGPoint(x: x, y: y))
     }
 
     /// Circles and rectangles are always drawn from their size in units (see `ShapeSizing`).

@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.22.2] - 2026-12-21 (build 54)
+
+- Place search closes its search field and keyboard after picking a place; the habit checkmark is always shown completely inside its tile
+
 ## [0.22.1] - 2026-12-21 (build 53)
 
 - Weather icons get a thin outline (on by default, can be turned off), so white clouds show in light mode

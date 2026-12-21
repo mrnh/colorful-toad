@@ -177,3 +177,26 @@ struct MisplacedTileTests {
         #expect(WidgetGridLayout.misplacedTiles(in: [fine], components: components).isEmpty)
     }
 }
+
+/// The done checkmark always stays inside the tile.
+struct CheckmarkPlacementTests {
+    @Test func smallBadgeKeepsItsCorner() {
+        let area = CGSize(width: 80, height: 60)
+        let badge = CGSize(width: 30, height: 30)
+        let check = HabitTileView.checkmarkPlacement(badge: badge, area: area)
+        #expect(check.size == 10)
+        // Badge spans x 25...55, y 15...45: checkmark near its top-right corner.
+        #expect(abs(check.center.x - (55 - 3.2)) < 0.001)
+        #expect(abs(check.center.y - (15 + 3.2)) < 0.001)
+    }
+
+    @Test func largeBadgeMovesCheckmarkInside() {
+        let area = CGSize(width: 40, height: 32)
+        let badge = CGSize(width: 48, height: 48) // shape at 150 %, cut off by the tile
+        let check = HabitTileView.checkmarkPlacement(badge: badge, area: area)
+        let half = check.size / 2
+        #expect(check.center.x + half <= area.width)
+        #expect(check.center.y - half >= 0)
+        #expect(check.center.x - half >= 0 && check.center.y + half <= area.height)
+    }
+}

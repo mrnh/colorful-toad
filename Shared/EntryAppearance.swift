@@ -366,6 +366,8 @@ struct EntryBadge: View {
     var stretchedSize: CGSize? = nil
     /// Rounded corners in points (not for circles).
     var cornerRadius: CGFloat = 0
+    /// Off when the caller draws the checkmark itself (widget tiles keep it inside the cell).
+    var showsCheckmark = true
 
     var body: some View {
         if let stretchedSize, shape.isStretchable {
@@ -388,7 +390,7 @@ struct EntryBadge: View {
         .opacity(isDone ? 0.5 : 1)
         .frame(width: frame.width, height: frame.height)
         .overlay(alignment: .topTrailing) {
-            if isDone {
+            if isDone && showsCheckmark {
                 let check = min(frame.width, frame.height) / 3
                 DoneCheckmark(size: check)
                     .offset(x: check * 0.18, y: -check * 0.18)

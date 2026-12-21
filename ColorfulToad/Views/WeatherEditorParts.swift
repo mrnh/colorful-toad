@@ -54,6 +54,7 @@ struct WeatherLocationPicker: View {
     @State private var results: [WeatherLocation] = []
     @State private var isSearching = false
     @State private var failed = false
+    @State private var isSearchPresented = false
 
     var body: some View {
         List {
@@ -84,7 +85,7 @@ struct WeatherLocationPicker: View {
                 }
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a city")
+        .searchable(text: $query, isPresented: $isSearchPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a city")
         .navigationTitle("Location")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: query) {
@@ -107,6 +108,10 @@ struct WeatherLocationPicker: View {
     private func row(_ place: WeatherLocation, title: String, systemImage: String) -> some View {
         Button {
             location = place
+            // Close the search field and keyboard first; otherwise they stay on the editor.
+            isSearchPresented = false
+            query = ""
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             dismiss()
         } label: {
             HStack {
