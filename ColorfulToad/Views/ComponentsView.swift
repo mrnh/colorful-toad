@@ -220,7 +220,7 @@ struct ComponentsView: View {
         case .text:
             return text.text.isEmpty ? "No text" : text.text
         case .date:
-            return text.kind.text(custom: text.text, at: components.date)
+            return text.snapshot.style(at: components.date).text
         case .weather:
             let options = text.weather
             let reading = components.weather[options.location.key]?.reading(for: options.timeframe, at: components.date)

@@ -129,3 +129,50 @@ struct WidgetZoomTests {
         #expect(WidgetMetrics.zoom(widgetSize: .zero, standardMargins: WidgetMetrics.insets(16)) == 1)
     }
 }
+
+/// The Date component's text formats (Tuesday, 22 December 2026, noon UTC).
+struct DateTextFormatTests {
+    let tuesday = Date(timeIntervalSince1970: 1_797_940_800)
+    let utc = TimeZone(identifier: "UTC")!
+    let english = Locale(identifier: "en_US")
+
+    private func text(_ format: DateTextFormat, _ locale: Locale? = nil) -> String {
+        format.text(for: tuesday, locale: locale ?? english, timeZone: utc)
+    }
+
+    @Test func numericFormats() {
+        #expect(text(.shortWeekdayNumeric) == "Tue, 22.12.26")
+        #expect(text(.numeric) == "22.12.26")
+        #expect(text(.numericFullYear) == "22.12.2026")
+        #expect(text(.iso) == "2026-12-22")
+    }
+
+    @Test func namesFollowTheLanguage() {
+        #expect(text(.weekday) == "Tuesday")
+        #expect(text(.shortWeekday) == "Tue")
+        #expect(text(.weekday, Locale(identifier: "de_DE")) == "Dienstag")
+        #expect(text(.weekNumber) == "Week 52")
+        #expect(text(.weekNumber, Locale(identifier: "de_DE")) == "KW 52")
+        #expect(text(.weekdayDayMonthYear).contains("2026"))
+        #expect(text(.dayMonth).contains("December") && !text(.dayMonth).contains("Tuesday"))
+    }
+
+    @Test func everyFormatHasText() {
+        for format in DateTextFormat.allCases {
+            #expect(!text(format).isEmpty)
+        }
+    }
+
+    @Test func snapshotUsesItsFormat() throws {
+        let snapshot = TextSnapshot(
+            id: UUID(), name: "Date", text: "", width: 4, height: 2, font: .standard, textSize: 12,
+            colorHex: "", isBold: false, isItalic: false, alignment: .leading, kind: .date, dateFormat: .iso
+        )
+        let decoded = try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(decoded.dateFormat == .iso)
+        // Older date components without a format keep "Monday, 21 December".
+        var old = snapshot
+        old.dateFormat = nil
+        #expect(old.style(at: tuesday).text == DateTextFormat.weekdayDayMonth.text(for: tuesday))
+    }
+}

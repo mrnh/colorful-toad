@@ -17,6 +17,7 @@ struct TextEditorView: View {
     @State private var size: EntryContainerSize
     @State private var style: TextStyle
     @State private var weather: WeatherOptions
+    @State private var dateFormat: DateTextFormat
     @FocusState private var isNameFocused: Bool
 
     init(component: TextComponent?, kind: TextKind = .text, nextSortIndex: Int) {
@@ -26,6 +27,7 @@ struct TextEditorView: View {
         _name = State(initialValue: component?.name ?? (kind == .text ? "" : kind.displayName))
         _size = State(initialValue: component?.size ?? EntryContainerSize(width: kind == .weather ? 6 : 4, height: 2))
         _weather = State(initialValue: component?.weather ?? WeatherOptions())
+        _dateFormat = State(initialValue: component?.dateFormat ?? .weekdayDayMonth)
         _style = State(initialValue: component?.style ?? TextStyle(text: ""))
     }
 
@@ -35,7 +37,8 @@ struct TextEditorView: View {
             text: style.text.isEmpty ? "Text" : style.text,
             width: size.width, height: size.height, font: style.font, textSize: style.textSize,
             colorHex: style.colorHex, isBold: style.isBold, isItalic: style.isItalic, alignment: style.alignment,
-            kind: kind, weather: kind == .weather ? weather : nil
+            kind: kind, weather: kind == .weather ? weather : nil,
+            dateFormat: kind == .date ? dateFormat : nil
         )
     }
 
@@ -62,6 +65,20 @@ struct TextEditorView: View {
 
                 if kind == .weather {
                     WeatherOptionsSections(options: $weather)
+                }
+
+                if kind == .date {
+                    Section {
+                        Picker("Format", selection: $dateFormat) {
+                            ForEach(DateTextFormat.allCases) { format in
+                                Text(format.text(for: .now)).tag(format)
+                            }
+                        }
+                    } header: {
+                        Text("Date")
+                    } footer: {
+                        Text("Names of days and months follow your iPhone's language.")
+                    }
                 }
 
                 TextStyleSections(
@@ -111,6 +128,7 @@ struct TextEditorView: View {
         target.style = style
         target.kind = kind
         if kind == .weather { target.weather = weather }
+        if kind == .date { target.dateFormat = dateFormat }
         if component == nil { modelContext.insert(target) }
         // Write now: autosave can lose the change if the app is closed right after.
         try? modelContext.save()

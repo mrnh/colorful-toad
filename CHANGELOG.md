@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.25.0] - 2026-12-22 (build 59)
+
+- Date component: 12 date formats to choose from, e.g. “Tue, 22.12.26”, “22.12.2026”, “22 Dec”, “Tuesday”, “2026-12-22”, “Week 52”
+
 ## [0.24.1] - 2026-12-22 (build 58)
 
 - Components tab: each category has its own + (Habits, Text, Intelligent Components with Date/Weather) instead of one + for all; empty categories stay visible

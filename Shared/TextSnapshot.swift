@@ -72,13 +72,15 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var kind: TextKind
     /// Settings of a weather component; `nil` for other kinds.
     var weather: WeatherOptions?
+    /// How a date component writes the date; `nil` = the original "Monday, 21 December".
+    var dateFormat: DateTextFormat?
     /// See `WidgetGuides.gridVersion`.
     var gridVersion = WidgetGuides.gridVersion
 
     init(
         id: UUID, name: String, text: String, width: Int, height: Int, font: WidgetFontStyle,
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
-        kind: TextKind = .text, weather: WeatherOptions? = nil
+        kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil
     ) {
         self.id = id
         self.name = name
@@ -93,10 +95,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.alignment = alignment
         self.kind = kind
         self.weather = weather
+        self.dateFormat = dateFormat
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, gridVersion
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, gridVersion
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -115,6 +118,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         alignment = try c.decode(TextAlignmentOption.self, forKey: .alignment)
         kind = (try? c.decodeIfPresent(TextKind.self, forKey: .kind)) ?? .text
         weather = try? c.decodeIfPresent(WeatherOptions.self, forKey: .weather)
+        dateFormat = try? c.decodeIfPresent(DateTextFormat.self, forKey: .dateFormat)
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)
@@ -131,7 +135,9 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     /// The style with the text that is shown at `date`.
     func style(at date: Date) -> TextStyle {
         var style = style
-        style.text = kind.text(custom: text, at: date)
+        style.text = kind == .date
+            ? (dateFormat ?? .weekdayDayMonth).text(for: date)
+            : kind.text(custom: text, at: date)
         return style
     }
 }
@@ -167,6 +173,7 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The original date format, "Monday, 21 December".
     static func dateText(_ date: Date, locale: Locale = .current) -> String {
         date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
     }
@@ -293,5 +300,59 @@ extension EnvironmentValues {
     var widgetComponents: WidgetComponents {
         get { self[WidgetComponentsKey.self] }
         set { self[WidgetComponentsKey.self] = newValue }
+    }
+}
+
+/// How a date component writes the date. Day and month names follow the iPhone's language;
+/// the numeric formats are fixed (day.month.year).
+enum DateTextFormat: String, Codable, CaseIterable, Identifiable, Sendable {
+    case weekdayDayMonth          // Monday, 21 December
+    case weekdayDayMonthYear      // Monday, 21 December 2026
+    case shortWeekdayNumeric      // Mon, 21.12.26
+    case shortWeekdayDayMonth     // Mon, 21 Dec
+    case numeric                  // 21.12.26
+    case numericFullYear          // 21.12.2026
+    case dayMonth                 // 21 December
+    case shortDayMonth            // 21 Dec
+    case weekday                  // Monday
+    case shortWeekday             // Mon
+    case iso                      // 2026-12-21
+    case weekNumber               // Week 52 / KW 52
+
+    var id: String { rawValue }
+
+    func text(for date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        switch self {
+        case .weekdayDayMonth:
+            return date.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).weekday(.wide).day().month(.wide))
+        case .weekdayDayMonthYear:
+            return date.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).weekday(.wide).day().month(.wide).year())
+        case .shortWeekdayDayMonth:
+            return date.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).weekday(.abbreviated).day().month(.abbreviated))
+        case .dayMonth:
+            return date.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).day().month(.wide))
+        case .shortDayMonth:
+            return date.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).day().month(.abbreviated))
+        case .shortWeekdayNumeric: return pattern("EEE, dd.MM.yy", date, locale, timeZone)
+        case .numeric: return pattern("dd.MM.yy", date, locale, timeZone)
+        case .numericFullYear: return pattern("dd.MM.yyyy", date, locale, timeZone)
+        case .weekday: return pattern("EEEE", date, locale, timeZone)
+        case .shortWeekday: return pattern("EEE", date, locale, timeZone)
+        case .iso: return pattern("yyyy-MM-dd", date, locale, timeZone)
+        case .weekNumber:
+            var calendar = Calendar(identifier: .iso8601)
+            calendar.timeZone = timeZone
+            let week = calendar.component(.weekOfYear, from: date)
+            return locale.language.languageCode?.identifier == "de" ? "KW \(week)" : "Week \(week)"
+        }
+    }
+
+    private func pattern(_ format: String, _ date: Date, _ locale: Locale, _ timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.dateFormat = format
+        return formatter.string(from: date)
     }
 }

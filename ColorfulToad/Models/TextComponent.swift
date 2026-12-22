@@ -30,10 +30,17 @@ final class TextComponent {
     var kindName: String = TextKind.text.rawValue
     /// Settings of a weather component as JSON (`WeatherOptions`); empty for other kinds.
     var weatherJSON: String = ""
+    /// Raw value of `DateTextFormat` for date components; empty = the original format.
+    var dateFormatName: String = ""
 
     var kind: TextKind {
         get { TextKind(rawValue: kindName) ?? .text }
         set { kindName = newValue.rawValue }
+    }
+
+    var dateFormat: DateTextFormat {
+        get { DateTextFormat(rawValue: dateFormatName) ?? .weekdayDayMonth }
+        set { dateFormatName = newValue.rawValue }
     }
 
     var weather: WeatherOptions {
@@ -90,7 +97,8 @@ final class TextComponent {
             id: componentID, name: name, text: text, width: size.width, height: size.height,
             font: font, textSize: textSize, colorHex: colorHex,
             isBold: isBold, isItalic: isItalic, alignment: alignment, kind: kind,
-            weather: kind == .weather ? weather : nil
+            weather: kind == .weather ? weather : nil,
+            dateFormat: kind == .date ? dateFormat : nil
         )
     }
 
@@ -107,5 +115,6 @@ final class TextComponent {
         alignmentName = other.alignmentName
         kindName = other.kindName
         weatherJSON = other.weatherJSON
+        dateFormatName = other.dateFormatName
     }
 }
