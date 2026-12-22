@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.24.1] - 2026-12-22 (build 58)
+
+- Components tab: each category has its own + (Habits, Text, Intelligent Components with Date/Weather) instead of one + for all; empty categories stay visible
+
 ## [0.24.0] - 2026-12-21 (build 57)
 
 - Widget grid has 20 × 8 cells: four more columns on the right; cells are narrower, positions and sizes in cells stay the same

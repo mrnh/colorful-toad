@@ -45,56 +45,67 @@ struct ComponentsView: View {
     var body: some View {
         NavigationStack {
             List {
-                if !entries.isEmpty {
-                    Section {
-                        if showsHabits {
-                            ForEach(entries) { entry in
-                                habitRow(entry)
-                            }
-                            // Delete and reorder only in edit mode: no swipe-to-delete, no long-press drag.
-                            .onDelete(perform: isEditing ? askToDeleteHabit : nil)
-                            .onMove(perform: isEditing ? moveHabits : nil)
+                // Every section stays visible, so its + is always there.
+                Section {
+                    if showsHabits && entries.isEmpty {
+                        emptyHint("No habits yet.")
+                    }
+                    if showsHabits {
+                        ForEach(entries) { entry in
+                            habitRow(entry)
                         }
-                    } header: {
-                        SectionToggleHeader(title: "Habits", count: entries.count, isExpanded: $showsHabits)
+                        // Delete and reorder only in edit mode: no swipe-to-delete, no long-press drag.
+                        .onDelete(perform: isEditing ? askToDeleteHabit : nil)
+                        .onMove(perform: isEditing ? moveHabits : nil)
+                    }
+                } header: {
+                    SectionToggleHeader(title: "Habits", count: entries.count, isExpanded: $showsHabits) {
+                        addButton("Add Habit") { isAddingEntry = true }
                     }
                 }
 
-                if !plainTexts.isEmpty {
-                    Section {
-                        if showsTexts {
-                            ForEach(plainTexts) { text in
-                                textRow(text)
-                            }
-                            .onDelete(perform: isEditing ? askToDeleteText : nil)
-                            .onMove(perform: isEditing ? moveTexts : nil)
+                Section {
+                    if showsTexts && plainTexts.isEmpty {
+                        emptyHint("No texts yet.")
+                    }
+                    if showsTexts {
+                        ForEach(plainTexts) { text in
+                            textRow(text)
                         }
-                    } header: {
-                        SectionToggleHeader(title: "Text", count: plainTexts.count, isExpanded: $showsTexts)
+                        .onDelete(perform: isEditing ? askToDeleteText : nil)
+                        .onMove(perform: isEditing ? moveTexts : nil)
+                    }
+                } header: {
+                    SectionToggleHeader(title: "Text", count: plainTexts.count, isExpanded: $showsTexts) {
+                        addButton("Add Text") { isAddingText = true }
                     }
                 }
 
-                // Components whose content comes from the phone (for now: the date).
-                if !intelligentTexts.isEmpty {
-                    Section {
-                        if showsIntelligent {
-                            ForEach(intelligentTexts) { text in
-                                textRow(text)
-                            }
-                            .onDelete(perform: isEditing ? askToDeleteIntelligent : nil)
-                            .onMove(perform: isEditing ? moveIntelligent : nil)
+                // Components whose content comes from the phone: date and weather.
+                Section {
+                    if showsIntelligent && intelligentTexts.isEmpty {
+                        emptyHint("No intelligent components yet.")
+                    }
+                    if showsIntelligent {
+                        ForEach(intelligentTexts) { text in
+                            textRow(text)
                         }
-                    } header: {
-                        SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count, isExpanded: $showsIntelligent)
+                        .onDelete(perform: isEditing ? askToDeleteIntelligent : nil)
+                        .onMove(perform: isEditing ? moveIntelligent : nil)
+                    }
+                } header: {
+                    SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count, isExpanded: $showsIntelligent) {
+                        // Two kinds here, so + asks which one.
+                        Menu {
+                            Button("Date", systemImage: "calendar") { isAddingDate = true }
+                            Button("Weather", systemImage: "cloud.sun") { isAddingWeather = true }
+                        } label: {
+                            addLabel("Add Intelligent Component")
+                        }
                     }
                 }
             }
             .environment(\.editMode, $editMode)
-            .overlay {
-                if isEmpty {
-                    ContentUnavailableView("No components yet", systemImage: "square.on.square", description: Text("Tap + to add a habit, a text, the date or the weather."))
-                }
-            }
             .frogTitle("Components")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -103,14 +114,6 @@ struct ComponentsView: View {
                             withAnimation { editMode = isEditing ? .inactive : .active }
                         }
                         .fontWeight(isEditing ? .semibold : .regular)
-                    }
-                    Menu {
-                        Button("Habit", systemImage: "checklist") { isAddingEntry = true }
-                        Button("Text", systemImage: "textformat") { isAddingText = true }
-                        Button("Date", systemImage: "calendar") { isAddingDate = true }
-                        Button("Weather", systemImage: "cloud.sun") { isAddingWeather = true }
-                    } label: {
-                        Label("Add Component", systemImage: "plus")
                     }
                 }
             }
@@ -225,6 +228,24 @@ struct ComponentsView: View {
         }
     }
 
+    /// The + at the right of a section title.
+    private func addButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { addLabel(title) }
+    }
+
+    private func addLabel(_ title: String) -> some View {
+        Image(systemName: "plus")
+            .font(.body.weight(.semibold))
+            .frame(minWidth: 32, minHeight: 32)
+            .contentShape(.rect)
+            .accessibilityLabel(title)
+    }
+
+    private func emptyHint(_ text: String) -> some View {
+        Text(text)
+            .foregroundStyle(.secondary)
+    }
+
     /// A pill with the habit's status ("Open" gray, "Done" green); tapping it switches.
     private func statusFlag(_ entry: ListEntry) -> some View {
         let isDone = components.isDone(entry.habitID)
@@ -304,12 +325,23 @@ struct ComponentsView: View {
 }
 
 /// Section title that collapses or expands its section; shows how many items are hidden.
-struct SectionToggleHeader: View {
+struct SectionToggleHeader<Accessory: View>: View {
     let title: String
     let count: Int
     @Binding var isExpanded: Bool
+    /// Shown at the far right, outside the collapse button (e.g. a + to add an item).
+    @ViewBuilder var accessory: Accessory
 
     var body: some View {
+        HStack(spacing: 8) {
+            toggle
+            accessory
+                .buttonStyle(.borderless)
+                .textCase(nil)
+        }
+    }
+
+    private var toggle: some View {
         Button {
             withAnimation { isExpanded.toggle() }
         } label: {
@@ -375,4 +407,10 @@ struct TextComponentIcon: View {
         .modelContainer(for: [ListEntry.self, TextComponent.self], inMemory: true)
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
+}
+
+extension SectionToggleHeader where Accessory == EmptyView {
+    init(title: String, count: Int, isExpanded: Binding<Bool>) {
+        self.init(title: title, count: count, isExpanded: isExpanded) { EmptyView() }
+    }
 }
