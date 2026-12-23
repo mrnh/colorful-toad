@@ -235,10 +235,16 @@ struct WidgetComponents: Equatable, Sendable {
     var date: Date = .now
     /// Cached forecasts by `WeatherLocation.key`.
     var weather: [String: WeatherForecast] = [:]
+    /// GitHub contribution statuses by normalized username.
+    var github: [String: GitHubStatus] = [:]
 
     /// Whether the habit `id` is done at `date`. Texts have no status.
     func isDone(_ id: UUID) -> Bool {
-        habits[id]?.isDone(lastDone: lastDone[id], at: date) ?? false
+        guard let habit = habits[id] else { return false }
+        if let username = habit.githubUsername, habit.isGitHub {
+            return github[GitHubContributions.normalized(username)]?.didContribute(on: date) ?? false
+        }
+        return habit.isDone(lastDone: lastDone[id], at: date)
     }
 
     /// The tile size in grid cells, or `nil` if the component was deleted.
@@ -254,7 +260,8 @@ struct WidgetComponents: Equatable, Sendable {
     static func loadSaved(at date: Date = .now) -> WidgetComponents {
         WidgetComponents(
             habits: HabitSnapshotStorage.load().byID, texts: TextSnapshotStorage.load().byID,
-            lastDone: HabitStatusStorage.load(), date: date, weather: WeatherStorage.load()
+            lastDone: HabitStatusStorage.load(), date: date, weather: WeatherStorage.load(),
+            github: GitHubStatusStorage.load()
         )
     }
 

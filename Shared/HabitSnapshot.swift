@@ -30,6 +30,11 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     var shapeHeight: Double
     /// See `WidgetGuides.gridVersion`.
     var gridVersion = WidgetGuides.gridVersion
+    /// Set for a GitHub component: the status comes from this user's contribution calendar
+    /// (done when there is a contribution today), not from taps. `nil` for normal habits.
+    var githubUsername: String?
+
+    var isGitHub: Bool { githubUsername.map { !$0.isEmpty } ?? false }
     /// Rounded corners in points at widget size (not for circles).
     var cornerRadius: Double
 
@@ -50,7 +55,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         width: Int, height: Int, recurrence: Recurrence = .default, resetMinutes: Int = 0,
         iconColorHex: String = HabitSnapshot.defaultIconColorHex, shapeScale: Double = HabitSnapshot.defaultShapeScale,
         iconScale: Double = 1, label: HabitLabel? = nil, shapeWidth: Double = 0, shapeHeight: Double = 0,
-        cornerRadius: Double = HabitSnapshot.defaultCornerRadius
+        cornerRadius: Double = HabitSnapshot.defaultCornerRadius, githubUsername: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -68,11 +73,12 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.shapeWidth = shapeWidth
         self.shapeHeight = shapeHeight
         self.cornerRadius = cornerRadius
+        self.githubUsername = githubUsername
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, iconName, shapeName, colorHex, width, height, recurrence, resetMinutes
-        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius, gridVersion
+        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius, gridVersion, githubUsername
     }
 
     /// Tolerates files written before habits had a status (0.12/0.13).
@@ -94,6 +100,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         shapeWidth = try c.decodeIfPresent(Double.self, forKey: .shapeWidth) ?? 0
         shapeHeight = try c.decodeIfPresent(Double.self, forKey: .shapeHeight) ?? 0
         cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? Self.defaultCornerRadius
+        githubUsername = try? c.decodeIfPresent(String.self, forKey: .githubUsername)
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)

@@ -35,9 +35,18 @@ struct Provider: AppIntentTimelineProvider {
         guard let design = first.design else { return Timeline(entries: [first], policy: .never) }
         let ids = design.tiles.map(\.componentID)
 
-        // Weather: fetch what's out of date, then come back after the refresh interval.
+        // Weather and GitHub: fetch what's out of date, then come back after the refresh interval.
         let weatherLocations = ids.compactMap { first.components.texts[$0]?.weather?.location }
+        let githubUsers = ids.compactMap { first.components.habits[$0]?.githubUsername }.filter { !$0.isEmpty }
         var nextWeatherRefresh: Date?
+        if !githubUsers.isEmpty {
+            let updated = await GitHubUpdater.update(githubUsers, in: first.components.github, now: now)
+            if updated != first.components.github {
+                try? GitHubStatusStorage.save(updated)
+                first.components.github = updated
+            }
+            nextWeatherRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
+        }
         if !weatherLocations.isEmpty {
             WeatherLocationReader.saveWidgetLocationIfAllowed()
             let updated = await WeatherUpdater.update(weatherLocations, in: first.components.weather, now: now)

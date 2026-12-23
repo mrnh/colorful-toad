@@ -36,9 +36,9 @@ struct SettingsView: View {
                 }
                 Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
             } header: {
-                Text("Weather")
+                Text("Weather and GitHub")
             } footer: {
-                Text("iOS decides when widgets may update and can delay a refresh. The app always loads fresh weather when it opens.")
+                Text("How often weather and GitHub components are checked. iOS decides when widgets may update and can delay a refresh. The app checks again whenever it opens.")
             }
 
             Section {

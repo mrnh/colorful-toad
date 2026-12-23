@@ -94,7 +94,12 @@ struct ToggleHabitIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         if let id = UUID(uuidString: habitID),
            let habit = HabitSnapshotStorage.load().first(where: { $0.id == id }) {
-            try HabitStatusStorage.toggle(habit)
+            if let username = habit.githubUsername, habit.isGitHub {
+                // GitHub decides; a tap only checks again.
+                await GitHubUpdater.checkNow(username)
+            } else {
+                try HabitStatusStorage.toggle(habit)
+            }
         }
         return .result()
     }

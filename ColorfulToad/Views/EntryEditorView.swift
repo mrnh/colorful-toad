@@ -11,7 +11,11 @@ struct EntryEditorView: View {
     @Environment(\.dismiss) private var dismiss
 
     let entry: ListEntry?
+    /// A GitHub component: a username instead of the status reset; GitHub decides the status.
+    let isGitHub: Bool
     let nextSortIndex: Int
+    @Environment(GitHubModel.self) private var github
+    @State private var githubUsername: String
 
     @State private var title: String
     @State private var size: EntryContainerSize
@@ -34,10 +38,12 @@ struct EntryEditorView: View {
     @State private var isPickingIcon = false
     @FocusState private var isTitleFocused: Bool
 
-    init(entry: ListEntry?, nextSortIndex: Int) {
+    init(entry: ListEntry?, isGitHub: Bool = false, nextSortIndex: Int) {
+        self.isGitHub = entry?.isGitHub ?? isGitHub
+        _githubUsername = State(initialValue: entry?.githubUsername ?? "")
         self.entry = entry
         self.nextSortIndex = nextSortIndex
-        _title = State(initialValue: entry?.title ?? "")
+        _title = State(initialValue: entry?.title ?? (isGitHub ? "GitHub" : ""))
         _size = State(initialValue: entry?.containerSize ?? EntryContainerSize(width: 2, height: 2))
         _iconName = State(initialValue: entry?.iconName ?? EntryIcons.default)
         _iconColor = State(initialValue: HexColor.color(from: entry?.iconColorHex ?? HabitSnapshot.defaultIconColorHex))
@@ -62,8 +68,30 @@ struct EntryEditorView: View {
             colorHex: HexColor.string(from: shapeColor), width: size.width, height: size.height,
             iconColorHex: HexColor.string(from: iconColor), shapeScale: shapeScale, iconScale: iconScale,
             label: showsText ? HabitLabel(position: textPosition, style: textStyle, coversIcon: textCoversIcon) : nil,
-            shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius
+            shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius,
+            githubUsername: isGitHub ? githubUsername : nil
         )
+    }
+
+    /// Username, and when GitHub was last checked for it.
+    private var githubSection: some View {
+        Section {
+            TextField("GitHub username", text: $githubUsername)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+            if !githubUsername.isEmpty {
+                LabeledContent("Status", value: GitHubCheckText.text(github.status(for: githubUsername)))
+            }
+        } header: {
+            Text("GitHub")
+        } footer: {
+            if !githubUsername.isEmpty && !GitHubContributions.isValid(githubUsername) {
+                Text("That isn't a valid GitHub username.")
+            } else {
+                Text("Done as soon as the contribution calendar on this user's GitHub profile shows a contribution today. Resets every day at midnight. Tapping the status only checks again.")
+            }
+        }
     }
 
     var body: some View {
@@ -87,7 +115,11 @@ struct EntryEditorView: View {
                 shapeSection
                 textSection
 
-                TimePeriodSection(schedule: $schedule, accent: shapeColor)
+                if isGitHub {
+                    githubSection
+                } else {
+                    TimePeriodSection(schedule: $schedule, accent: shapeColor)
+                }
             }
             .scrollDismissesKeyboard(.interactively)
             // The preview stays pinned under the title bar; the form scrolls underneath.
@@ -98,7 +130,7 @@ struct EntryEditorView: View {
             .sheet(isPresented: $isPickingMoreShapes) {
                 MoreShapesSheet(selection: $shape, color: shapeColor)
             }
-            .navigationTitle(entry == nil ? "New Entry" : "Edit Entry")
+            .navigationTitle(isGitHub ? (entry == nil ? "New GitHub" : "Edit GitHub") : (entry == nil ? "New Entry" : "Edit Entry"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -106,7 +138,8 @@ struct EntryEditorView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
-                        .disabled(EntryOrdering.normalizedTitle(title) == nil || schedule.recurrence == nil)
+                        .disabled(EntryOrdering.normalizedTitle(title) == nil || schedule.recurrence == nil
+                                  || (isGitHub && !GitHubContributions.isValid(githubUsername)))
                 }
             }
             // While the keyboard is open, a swipe down closes only the keyboard (via the form's
@@ -114,7 +147,7 @@ struct EntryEditorView: View {
             .interactiveDismissDisabled(isTitleFocused)
             .onAppear {
                 // Only a new entry starts with the keyboard open.
-                if entry == nil { isTitleFocused = true }
+                if entry == nil && !isGitHub { isTitleFocused = true }
             }
         }
     }
@@ -323,6 +356,11 @@ struct EntryEditorView: View {
         target.textStyle = textStyle
         target.recurrence = recurrence
         target.resetMinutes = schedule.resetMinutes
+        if isGitHub {
+            target.githubUsername = GitHubContributions.normalized(githubUsername)
+            target.recurrence = .daily
+            target.resetMinutes = 0
+        }
         if entry == nil { modelContext.insert(target) }
         // Write now: autosave can lose the change if the app is closed right after.
         try? modelContext.save()
@@ -612,4 +650,5 @@ struct ScaleSlider: View {
 #Preview {
     EntryEditorView(entry: nil, nextSortIndex: 0)
         .modelContainer(for: ListEntry.self, inMemory: true)
+        .environment(GitHubModel())
 }

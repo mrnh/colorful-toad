@@ -6,6 +6,7 @@ struct ColorfulToadApp: App {
     @State private var widgetDesigns = WidgetDesignsModel()
     @State private var habitStatus = HabitStatusModel()
     @State private var weather = WeatherModel()
+    @State private var github = GitHubModel()
     @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer
 
@@ -25,6 +26,7 @@ struct ColorfulToadApp: App {
                 .environment(widgetDesigns)
                 .environment(habitStatus)
                 .environment(weather)
+                .environment(github)
         }
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in

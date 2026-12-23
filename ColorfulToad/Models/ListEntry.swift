@@ -33,6 +33,8 @@ final class ListEntry {
     /// Stretched circle/rectangle size in grid cells; 0 = square (see `HabitSnapshot.shapeWidth`).
     var shapeWidth: Double = 0
     var shapeHeight: Double = 0
+    /// Set for a GitHub component (see `HabitSnapshot.githubUsername`); empty for normal habits.
+    var githubUsername: String = ""
     /// Rounded corners in points at widget size (not for circles).
     var cornerRadius: Double = HabitSnapshot.defaultCornerRadius
     /// Top/bottom text lies over the shape instead of shrinking it.
@@ -101,6 +103,8 @@ final class ListEntry {
         }
     }
 
+    var isGitHub: Bool { !githubUsername.isEmpty }
+
     var label: HabitLabel? {
         showsText ? HabitLabel(position: textPosition, style: textStyle, coversIcon: textCoversIcon) : nil
     }
@@ -124,9 +128,11 @@ final class ListEntry {
         HabitSnapshot(
             id: habitID, title: title, iconName: iconName, shapeName: shapeName,
             colorHex: colorHex, width: containerSize.width, height: containerSize.height,
-            recurrence: recurrence, resetMinutes: resetMinutes,
+            // GitHub components reset daily at midnight, whatever was stored.
+            recurrence: isGitHub ? .daily : recurrence, resetMinutes: isGitHub ? 0 : resetMinutes,
             iconColorHex: iconColorHex, shapeScale: shapeScale, iconScale: iconScale, label: label,
-            shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius
+            shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius,
+            githubUsername: isGitHub ? githubUsername : nil
         )
     }
 }

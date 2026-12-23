@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.27.0] - 2026-12-23 (build 61)
+
+- GitHub component under Intelligent Components: a habit whose status comes from a user's GitHub contribution calendar (done when today has a contribution), resets daily at midnight, shows when it was last checked; tapping the status checks again
+
 ## [0.26.0] - 2026-12-23 (build 60)
 
 - Your own icons: add pictures from Photos or Files in the icon picker (“Your icons”), use them for habits in the app and on widgets in their own colors; touch and hold to delete

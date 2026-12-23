@@ -34,6 +34,7 @@ enum EntryOrdering {
             recurrence: entry.recurrence
         )
         copy.containerSize = entry.containerSize
+        copy.githubUsername = entry.githubUsername
         copy.resetMinutes = entry.resetMinutes
         copy.copyLook(from: entry)
         return copy

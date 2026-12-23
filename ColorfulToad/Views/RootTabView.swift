@@ -10,6 +10,7 @@ struct RootTabView: View {
     @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
     @Environment(HabitStatusModel.self) private var habitStatus
     @Environment(WeatherModel.self) private var weather
+    @Environment(GitHubModel.self) private var github
     /// The moment statuses are shown for; moves forward at each habit's reset time.
     @State private var statusDate = Date.now
     @Environment(\.scenePhase) private var scenePhase
@@ -22,8 +23,14 @@ struct RootTabView: View {
     private var components: WidgetComponents {
         WidgetComponents(
             habits: habitSnapshots.byID, texts: textSnapshots.byID,
-            lastDone: habitStatus.lastDone, date: statusDate, weather: weather.forecasts
+            lastDone: habitStatus.lastDone, date: statusDate, weather: weather.forecasts,
+            github: github.statuses
         )
+    }
+
+    /// The users of the GitHub components.
+    private var githubUsers: [String] {
+        habitSnapshots.compactMap(\.githubUsername).filter { !$0.isEmpty }
     }
 
     /// The places the weather components show.
@@ -79,11 +86,15 @@ struct RootTabView: View {
             if phase == .active {
                 statusDate = .now
                 Task { await weather.refresh(weatherLocations) }
+                Task { await github.refresh(githubUsers) }
             }
         }
         // New or changed weather components get their forecast right away.
         .task(id: weatherLocations) {
             await weather.refresh(weatherLocations)
+        }
+        .task(id: githubUsers) {
+            await github.refresh(githubUsers)
         }
         .onChange(of: textSnapshots, initial: true) { _, newValue in
             try? TextSnapshotStorage.save(newValue)
@@ -98,4 +109,5 @@ struct RootTabView: View {
         .environment(WidgetDesignsModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-designs.json")))
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
+        .environment(GitHubModel())
 }

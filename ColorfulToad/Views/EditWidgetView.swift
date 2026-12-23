@@ -65,7 +65,10 @@ private struct EditWidgetForm: View {
         self.onChange = onChange
     }
 
-    @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
+    @Query(sort: \ListEntry.sortIndex) private var allEntries: [ListEntry]
+    /// Normal habits; GitHub components are under Intelligent Components.
+    private var entries: [ListEntry] { allEntries.filter { !$0.isGitHub } }
+    private var githubEntries: [ListEntry] { allEntries.filter(\.isGitHub) }
     @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
     @Environment(\.widgetComponents) private var components
 
@@ -78,6 +81,29 @@ private struct EditWidgetForm: View {
 
     private var plainTexts: [TextComponent] { texts.filter { $0.kind == .text } }
     private var intelligentTexts: [TextComponent] { texts.filter { $0.kind.isIntelligent } }
+
+    /// Habits (normal or GitHub) to drag onto the widget. All items share one list row, and a
+    /// list row only lets its first SwiftUI .onDrag start; a UIKit drag per item works for all.
+    private func habitSources(_ list: [ListEntry]) -> some View {
+        FlowLayout(spacing: 12) {
+            ForEach(list) { entry in
+                let habit = entry.snapshot
+                ComponentSourceItem(name: habit.title, width: habit.width, height: habit.height, cellSize: cellSize) {
+                    HabitTileView(habit: habit, showsOutline: true)
+                }
+                .overlay {
+                    TileDragHandle(
+                        begin: { startDrag(.component(habit.id)) },
+                        end: { dragEnded(.component(habit.id)) },
+                        preview: dragPreview(width: habit.width, height: habit.height) {
+                            HabitTileView(habit: habit)
+                        }
+                    )
+                }
+            }
+        }
+        .padding(.vertical, 6)
+    }
 
     /// Text components (plain or date) to drag onto the widget, one UIKit drag per item
     /// (see the habits section).
@@ -111,26 +137,7 @@ private struct EditWidgetForm: View {
                         Text("Add habits on the Components tab first.")
                             .foregroundStyle(.secondary)
                     } else {
-                        FlowLayout(spacing: 12) {
-                            ForEach(entries) { entry in
-                                let habit = entry.snapshot
-                                ComponentSourceItem(name: habit.title, width: habit.width, height: habit.height, cellSize: cellSize) {
-                                    HabitTileView(habit: habit, showsOutline: true)
-                                }
-                                // All items share one list row, and a list row only lets its
-                                // first SwiftUI .onDrag start; a UIKit drag per item works for all.
-                                .overlay {
-                                    TileDragHandle(
-                                        begin: { startDrag(.component(habit.id)) },
-                                        end: { dragEnded(.component(habit.id)) },
-                                        preview: dragPreview(width: habit.width, height: habit.height) {
-                                            HabitTileView(habit: habit)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                        .padding(.vertical, 6)
+                        habitSources(entries)
                     }
                 }
             } header: {
@@ -152,15 +159,16 @@ private struct EditWidgetForm: View {
 
             Section {
                 if showsIntelligent {
-                    if intelligentTexts.isEmpty {
-                        Text("Add a date or the weather on the Components tab first.")
+                    if intelligentTexts.isEmpty && githubEntries.isEmpty {
+                        Text("Add a date, the weather or GitHub on the Components tab first.")
                             .foregroundStyle(.secondary)
                     } else {
-                        textSources(intelligentTexts)
+                        if !intelligentTexts.isEmpty { textSources(intelligentTexts) }
+                        if !githubEntries.isEmpty { habitSources(githubEntries) }
                     }
                 }
             } header: {
-                SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count, isExpanded: $showsIntelligent)
+                SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count + githubEntries.count, isExpanded: $showsIntelligent)
             } footer: {
                 Text("Touch and hold a component, then drag it onto the widget. Each can be added more than once.")
             }

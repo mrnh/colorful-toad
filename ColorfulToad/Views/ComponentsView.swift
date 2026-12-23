@@ -6,12 +6,14 @@ import SwiftUI
 /// available after tapping Edit.
 struct ComponentsView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \ListEntry.sortIndex) private var entries: [ListEntry]
+    @Query(sort: \ListEntry.sortIndex) private var allEntries: [ListEntry]
     @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
     @Environment(\.widgetComponents) private var components
     @Environment(HabitStatusModel.self) private var habitStatus
+    @Environment(GitHubModel.self) private var github
 
     @State private var isAddingEntry = false
+    @State private var isAddingGitHub = false
     @State private var isAddingText = false
     @State private var isAddingDate = false
     @State private var isAddingWeather = false
@@ -37,7 +39,10 @@ struct ComponentsView: View {
     }
 
     private var isEditing: Bool { editMode.isEditing }
-    private var isEmpty: Bool { entries.isEmpty && texts.isEmpty }
+    private var isEmpty: Bool { allEntries.isEmpty && texts.isEmpty }
+    /// Normal habits; GitHub components are listed under Intelligent Components.
+    private var entries: [ListEntry] { allEntries.filter { !$0.isGitHub } }
+    private var githubEntries: [ListEntry] { allEntries.filter(\.isGitHub) }
     /// Plain texts go to the Text section, date texts (and later other kinds) to Intelligent Components.
     private var plainTexts: [TextComponent] { texts.filter { $0.kind == .text } }
     private var intelligentTexts: [TextComponent] { texts.filter { $0.kind.isIntelligent } }
@@ -83,7 +88,7 @@ struct ComponentsView: View {
 
                 // Components whose content comes from the phone: date and weather.
                 Section {
-                    if showsIntelligent && intelligentTexts.isEmpty {
+                    if showsIntelligent && intelligentTexts.isEmpty && githubEntries.isEmpty {
                         emptyHint("No intelligent components yet.")
                     }
                     if showsIntelligent {
@@ -92,13 +97,19 @@ struct ComponentsView: View {
                         }
                         .onDelete(perform: isEditing ? askToDeleteIntelligent : nil)
                         .onMove(perform: isEditing ? moveIntelligent : nil)
+                        ForEach(githubEntries) { entry in
+                            habitRow(entry)
+                        }
+                        .onDelete(perform: isEditing ? askToDeleteGitHub : nil)
+                        .onMove(perform: isEditing ? moveGitHub : nil)
                     }
                 } header: {
-                    SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count, isExpanded: $showsIntelligent) {
+                    SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count + githubEntries.count, isExpanded: $showsIntelligent) {
                         // Two kinds here, so + asks which one.
                         Menu {
                             Button("Date", systemImage: "calendar") { isAddingDate = true }
                             Button("Weather", systemImage: "cloud.sun") { isAddingWeather = true }
+                            Button("GitHub", systemImage: "chevron.left.forwardslash.chevron.right") { isAddingGitHub = true }
                         } label: {
                             addLabel("Add Intelligent Component")
                         }
@@ -119,6 +130,9 @@ struct ComponentsView: View {
             }
             .sheet(isPresented: $isAddingEntry) {
                 EntryEditorView(entry: nil, nextSortIndex: EntryOrdering.nextSortIndex(after: entries))
+            }
+            .sheet(isPresented: $isAddingGitHub) {
+                EntryEditorView(entry: nil, isGitHub: true, nextSortIndex: EntryOrdering.nextSortIndex(after: githubEntries))
             }
             .sheet(item: $entryBeingEdited) { entry in
                 EntryEditorView(entry: entry, nextSortIndex: entry.sortIndex)
@@ -176,6 +190,13 @@ struct ComponentsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
                         .foregroundStyle(.primary)
+                    if entry.isGitHub {
+                        // When GitHub was last asked, and whether it answered.
+                        Text("@\(entry.githubUsername) · \(GitHubCheckText.text(github.status(for: entry.githubUsername)))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 0)
                 statusFlag(entry)
@@ -250,7 +271,12 @@ struct ComponentsView: View {
     private func statusFlag(_ entry: ListEntry) -> some View {
         let isDone = components.isDone(entry.habitID)
         return Button {
-            habitStatus.toggle(entry.snapshot, now: .now)
+            if entry.isGitHub {
+                // GitHub decides; a tap only checks again.
+                Task { await github.refresh([entry.githubUsername], force: true) }
+            } else {
+                habitStatus.toggle(entry.snapshot, now: .now)
+            }
         } label: {
             Text(isDone ? "Done" : "Open")
                 .font(.caption.weight(.semibold))
@@ -262,7 +288,7 @@ struct ComponentsView: View {
         .buttonStyle(.borderless)
         .accessibilityLabel("Status of \(entry.title)")
         .accessibilityValue(isDone ? "Done" : "Open")
-        .accessibilityHint("Switches between open and done")
+        .accessibilityHint(entry.isGitHub ? "Checks GitHub again" : "Switches between open and done")
     }
 
     /// "2×1" at the far right of a row (hidden in edit mode).
@@ -290,6 +316,15 @@ struct ComponentsView: View {
         if let index = offsets.first { pendingDeletion = .habit(entries[index]) }
     }
 
+    private func askToDeleteGitHub(at offsets: IndexSet) {
+        if let index = offsets.first { pendingDeletion = .habit(githubEntries[index]) }
+    }
+
+    private func moveGitHub(from source: IndexSet, to destination: Int) {
+        EntryOrdering.move(githubEntries, fromOffsets: source, toOffset: destination)
+        try? modelContext.save()
+    }
+
     private func askToDeleteText(at offsets: IndexSet) {
         if let index = offsets.first { pendingDeletion = .text(plainTexts[index]) }
     }
@@ -299,7 +334,7 @@ struct ComponentsView: View {
     }
 
     private func duplicateHabit(_ entry: ListEntry) {
-        modelContext.insert(EntryOrdering.makeDuplicate(of: entry, in: entries))
+        modelContext.insert(EntryOrdering.makeDuplicate(of: entry, in: entry.isGitHub ? githubEntries : entries))
         try? modelContext.save()
     }
 
@@ -400,6 +435,7 @@ struct TextComponentIcon: View {
         .modelContainer(container)
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
+        .environment(GitHubModel())
 }
 
 #Preview("Empty") {
@@ -407,6 +443,7 @@ struct TextComponentIcon: View {
         .modelContainer(for: [ListEntry.self, TextComponent.self], inMemory: true)
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
+        .environment(GitHubModel())
 }
 
 extension SectionToggleHeader where Accessory == EmptyView {
