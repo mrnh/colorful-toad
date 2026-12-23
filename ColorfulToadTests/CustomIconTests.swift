@@ -1,0 +1,53 @@
+import Foundation
+import Testing
+import UIKit
+@testable import ColorfulToad
+
+/// Icons the user adds from Photos or Files.
+struct CustomIconTests {
+    private func tempFolder() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("icons-\(UUID())", isDirectory: true)
+    }
+
+    private func pngData(width: CGFloat, height: CGFloat) -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        }.pngData()!
+    }
+
+    @Test func addedIconIsSmallAndListed() throws {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let name = try CustomIcons.add(pngData(width: 1000, height: 500), in: folder)
+        #expect(CustomIcons.isCustom(name))
+        #expect(CustomIcons.all(in: folder) == [name])
+        let image = try #require(CustomIcons.image(named: name, in: folder))
+        #expect(image.size.width * image.scale == 256)
+        #expect(image.size.height * image.scale == 128)
+    }
+
+    @Test func smallImagesAreNotEnlarged() {
+        let image = UIImage(data: pngData(width: 40, height: 20))!
+        let result = CustomIcons.downscaled(image, maxSide: 256)
+        #expect(result.size == CGSize(width: 40, height: 20))
+    }
+
+    @Test func deleteRemovesTheFile() throws {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let name = try CustomIcons.add(pngData(width: 64, height: 64), in: folder)
+        CustomIcons.delete(name, in: folder)
+        #expect(CustomIcons.all(in: folder).isEmpty)
+        #expect(CustomIcons.image(named: name, in: folder) == nil)
+    }
+
+    @Test func rejectsNonImagesAndForeignNames() {
+        #expect(throws: (any Error).self) { try CustomIcons.add(Data("hello".utf8), in: tempFolder()) }
+        #expect(!CustomIcons.isCustom("star.fill"))
+        #expect(CustomIcons.fileURL(for: "custom:../../secret") == nil)
+        #expect(CustomIcons.fileURL(for: "star.fill") == nil)
+    }
+}

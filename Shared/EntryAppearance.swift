@@ -381,11 +381,13 @@ struct EntryBadge: View {
     private func badge(shape drawn: AnyShape, iconSide: CGFloat, frame: CGSize) -> some View {
         ZStack {
             drawn.fill(color)
-            Image(systemName: iconName)
-                // The triangle's inner circle is centered with a radius of a quarter of the size:
-                // a smaller, centered icon stays inside it.
-                .font(.system(size: max(iconSide * (shape == .triangle ? 0.26 : 0.42) * iconScale, 1), weight: .semibold))
-                .foregroundStyle(iconColor)
+            // The triangle's inner circle is centered with a radius of a quarter of the size:
+            // a smaller, centered icon stays inside it.
+            EntryIconImage(
+                name: iconName,
+                size: max(iconSide * (shape == .triangle ? 0.26 : 0.42) * iconScale, 1),
+                color: iconColor
+            )
         }
         .opacity(isDone ? 0.5 : 1)
         .frame(width: frame.width, height: frame.height)

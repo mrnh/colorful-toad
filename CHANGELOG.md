@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.26.0] - 2026-12-23 (build 60)
+
+- Your own icons: add pictures from Photos or Files in the icon picker (“Your icons”), use them for habits in the app and on widgets in their own colors; touch and hold to delete
+
 ## [0.25.0] - 2026-12-22 (build 59)
 
 - Date component: 12 date formats to choose from, e.g. “Tue, 22.12.26”, “22.12.2026”, “22 Dec”, “Tuesday”, “2026-12-22”, “Week 52”

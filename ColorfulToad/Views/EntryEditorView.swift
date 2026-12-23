@@ -1,6 +1,8 @@
 import SwiftData
+import PhotosUI
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// Sheet to add a new entry (`entry == nil`) or edit an existing one: name, size, icon, shape,
 /// optional text and time period. Nothing is saved until the user taps Save.
@@ -137,9 +139,7 @@ struct EntryEditorView: View {
                     Text("Icon")
                         .foregroundStyle(.primary)
                     Spacer()
-                    Image(systemName: iconName)
-                        .font(.title3)
-                        .foregroundStyle(.primary)
+                    EntryIconImage(name: iconName, size: 20, color: .primary)
                         .frame(width: 36, height: 36)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
@@ -147,7 +147,7 @@ struct EntryEditorView: View {
                 }
             }
             .accessibilityLabel("Icon")
-            .accessibilityValue(iconName)
+            .accessibilityValue(CustomIcons.isCustom(iconName) ? "Your icon" : iconName)
             .accessibilityHint("Opens the icon list")
 
             ScaleSlider(title: "Icon size", value: $iconScale, range: HabitSnapshot.iconScaleRange, defaultValue: 1)
@@ -330,22 +330,32 @@ struct EntryEditorView: View {
     }
 }
 
-/// Overlay with all `EntryIcons`; tapping one picks it and closes the overlay.
+/// Overlay with the user's own icons and all `EntryIcons`; tapping one picks it and closes
+/// the overlay. Own icons are added from Photos or Files and deleted by touching and holding.
 private struct IconPickerSheet: View {
     @Binding var selection: String
     let accent: Color
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
+    @State private var customIcons = CustomIcons.all()
+    @State private var photoItem: PhotosPickerItem?
+    @State private var isImportingFile = false
+    @State private var iconToDelete: String?
+    @State private var addFailed = false
 
     private var icons: [String] { EntryIcons.matching(query) }
+    private let columns = [GridItem(.adaptive(minimum: 48), spacing: 10)]
 
     var body: some View {
         NavigationStack {
             ScrollView {
+                if query.isEmpty {
+                    yourIcons
+                }
                 if icons.isEmpty {
                     ContentUnavailableView.search(text: query)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 48), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(icons, id: \.self) { name in
                         let isOn = name == selection
                         Image(systemName: name)
@@ -354,10 +364,7 @@ private struct IconPickerSheet: View {
                             .foregroundStyle(isOn ? Color.white : Color.primary)
                             .background(isOn ? accent : Color.secondary.opacity(0.12), in: .rect(cornerRadius: 12))
                             .contentShape(.rect)
-                            .onTapGesture {
-                                selection = name
-                                dismiss()
-                            }
+                            .onTapGesture { pick(name) }
                             .accessibilityLabel(name)
                             .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
                     }
@@ -372,8 +379,101 @@ private struct IconPickerSheet: View {
                     Button("Cancel") { dismiss() }
                 }
             }
+            .onChange(of: photoItem) { _, item in
+                guard let item else { return }
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    photoItem = nil
+                    add(data)
+                }
+            }
+            .fileImporter(isPresented: $isImportingFile, allowedContentTypes: [.image]) { result in
+                guard case .success(let url) = result else { return }
+                let isScoped = url.startAccessingSecurityScopedResource()
+                defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+                add(try? Data(contentsOf: url))
+            }
+            .confirmationDialog(
+                "Delete this icon?",
+                isPresented: Binding(get: { iconToDelete != nil }, set: { if !$0 { iconToDelete = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    if let name = iconToDelete {
+                        CustomIcons.delete(name)
+                        customIcons = CustomIcons.all()
+                        if selection == name { selection = EntryIcons.default }
+                    }
+                    iconToDelete = nil
+                }
+            } message: {
+                Text("Habits that use it show a placeholder until you pick another icon.")
+            }
+            .alert("That file isn't an image the app can read.", isPresented: $addFailed) {
+                Button("OK", role: .cancel) {}
+            }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    /// "Your icons": add buttons first, then the icons added so far.
+    private var yourIcons: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Your icons")
+                .font(.headline)
+            LazyVGrid(columns: columns, spacing: 10) {
+                PhotosPicker(selection: $photoItem, matching: .images) {
+                    addTile(systemImage: "photo.badge.plus")
+                }
+                .accessibilityLabel("Add icon from Photos")
+                Button {
+                    isImportingFile = true
+                } label: {
+                    addTile(systemImage: "folder.badge.plus")
+                }
+                .accessibilityLabel("Add icon from Files")
+                ForEach(customIcons, id: \.self) { name in
+                    let isOn = name == selection
+                    EntryIconImage(name: name, size: 26)
+                        .frame(width: 48, height: 48)
+                        .background(isOn ? accent : Color.secondary.opacity(0.12), in: .rect(cornerRadius: 12))
+                        .contentShape(.rect)
+                        .onTapGesture { pick(name) }
+                        .contextMenu {
+                            Button("Delete", systemImage: "trash", role: .destructive) { iconToDelete = name }
+                        }
+                        .accessibilityLabel("Your icon")
+                        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+                }
+            }
+            Text("Touch and hold one of your icons to delete it. They keep their own colors.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .padding([.horizontal, .top])
+    }
+
+    private func addTile(systemImage: String) -> some View {
+        Image(systemName: systemImage)
+            .font(.title3)
+            .frame(width: 48, height: 48)
+            .foregroundStyle(accent)
+            .background(Color.secondary.opacity(0.12), in: .rect(cornerRadius: 12))
+    }
+
+    private func pick(_ name: String) {
+        selection = name
+        dismiss()
+    }
+
+    /// Saves the picked image as a new icon and selects it.
+    private func add(_ data: Data?) {
+        guard let data, let name = try? CustomIcons.add(data) else {
+            addFailed = true
+            return
+        }
+        customIcons = CustomIcons.all()
+        pick(name)
     }
 }
 
