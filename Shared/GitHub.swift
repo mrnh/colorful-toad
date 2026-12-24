@@ -142,12 +142,21 @@ enum GitHubUpdater {
 enum GitHubCheckText {
     static func text(_ status: GitHubStatus?, now: Date = .now, calendar: Calendar = .current) -> String {
         guard let status else { return "Not checked yet" }
-        let time = status.checkedAt.map { checked in
+        return text(checkedAt: status.checkedAt, failed: status.lastCheckFailed, now: now, calendar: calendar)
+    }
+
+    static func text(_ status: DuolingoStatus?, now: Date = .now, calendar: Calendar = .current) -> String {
+        guard let status else { return "Not checked yet" }
+        return text(checkedAt: status.checkedAt, failed: status.lastCheckFailed, now: now, calendar: calendar)
+    }
+
+    static func text(checkedAt: Date?, failed: Bool, now: Date = .now, calendar: Calendar = .current) -> String {
+        let time = checkedAt.map { checked in
             calendar.isDate(checked, inSameDayAs: now)
                 ? checked.formatted(date: .omitted, time: .shortened)
                 : checked.formatted(date: .abbreviated, time: .shortened)
         }
-        switch (status.lastCheckFailed, time) {
+        switch (failed, time) {
         case (false, let time?): return "Checked \(time)"
         case (true, let time?): return "Not reachable · last checked \(time)"
         case (true, nil): return "Not reachable"

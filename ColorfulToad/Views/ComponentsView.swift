@@ -11,9 +11,11 @@ struct ComponentsView: View {
     @Environment(\.widgetComponents) private var components
     @Environment(HabitStatusModel.self) private var habitStatus
     @Environment(GitHubModel.self) private var github
+    @Environment(DuolingoModel.self) private var duolingo
 
     @State private var isAddingEntry = false
-    @State private var isAddingGitHub = false
+    /// GitHub or Duolingo component being added.
+    @State private var addingOnline: OnlineService?
     @State private var isAddingCalendar = false
     @State private var isAddingText = false
     @State private var isAddingDate = false
@@ -41,9 +43,9 @@ struct ComponentsView: View {
 
     private var isEditing: Bool { editMode.isEditing }
     private var isEmpty: Bool { allEntries.isEmpty && texts.isEmpty }
-    /// Normal habits; GitHub components are listed under Intelligent Components.
-    private var entries: [ListEntry] { allEntries.filter { !$0.isGitHub } }
-    private var githubEntries: [ListEntry] { allEntries.filter(\.isGitHub) }
+    /// Normal habits; GitHub and Duolingo components are listed under Intelligent Components.
+    private var entries: [ListEntry] { allEntries.filter { !$0.isOnline } }
+    private var onlineEntries: [ListEntry] { allEntries.filter(\.isOnline) }
     /// Plain texts go to the Text section, date texts (and later other kinds) to Intelligent Components.
     private var plainTexts: [TextComponent] { texts.filter { $0.kind == .text } }
     private var intelligentTexts: [TextComponent] { texts.filter { $0.kind.isIntelligent } }
@@ -89,7 +91,7 @@ struct ComponentsView: View {
 
                 // Components whose content comes from the phone: date and weather.
                 Section {
-                    if showsIntelligent && intelligentTexts.isEmpty && githubEntries.isEmpty {
+                    if showsIntelligent && intelligentTexts.isEmpty && onlineEntries.isEmpty {
                         emptyHint("No intelligent components yet.")
                     }
                     if showsIntelligent {
@@ -98,20 +100,21 @@ struct ComponentsView: View {
                         }
                         .onDelete(perform: isEditing ? askToDeleteIntelligent : nil)
                         .onMove(perform: isEditing ? moveIntelligent : nil)
-                        ForEach(githubEntries) { entry in
+                        ForEach(onlineEntries) { entry in
                             habitRow(entry)
                         }
-                        .onDelete(perform: isEditing ? askToDeleteGitHub : nil)
-                        .onMove(perform: isEditing ? moveGitHub : nil)
+                        .onDelete(perform: isEditing ? askToDeleteOnline : nil)
+                        .onMove(perform: isEditing ? moveOnline : nil)
                     }
                 } header: {
-                    SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count + githubEntries.count, isExpanded: $showsIntelligent) {
+                    SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count + onlineEntries.count, isExpanded: $showsIntelligent) {
                         // Two kinds here, so + asks which one.
                         Menu {
                             Button("Date", systemImage: "calendar") { isAddingDate = true }
                             Button("Weather", systemImage: "cloud.sun") { isAddingWeather = true }
                             Button("Calendar", systemImage: "calendar.day.timeline.left") { isAddingCalendar = true }
-                            Button("GitHub", systemImage: "chevron.left.forwardslash.chevron.right") { isAddingGitHub = true }
+                            Button("GitHub", systemImage: "chevron.left.forwardslash.chevron.right") { addingOnline = .github }
+                            Button("Duolingo", systemImage: "bird") { addingOnline = .duolingo }
                         } label: {
                             addLabel("Add Intelligent Component")
                         }
@@ -136,8 +139,8 @@ struct ComponentsView: View {
             .sheet(isPresented: $isAddingCalendar) {
                 TextEditorView(component: nil, kind: .calendar, nextSortIndex: EntryOrdering.nextSortIndex(after: intelligentTexts))
             }
-            .sheet(isPresented: $isAddingGitHub) {
-                EntryEditorView(entry: nil, isGitHub: true, nextSortIndex: EntryOrdering.nextSortIndex(after: githubEntries))
+            .sheet(item: $addingOnline) { service in
+                EntryEditorView(entry: nil, service: service, nextSortIndex: EntryOrdering.nextSortIndex(after: onlineEntries))
             }
             .sheet(item: $entryBeingEdited) { entry in
                 EntryEditorView(entry: entry, nextSortIndex: entry.sortIndex)
@@ -195,9 +198,9 @@ struct ComponentsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
                         .foregroundStyle(.primary)
-                    if entry.isGitHub {
-                        // When GitHub was last asked, and whether it answered.
-                        Text("@\(entry.githubUsername) · \(GitHubCheckText.text(github.status(for: entry.githubUsername)))")
+                    if let subtitle = onlineSubtitle(entry) {
+                        // When GitHub or Duolingo was last asked, and whether it answered.
+                        Text(subtitle)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -279,10 +282,13 @@ struct ComponentsView: View {
     private func statusFlag(_ entry: ListEntry) -> some View {
         let isDone = components.isDone(entry.habitID)
         return Button {
-            if entry.isGitHub {
-                // GitHub decides; a tap only checks again.
+            switch entry.onlineService {
+            // GitHub or Duolingo decides; a tap only checks again.
+            case .github:
                 Task { await github.refresh([entry.githubUsername], force: true) }
-            } else {
+            case .duolingo:
+                Task { await duolingo.refresh([entry.duolingoUsername], force: true) }
+            case nil:
                 habitStatus.toggle(entry.snapshot, now: .now)
             }
         } label: {
@@ -296,7 +302,21 @@ struct ComponentsView: View {
         .buttonStyle(.borderless)
         .accessibilityLabel("Status of \(entry.title)")
         .accessibilityValue(isDone ? "Done" : "Open")
-        .accessibilityHint(entry.isGitHub ? "Checks GitHub again" : "Switches between open and done")
+        .accessibilityHint(entry.onlineService.map { "Checks \($0.name) again" } ?? "Switches between open and done")
+    }
+
+    /// "@user · Checked 14:32" for GitHub, "@user · 🔥 12 · Checked 14:32" for Duolingo.
+    private func onlineSubtitle(_ entry: ListEntry) -> String? {
+        switch entry.onlineService {
+        case .github:
+            return "@\(entry.githubUsername) · \(GitHubCheckText.text(github.status(for: entry.githubUsername)))"
+        case .duolingo:
+            let status = duolingo.status(for: entry.duolingoUsername)
+            let streak = status.map { "🔥 \($0.streak) · " } ?? ""
+            return "@\(entry.duolingoUsername) · \(streak)\(GitHubCheckText.text(status))"
+        case nil:
+            return nil
+        }
     }
 
     /// "2×1" at the far right of a row (hidden in edit mode).
@@ -324,12 +344,12 @@ struct ComponentsView: View {
         if let index = offsets.first { pendingDeletion = .habit(entries[index]) }
     }
 
-    private func askToDeleteGitHub(at offsets: IndexSet) {
-        if let index = offsets.first { pendingDeletion = .habit(githubEntries[index]) }
+    private func askToDeleteOnline(at offsets: IndexSet) {
+        if let index = offsets.first { pendingDeletion = .habit(onlineEntries[index]) }
     }
 
-    private func moveGitHub(from source: IndexSet, to destination: Int) {
-        EntryOrdering.move(githubEntries, fromOffsets: source, toOffset: destination)
+    private func moveOnline(from source: IndexSet, to destination: Int) {
+        EntryOrdering.move(onlineEntries, fromOffsets: source, toOffset: destination)
         try? modelContext.save()
     }
 
@@ -342,7 +362,7 @@ struct ComponentsView: View {
     }
 
     private func duplicateHabit(_ entry: ListEntry) {
-        modelContext.insert(EntryOrdering.makeDuplicate(of: entry, in: entry.isGitHub ? githubEntries : entries))
+        modelContext.insert(EntryOrdering.makeDuplicate(of: entry, in: entry.isOnline ? onlineEntries : entries))
         try? modelContext.save()
     }
 
@@ -444,6 +464,7 @@ struct TextComponentIcon: View {
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
         .environment(GitHubModel())
+        .environment(DuolingoModel())
         .environment(CalendarModel())
 }
 
@@ -453,6 +474,7 @@ struct TextComponentIcon: View {
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
         .environment(GitHubModel())
+        .environment(DuolingoModel())
         .environment(CalendarModel())
 }
 

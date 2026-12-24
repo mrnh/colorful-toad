@@ -35,6 +35,8 @@ final class ListEntry {
     var shapeHeight: Double = 0
     /// Set for a GitHub component (see `HabitSnapshot.githubUsername`); empty for normal habits.
     var githubUsername: String = ""
+    /// Set for a Duolingo component (see `HabitSnapshot.duolingoUsername`); empty otherwise.
+    var duolingoUsername: String = ""
     /// Rounded corners in points at widget size (not for circles).
     var cornerRadius: Double = HabitSnapshot.defaultCornerRadius
     /// Top/bottom text lies over the shape instead of shrinking it.
@@ -104,6 +106,10 @@ final class ListEntry {
     }
 
     var isGitHub: Bool { !githubUsername.isEmpty }
+    var isDuolingo: Bool { !duolingoUsername.isEmpty }
+    /// GitHub or Duolingo: the status comes from the internet, not from taps.
+    var onlineService: OnlineService? { isGitHub ? .github : (isDuolingo ? .duolingo : nil) }
+    var isOnline: Bool { onlineService != nil }
 
     var label: HabitLabel? {
         showsText ? HabitLabel(position: textPosition, style: textStyle, coversIcon: textCoversIcon) : nil
@@ -128,11 +134,12 @@ final class ListEntry {
         HabitSnapshot(
             id: habitID, title: title, iconName: iconName, shapeName: shapeName,
             colorHex: colorHex, width: containerSize.width, height: containerSize.height,
-            // GitHub components reset daily at midnight, whatever was stored.
-            recurrence: isGitHub ? .daily : recurrence, resetMinutes: isGitHub ? 0 : resetMinutes,
+            // GitHub and Duolingo components reset daily at midnight, whatever was stored.
+            recurrence: isOnline ? .daily : recurrence, resetMinutes: isOnline ? 0 : resetMinutes,
             iconColorHex: iconColorHex, shapeScale: shapeScale, iconScale: iconScale, label: label,
             shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius,
-            githubUsername: isGitHub ? githubUsername : nil
+            githubUsername: isGitHub ? githubUsername : nil,
+            duolingoUsername: isDuolingo ? duolingoUsername : nil
         )
     }
 }

@@ -11,6 +11,7 @@ struct RootTabView: View {
     @Environment(HabitStatusModel.self) private var habitStatus
     @Environment(WeatherModel.self) private var weather
     @Environment(GitHubModel.self) private var github
+    @Environment(DuolingoModel.self) private var duolingo
     @Environment(CalendarModel.self) private var calendar
     /// The moment statuses are shown for; moves forward at each habit's reset time.
     @State private var statusDate = Date.now
@@ -25,7 +26,7 @@ struct RootTabView: View {
         WidgetComponents(
             habits: habitSnapshots.byID, texts: textSnapshots.byID,
             lastDone: habitStatus.lastDone, date: statusDate, weather: weather.forecasts,
-            github: github.statuses, events: calendar.events
+            github: github.statuses, duolingo: duolingo.statuses, events: calendar.events
         )
     }
 
@@ -34,6 +35,11 @@ struct RootTabView: View {
     /// The users of the GitHub components.
     private var githubUsers: [String] {
         habitSnapshots.compactMap(\.githubUsername).filter { !$0.isEmpty }
+    }
+
+    /// The users of the Duolingo components.
+    private var duolingoUsers: [String] {
+        habitSnapshots.compactMap(\.duolingoUsername).filter { !$0.isEmpty }
     }
 
     /// The places the weather components show.
@@ -90,6 +96,7 @@ struct RootTabView: View {
                 statusDate = .now
                 Task { await weather.refresh(weatherLocations) }
                 Task { await github.refresh(githubUsers) }
+                Task { await duolingo.refresh(duolingoUsers) }
                 calendar.reload()
             }
         }
@@ -99,6 +106,9 @@ struct RootTabView: View {
         }
         .task(id: githubUsers) {
             await github.refresh(githubUsers)
+        }
+        .task(id: duolingoUsers) {
+            await duolingo.refresh(duolingoUsers)
         }
         // Calendar components need access; ask once there is one.
         .task(id: hasCalendarComponent) {
@@ -118,5 +128,6 @@ struct RootTabView: View {
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
         .environment(GitHubModel())
+        .environment(DuolingoModel())
         .environment(CalendarModel())
 }

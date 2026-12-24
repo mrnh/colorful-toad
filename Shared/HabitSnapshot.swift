@@ -35,6 +35,12 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     var githubUsername: String?
 
     var isGitHub: Bool { githubUsername.map { !$0.isEmpty } ?? false }
+    /// Set for a Duolingo component: done when this user's streak was extended today.
+    var duolingoUsername: String?
+
+    var isDuolingo: Bool { duolingoUsername.map { !$0.isEmpty } ?? false }
+    /// GitHub or Duolingo: the status comes from the internet, not from taps.
+    var isOnline: Bool { isGitHub || isDuolingo }
     /// Rounded corners in points at widget size (not for circles).
     var cornerRadius: Double
 
@@ -55,7 +61,8 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         width: Int, height: Int, recurrence: Recurrence = .default, resetMinutes: Int = 0,
         iconColorHex: String = HabitSnapshot.defaultIconColorHex, shapeScale: Double = HabitSnapshot.defaultShapeScale,
         iconScale: Double = 1, label: HabitLabel? = nil, shapeWidth: Double = 0, shapeHeight: Double = 0,
-        cornerRadius: Double = HabitSnapshot.defaultCornerRadius, githubUsername: String? = nil
+        cornerRadius: Double = HabitSnapshot.defaultCornerRadius, githubUsername: String? = nil,
+        duolingoUsername: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -74,11 +81,12 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.shapeHeight = shapeHeight
         self.cornerRadius = cornerRadius
         self.githubUsername = githubUsername
+        self.duolingoUsername = duolingoUsername
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, iconName, shapeName, colorHex, width, height, recurrence, resetMinutes
-        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius, gridVersion, githubUsername
+        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius, gridVersion, githubUsername, duolingoUsername
     }
 
     /// Tolerates files written before habits had a status (0.12/0.13).
@@ -101,6 +109,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         shapeHeight = try c.decodeIfPresent(Double.self, forKey: .shapeHeight) ?? 0
         cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? Self.defaultCornerRadius
         githubUsername = try? c.decodeIfPresent(String.self, forKey: .githubUsername)
+        duolingoUsername = try? c.decodeIfPresent(String.self, forKey: .duolingoUsername)
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)

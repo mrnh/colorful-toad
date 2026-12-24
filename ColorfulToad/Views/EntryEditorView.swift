@@ -11,11 +11,13 @@ struct EntryEditorView: View {
     @Environment(\.dismiss) private var dismiss
 
     let entry: ListEntry?
-    /// A GitHub component: a username instead of the status reset; GitHub decides the status.
-    let isGitHub: Bool
+    /// A GitHub or Duolingo component: a username instead of the status reset; the service
+    /// decides the status.
+    let service: OnlineService?
     let nextSortIndex: Int
     @Environment(GitHubModel.self) private var github
-    @State private var githubUsername: String
+    @Environment(DuolingoModel.self) private var duolingo
+    @State private var username: String
 
     @State private var title: String
     @State private var size: EntryContainerSize
@@ -38,12 +40,17 @@ struct EntryEditorView: View {
     @State private var isPickingIcon = false
     @FocusState private var isTitleFocused: Bool
 
-    init(entry: ListEntry?, isGitHub: Bool = false, nextSortIndex: Int) {
-        self.isGitHub = entry?.isGitHub ?? isGitHub
-        _githubUsername = State(initialValue: entry?.githubUsername ?? "")
+    init(entry: ListEntry?, service: OnlineService? = nil, nextSortIndex: Int) {
+        let service = entry.map(\.onlineService) ?? service
+        self.service = service
+        switch service {
+        case .github: _username = State(initialValue: entry?.githubUsername ?? "")
+        case .duolingo: _username = State(initialValue: entry?.duolingoUsername ?? "")
+        case nil: _username = State(initialValue: "")
+        }
         self.entry = entry
         self.nextSortIndex = nextSortIndex
-        _title = State(initialValue: entry?.title ?? (isGitHub ? "GitHub" : ""))
+        _title = State(initialValue: entry?.title ?? (service?.name ?? ""))
         _size = State(initialValue: entry?.containerSize ?? EntryContainerSize(width: 2, height: 2))
         _iconName = State(initialValue: entry?.iconName ?? EntryIcons.default)
         _iconColor = State(initialValue: HexColor.color(from: entry?.iconColorHex ?? HabitSnapshot.defaultIconColorHex))
@@ -69,27 +76,54 @@ struct EntryEditorView: View {
             iconColorHex: HexColor.string(from: iconColor), shapeScale: shapeScale, iconScale: iconScale,
             label: showsText ? HabitLabel(position: textPosition, style: textStyle, coversIcon: textCoversIcon) : nil,
             shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius,
-            githubUsername: isGitHub ? githubUsername : nil
+            githubUsername: service == .github ? username : nil,
+            duolingoUsername: service == .duolingo ? username : nil
         )
     }
 
-    /// Username, and when GitHub was last checked for it.
-    private var githubSection: some View {
+    private var isUsernameValid: Bool {
+        switch service {
+        case .github: GitHubContributions.isValid(username)
+        case .duolingo: DuolingoStreak.isValid(username)
+        case nil: true
+        }
+    }
+
+    private var checkText: String {
+        switch service {
+        case .github:
+            return GitHubCheckText.text(github.status(for: username))
+        case .duolingo:
+            let status = duolingo.status(for: username)
+            guard let status, status.checkedAt != nil else { return GitHubCheckText.text(status) }
+            return "Streak \(status.streak) · \(GitHubCheckText.text(status))"
+        case nil:
+            return ""
+        }
+    }
+
+    /// Username, and when the service was last checked for it.
+    private func onlineSection(_ service: OnlineService) -> some View {
         Section {
-            TextField("GitHub username", text: $githubUsername)
+            TextField("\(service.name) username", text: $username)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.done)
-            if !githubUsername.isEmpty {
-                LabeledContent("Status", value: GitHubCheckText.text(github.status(for: githubUsername)))
+            if !username.isEmpty {
+                LabeledContent("Status", value: checkText)
             }
         } header: {
-            Text("GitHub")
+            Text(service.name)
         } footer: {
-            if !githubUsername.isEmpty && !GitHubContributions.isValid(githubUsername) {
-                Text("That isn't a valid GitHub username.")
+            if !username.isEmpty && !isUsernameValid {
+                Text("That isn't a valid \(service.name) username.")
             } else {
-                Text("Done as soon as the contribution calendar on this user's GitHub profile shows a contribution today. Resets every day at midnight. Tapping the status only checks again.")
+                switch service {
+                case .github:
+                    Text("Done as soon as the contribution calendar on this user's GitHub profile shows a contribution today. Resets every day at midnight. Tapping the status only checks again.")
+                case .duolingo:
+                    Text("Done as soon as this user's Duolingo streak was extended today. The profile must be public. Resets every day at midnight. Tapping the status only checks again. Uses an unofficial Duolingo interface that may stop working.")
+                }
             }
         }
     }
@@ -115,8 +149,8 @@ struct EntryEditorView: View {
                 shapeSection
                 textSection
 
-                if isGitHub {
-                    githubSection
+                if let service {
+                    onlineSection(service)
                 } else {
                     TimePeriodSection(schedule: $schedule, accent: shapeColor)
                 }
@@ -130,7 +164,7 @@ struct EntryEditorView: View {
             .sheet(isPresented: $isPickingMoreShapes) {
                 MoreShapesSheet(selection: $shape, color: shapeColor)
             }
-            .navigationTitle(isGitHub ? (entry == nil ? "New GitHub" : "Edit GitHub") : (entry == nil ? "New Entry" : "Edit Entry"))
+            .navigationTitle(service.map { entry == nil ? "New \($0.name)" : "Edit \($0.name)" } ?? (entry == nil ? "New Entry" : "Edit Entry"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -139,7 +173,7 @@ struct EntryEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
                         .disabled(EntryOrdering.normalizedTitle(title) == nil || schedule.recurrence == nil
-                                  || (isGitHub && !GitHubContributions.isValid(githubUsername)))
+                                  || !isUsernameValid)
                 }
             }
             // While the keyboard is open, a swipe down closes only the keyboard (via the form's
@@ -147,7 +181,7 @@ struct EntryEditorView: View {
             .interactiveDismissDisabled(isTitleFocused)
             .onAppear {
                 // Only a new entry starts with the keyboard open.
-                if entry == nil && !isGitHub { isTitleFocused = true }
+                if entry == nil && service == nil { isTitleFocused = true }
             }
         }
     }
@@ -356,8 +390,15 @@ struct EntryEditorView: View {
         target.textStyle = textStyle
         target.recurrence = recurrence
         target.resetMinutes = schedule.resetMinutes
-        if isGitHub {
-            target.githubUsername = GitHubContributions.normalized(githubUsername)
+        switch service {
+        case .github:
+            target.githubUsername = GitHubContributions.normalized(username)
+        case .duolingo:
+            target.duolingoUsername = DuolingoStreak.normalized(username)
+        case nil:
+            break
+        }
+        if service != nil {
             target.recurrence = .daily
             target.resetMinutes = 0
         }
@@ -651,4 +692,5 @@ struct ScaleSlider: View {
     EntryEditorView(entry: nil, nextSortIndex: 0)
         .modelContainer(for: ListEntry.self, inMemory: true)
         .environment(GitHubModel())
+        .environment(DuolingoModel())
 }

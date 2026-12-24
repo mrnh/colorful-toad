@@ -35,10 +35,19 @@ struct Provider: AppIntentTimelineProvider {
         guard let design = first.design else { return Timeline(entries: [first], policy: .never) }
         let ids = design.tiles.map(\.componentID)
 
-        // Weather and GitHub: fetch what's out of date, then come back after the refresh interval.
+        // Weather, GitHub and Duolingo: fetch what's out of date, then come back after the refresh interval.
         let weatherLocations = ids.compactMap { first.components.texts[$0]?.weather?.location }
         let githubUsers = ids.compactMap { first.components.habits[$0]?.githubUsername }.filter { !$0.isEmpty }
+        let duolingoUsers = ids.compactMap { first.components.habits[$0]?.duolingoUsername }.filter { !$0.isEmpty }
         var nextWeatherRefresh: Date?
+        if !duolingoUsers.isEmpty {
+            let updated = await DuolingoUpdater.update(duolingoUsers, in: first.components.duolingo, now: now)
+            if updated != first.components.duolingo {
+                try? DuolingoStatusStorage.save(updated)
+                first.components.duolingo = updated
+            }
+            nextWeatherRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
+        }
         if !githubUsers.isEmpty {
             let updated = await GitHubUpdater.update(githubUsers, in: first.components.github, now: now)
             if updated != first.components.github {

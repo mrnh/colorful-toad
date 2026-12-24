@@ -66,9 +66,9 @@ private struct EditWidgetForm: View {
     }
 
     @Query(sort: \ListEntry.sortIndex) private var allEntries: [ListEntry]
-    /// Normal habits; GitHub components are under Intelligent Components.
-    private var entries: [ListEntry] { allEntries.filter { !$0.isGitHub } }
-    private var githubEntries: [ListEntry] { allEntries.filter(\.isGitHub) }
+    /// Normal habits; GitHub and Duolingo components are under Intelligent Components.
+    private var entries: [ListEntry] { allEntries.filter { !$0.isOnline } }
+    private var onlineEntries: [ListEntry] { allEntries.filter(\.isOnline) }
     @Query(sort: \TextComponent.sortIndex) private var texts: [TextComponent]
     @Environment(\.widgetComponents) private var components
 
@@ -159,16 +159,16 @@ private struct EditWidgetForm: View {
 
             Section {
                 if showsIntelligent {
-                    if intelligentTexts.isEmpty && githubEntries.isEmpty {
-                        Text("Add a date, the weather or GitHub on the Components tab first.")
+                    if intelligentTexts.isEmpty && onlineEntries.isEmpty {
+                        Text("Add a date, the weather, GitHub or Duolingo on the Components tab first.")
                             .foregroundStyle(.secondary)
                     } else {
                         if !intelligentTexts.isEmpty { textSources(intelligentTexts) }
-                        if !githubEntries.isEmpty { habitSources(githubEntries) }
+                        if !onlineEntries.isEmpty { habitSources(onlineEntries) }
                     }
                 }
             } header: {
-                SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count + githubEntries.count, isExpanded: $showsIntelligent)
+                SectionToggleHeader(title: "Intelligent Components", count: intelligentTexts.count + onlineEntries.count, isExpanded: $showsIntelligent)
             } footer: {
                 Text("Touch and hold a component, then drag it onto the widget. Each can be added more than once.")
             }

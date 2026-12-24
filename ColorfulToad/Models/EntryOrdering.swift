@@ -35,6 +35,7 @@ enum EntryOrdering {
         )
         copy.containerSize = entry.containerSize
         copy.githubUsername = entry.githubUsername
+        copy.duolingoUsername = entry.duolingoUsername
         copy.resetMinutes = entry.resetMinutes
         copy.copyLook(from: entry)
         return copy

@@ -97,6 +97,9 @@ struct ToggleHabitIntent: AppIntent {
             if let username = habit.githubUsername, habit.isGitHub {
                 // GitHub decides; a tap only checks again.
                 await GitHubUpdater.checkNow(username)
+            } else if let username = habit.duolingoUsername, habit.isDuolingo {
+                // Duolingo decides; a tap only checks again.
+                await DuolingoUpdater.checkNow(username)
             } else {
                 try HabitStatusStorage.toggle(habit)
             }

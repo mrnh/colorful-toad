@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.29.0] - 2026-12-24 (build 63)
+
+- Duolingo component: done when the user's Duolingo streak was extended today (unofficial Duolingo interface), resets daily at midnight; tap checks again
+
 ## [0.28.0] - 2026-12-24 (build 62)
 
 - Calendar component under Intelligent Components: upcoming events from today to the day after tomorrow, one per line (“Fri 14:00 Dentist”), 1–10 events, all-day events on/off, calendars on/off, same style options as text

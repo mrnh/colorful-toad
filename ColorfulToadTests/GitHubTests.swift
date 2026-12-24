@@ -89,7 +89,7 @@ struct GitHubTests {
     }
 
     @Test func checkTimeText() {
-        #expect(GitHubCheckText.text(nil) == "Not checked yet")
+        #expect(GitHubCheckText.text(nil as GitHubStatus?) == "Not checked yet")
         #expect(GitHubCheckText.text(GitHubStatus(lastCheckFailed: true)) == "Not reachable")
         #expect(GitHubCheckText.text(GitHubStatus(checkedAt: .now)).hasPrefix("Checked "))
         #expect(GitHubCheckText.text(GitHubStatus(checkedAt: .now, lastCheckFailed: true)).hasPrefix("Not reachable · last checked"))

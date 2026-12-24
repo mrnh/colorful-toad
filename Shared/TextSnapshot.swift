@@ -247,6 +247,8 @@ struct WidgetComponents: Equatable, Sendable {
     var weather: [String: WeatherForecast] = [:]
     /// GitHub contribution statuses by normalized username.
     var github: [String: GitHubStatus] = [:]
+    /// Duolingo streaks by `DuolingoStreak.key`.
+    var duolingo: [String: DuolingoStatus] = [:]
     /// Calendar events from today to the end of the day after tomorrow (all calendars).
     var events: [CalendarEvent] = []
 
@@ -255,6 +257,9 @@ struct WidgetComponents: Equatable, Sendable {
         guard let habit = habits[id] else { return false }
         if let username = habit.githubUsername, habit.isGitHub {
             return github[GitHubContributions.normalized(username)]?.didContribute(on: date) ?? false
+        }
+        if let username = habit.duolingoUsername, habit.isDuolingo {
+            return duolingo[DuolingoStreak.key(username)]?.didPractice(on: date) ?? false
         }
         return habit.isDone(lastDone: lastDone[id], at: date)
     }
@@ -273,7 +278,7 @@ struct WidgetComponents: Equatable, Sendable {
         WidgetComponents(
             habits: HabitSnapshotStorage.load().byID, texts: TextSnapshotStorage.load().byID,
             lastDone: HabitStatusStorage.load(), date: date, weather: WeatherStorage.load(),
-            github: GitHubStatusStorage.load(),
+            github: GitHubStatusStorage.load(), duolingo: DuolingoStatusStorage.load(),
             events: CalendarReader.events(at: date)
         )
     }

@@ -7,6 +7,7 @@ struct ColorfulToadApp: App {
     @State private var habitStatus = HabitStatusModel()
     @State private var weather = WeatherModel()
     @State private var github = GitHubModel()
+    @State private var duolingo = DuolingoModel()
     @State private var calendar = CalendarModel()
     @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer
@@ -28,6 +29,7 @@ struct ColorfulToadApp: App {
                 .environment(habitStatus)
                 .environment(weather)
                 .environment(github)
+                .environment(duolingo)
                 .environment(calendar)
         }
         .modelContainer(container)
