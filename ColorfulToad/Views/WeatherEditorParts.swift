@@ -1,4 +1,6 @@
+import EventKit
 import SwiftUI
+import UIKit
 
 /// Weather and Icon sections of the weather component editor.
 struct WeatherOptionsSections: View {
@@ -123,6 +125,67 @@ struct WeatherLocationPicker: View {
                         .foregroundStyle(.tint)
                 }
             }
+        }
+    }
+}
+
+/// Events and Calendars sections of the calendar component editor.
+struct CalendarOptionsSections: View {
+    @Binding var options: CalendarOptions
+    @Environment(CalendarModel.self) private var calendar
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if !calendar.hasAccess {
+            Section {
+                if calendar.status == .notDetermined {
+                    Button("Allow calendar access") {
+                        Task { await calendar.requestAccess() }
+                    }
+                } else {
+                    Button("Open Settings to allow access") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                }
+            } footer: {
+                Text("Colorful Toad needs full access to your calendars to show upcoming events.")
+            }
+        }
+
+        Section {
+            Stepper(value: $options.maxEvents, in: CalendarOptions.eventCountRange) {
+                LabeledContent("Events", value: "\(options.maxEvents)")
+            }
+            Toggle("All-day events", isOn: $options.includesAllDay)
+        } header: {
+            Text("Events")
+        } footer: {
+            Text("Upcoming events from today to the end of the day after tomorrow, one per line, e.g. “Fri 14:00 Dentist”.")
+        }
+
+        if calendar.hasAccess && !calendar.calendars.isEmpty {
+            Section("Calendars") {
+                ForEach(calendar.calendars) { info in
+                    Toggle(isOn: included(info.id)) {
+                        Label {
+                            Text(info.title)
+                        } icon: {
+                            Circle()
+                                .fill(HexColor.color(from: info.colorHex))
+                                .frame(width: 12, height: 12)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func included(_ id: String) -> Binding<Bool> {
+        Binding {
+            !options.excludedCalendarIDs.contains(id)
+        } set: { isOn in
+            options.excludedCalendarIDs.removeAll { $0 == id }
+            if !isOn { options.excludedCalendarIDs.append(id) }
         }
     }
 }

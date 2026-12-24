@@ -14,6 +14,7 @@ struct ComponentsView: View {
 
     @State private var isAddingEntry = false
     @State private var isAddingGitHub = false
+    @State private var isAddingCalendar = false
     @State private var isAddingText = false
     @State private var isAddingDate = false
     @State private var isAddingWeather = false
@@ -109,6 +110,7 @@ struct ComponentsView: View {
                         Menu {
                             Button("Date", systemImage: "calendar") { isAddingDate = true }
                             Button("Weather", systemImage: "cloud.sun") { isAddingWeather = true }
+                            Button("Calendar", systemImage: "calendar.day.timeline.left") { isAddingCalendar = true }
                             Button("GitHub", systemImage: "chevron.left.forwardslash.chevron.right") { isAddingGitHub = true }
                         } label: {
                             addLabel("Add Intelligent Component")
@@ -130,6 +132,9 @@ struct ComponentsView: View {
             }
             .sheet(isPresented: $isAddingEntry) {
                 EntryEditorView(entry: nil, nextSortIndex: EntryOrdering.nextSortIndex(after: entries))
+            }
+            .sheet(isPresented: $isAddingCalendar) {
+                TextEditorView(component: nil, kind: .calendar, nextSortIndex: EntryOrdering.nextSortIndex(after: intelligentTexts))
             }
             .sheet(isPresented: $isAddingGitHub) {
                 EntryEditorView(entry: nil, isGitHub: true, nextSortIndex: EntryOrdering.nextSortIndex(after: githubEntries))
@@ -242,6 +247,9 @@ struct ComponentsView: View {
             return text.text.isEmpty ? "No text" : text.text
         case .date:
             return text.snapshot.style(at: components.date).text
+        case .calendar:
+            let lines = CalendarText.lines(components.events, options: text.calendar, at: components.date)
+            return lines.joined(separator: " · ")
         case .weather:
             let options = text.weather
             let reading = components.weather[options.location.key]?.reading(for: options.timeframe, at: components.date)
@@ -436,6 +444,7 @@ struct TextComponentIcon: View {
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
         .environment(GitHubModel())
+        .environment(CalendarModel())
 }
 
 #Preview("Empty") {
@@ -444,6 +453,7 @@ struct TextComponentIcon: View {
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
         .environment(GitHubModel())
+        .environment(CalendarModel())
 }
 
 extension SectionToggleHeader where Accessory == EmptyView {

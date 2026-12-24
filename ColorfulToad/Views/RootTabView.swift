@@ -11,6 +11,7 @@ struct RootTabView: View {
     @Environment(HabitStatusModel.self) private var habitStatus
     @Environment(WeatherModel.self) private var weather
     @Environment(GitHubModel.self) private var github
+    @Environment(CalendarModel.self) private var calendar
     /// The moment statuses are shown for; moves forward at each habit's reset time.
     @State private var statusDate = Date.now
     @Environment(\.scenePhase) private var scenePhase
@@ -24,9 +25,11 @@ struct RootTabView: View {
         WidgetComponents(
             habits: habitSnapshots.byID, texts: textSnapshots.byID,
             lastDone: habitStatus.lastDone, date: statusDate, weather: weather.forecasts,
-            github: github.statuses
+            github: github.statuses, events: calendar.events
         )
     }
+
+    private var hasCalendarComponent: Bool { textSnapshots.contains { $0.kind == .calendar } }
 
     /// The users of the GitHub components.
     private var githubUsers: [String] {
@@ -87,6 +90,7 @@ struct RootTabView: View {
                 statusDate = .now
                 Task { await weather.refresh(weatherLocations) }
                 Task { await github.refresh(githubUsers) }
+                calendar.reload()
             }
         }
         // New or changed weather components get their forecast right away.
@@ -95,6 +99,10 @@ struct RootTabView: View {
         }
         .task(id: githubUsers) {
             await github.refresh(githubUsers)
+        }
+        // Calendar components need access; ask once there is one.
+        .task(id: hasCalendarComponent) {
+            if hasCalendarComponent { await calendar.requestAccess() }
         }
         .onChange(of: textSnapshots, initial: true) { _, newValue in
             try? TextSnapshotStorage.save(newValue)
@@ -110,4 +118,5 @@ struct RootTabView: View {
         .environment(HabitStatusModel(url: FileManager.default.temporaryDirectory.appendingPathComponent("preview-status.json")))
         .environment(WeatherModel())
         .environment(GitHubModel())
+        .environment(CalendarModel())
 }

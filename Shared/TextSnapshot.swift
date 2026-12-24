@@ -74,13 +74,16 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var weather: WeatherOptions?
     /// How a date component writes the date; `nil` = the original "Monday, 21 December".
     var dateFormat: DateTextFormat?
+    /// Settings of a calendar component; `nil` for other kinds.
+    var calendar: CalendarOptions?
     /// See `WidgetGuides.gridVersion`.
     var gridVersion = WidgetGuides.gridVersion
 
     init(
         id: UUID, name: String, text: String, width: Int, height: Int, font: WidgetFontStyle,
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
-        kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil
+        kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil,
+        calendar: CalendarOptions? = nil
     ) {
         self.id = id
         self.name = name
@@ -96,10 +99,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.kind = kind
         self.weather = weather
         self.dateFormat = dateFormat
+        self.calendar = calendar
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, gridVersion
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -119,6 +123,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         kind = (try? c.decodeIfPresent(TextKind.self, forKey: .kind)) ?? .text
         weather = try? c.decodeIfPresent(WeatherOptions.self, forKey: .weather)
         dateFormat = try? c.decodeIfPresent(DateTextFormat.self, forKey: .dateFormat)
+        calendar = try? c.decodeIfPresent(CalendarOptions.self, forKey: .calendar)
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)
@@ -150,6 +155,8 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case date
     /// The weather from Open-Meteo, e.g. "10 °C, rainy" with an icon.
     case weather
+    /// Upcoming calendar events, one per line ("Fri 14:00 Dentist").
+    case calendar
 
     var id: String { rawValue }
 
@@ -158,6 +165,7 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .text: "Text"
         case .date: "Date"
         case .weather: "Weather"
+        case .calendar: "Calendar"
         }
     }
 
@@ -169,7 +177,7 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .text: custom
         case .date: Self.dateText(date, locale: locale)
         // Drawn by `WeatherTileContent`, which needs the forecast.
-        case .weather: custom
+        case .weather, .calendar: custom
         }
     }
 
@@ -208,6 +216,8 @@ struct TextTileView: View {
         Group {
             if text.kind == .weather {
                 WeatherTileContent(text: text, date: date)
+            } else if text.kind == .calendar {
+                CalendarTileContent(text: text, date: date)
             } else {
                 StyledText(style: text.style(at: date))
             }
@@ -237,6 +247,8 @@ struct WidgetComponents: Equatable, Sendable {
     var weather: [String: WeatherForecast] = [:]
     /// GitHub contribution statuses by normalized username.
     var github: [String: GitHubStatus] = [:]
+    /// Calendar events from today to the end of the day after tomorrow (all calendars).
+    var events: [CalendarEvent] = []
 
     /// Whether the habit `id` is done at `date`. Texts have no status.
     func isDone(_ id: UUID) -> Bool {
@@ -261,7 +273,8 @@ struct WidgetComponents: Equatable, Sendable {
         WidgetComponents(
             habits: HabitSnapshotStorage.load().byID, texts: TextSnapshotStorage.load().byID,
             lastDone: HabitStatusStorage.load(), date: date, weather: WeatherStorage.load(),
-            github: GitHubStatusStorage.load()
+            github: GitHubStatusStorage.load(),
+            events: CalendarReader.events(at: date)
         )
     }
 

@@ -18,6 +18,7 @@ struct TextEditorView: View {
     @State private var style: TextStyle
     @State private var weather: WeatherOptions
     @State private var dateFormat: DateTextFormat
+    @State private var calendarOptions: CalendarOptions
     @FocusState private var isNameFocused: Bool
 
     init(component: TextComponent?, kind: TextKind = .text, nextSortIndex: Int) {
@@ -25,9 +26,10 @@ struct TextEditorView: View {
         self.kind = component?.kind ?? kind
         self.nextSortIndex = nextSortIndex
         _name = State(initialValue: component?.name ?? (kind == .text ? "" : kind.displayName))
-        _size = State(initialValue: component?.size ?? EntryContainerSize(width: kind == .weather ? 6 : 4, height: 2))
+        _size = State(initialValue: component?.size ?? EntryContainerSize(width: kind == .weather ? 6 : kind == .calendar ? 12 : 4, height: kind == .calendar ? 4 : 2))
         _weather = State(initialValue: component?.weather ?? WeatherOptions())
         _dateFormat = State(initialValue: component?.dateFormat ?? .weekdayDayMonth)
+        _calendarOptions = State(initialValue: component?.calendar ?? CalendarOptions())
         _style = State(initialValue: component?.style ?? TextStyle(text: ""))
     }
 
@@ -38,7 +40,8 @@ struct TextEditorView: View {
             width: size.width, height: size.height, font: style.font, textSize: style.textSize,
             colorHex: style.colorHex, isBold: style.isBold, isItalic: style.isItalic, alignment: style.alignment,
             kind: kind, weather: kind == .weather ? weather : nil,
-            dateFormat: kind == .date ? dateFormat : nil
+            dateFormat: kind == .date ? dateFormat : nil,
+            calendar: kind == .calendar ? calendarOptions : nil
         )
     }
 
@@ -65,6 +68,10 @@ struct TextEditorView: View {
 
                 if kind == .weather {
                     WeatherOptionsSections(options: $weather)
+                }
+
+                if kind == .calendar {
+                    CalendarOptionsSections(options: $calendarOptions)
                 }
 
                 if kind == .date {
@@ -129,6 +136,7 @@ struct TextEditorView: View {
         target.kind = kind
         if kind == .weather { target.weather = weather }
         if kind == .date { target.dateFormat = dateFormat }
+        if kind == .calendar { target.calendar = calendarOptions }
         if component == nil { modelContext.insert(target) }
         // Write now: autosave can lose the change if the app is closed right after.
         try? modelContext.save()
@@ -140,4 +148,5 @@ struct TextEditorView: View {
     TextEditorView(component: nil, nextSortIndex: 0)
         .modelContainer(for: TextComponent.self, inMemory: true)
         .environment(WeatherModel())
+        .environment(CalendarModel())
 }

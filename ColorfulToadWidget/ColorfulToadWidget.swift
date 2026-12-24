@@ -57,7 +57,15 @@ struct Provider: AppIntentTimelineProvider {
             nextWeatherRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
         }
 
+        // Calendar: the list changes when events start or end; new events need a reload.
+        if ids.contains(where: { first.components.texts[$0]?.kind == .calendar }) {
+            nextWeatherRefresh = nextWeatherRefresh
+                ?? now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
+        }
         var moments = Set(first.components.upcomingResets(of: ids, after: now, limit: 20))
+        if ids.contains(where: { first.components.texts[$0]?.kind == .calendar }) {
+            moments.formUnion(CalendarText.changes(first.components.events, after: now))
+        }
         // "Now" and "in X hours" change every hour, from the cached hourly forecast.
         if let nextWeatherRefresh {
             for forecast in first.components.weather.values {
