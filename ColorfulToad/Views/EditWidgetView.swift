@@ -88,17 +88,19 @@ private struct EditWidgetForm: View {
         FlowLayout(spacing: 12) {
             ForEach(list) { entry in
                 let habit = entry.snapshot
-                ComponentSourceItem(name: habit.title, width: habit.width, height: habit.height, cellSize: cellSize) {
+                let fits = design.size.fits(width: habit.width, height: habit.height)
+                ComponentSourceItem(name: habit.title, width: habit.width, height: habit.height, cellSize: cellSize, fits: fits) {
                     HabitTileView(habit: habit, showsOutline: true)
                 }
                 .overlay {
-                    TileDragHandle(
+                    // Too large for this widget: greyed out and can't be dragged.
+                    if fits { TileDragHandle(
                         begin: { startDrag(.component(habit.id)) },
                         end: { dragEnded(.component(habit.id)) },
                         preview: dragPreview(width: habit.width, height: habit.height) {
                             HabitTileView(habit: habit)
                         }
-                    )
+                    ) }
                 }
             }
         }
@@ -112,17 +114,18 @@ private struct EditWidgetForm: View {
             ForEach(list) { component in
                 let text = component.snapshot
                 let date = components.date
-                ComponentSourceItem(name: text.name, width: text.width, height: text.height, cellSize: cellSize) {
+                let fits = design.size.fits(width: text.width, height: text.height)
+                ComponentSourceItem(name: text.name, width: text.width, height: text.height, cellSize: cellSize, fits: fits) {
                     TextTileView(text: text, showsOutline: true, date: date)
                 }
                 .overlay {
-                    TileDragHandle(
+                    if fits { TileDragHandle(
                         begin: { startDrag(.component(text.id)) },
                         end: { dragEnded(.component(text.id)) },
                         preview: dragPreview(width: text.width, height: text.height) {
                             TextTileView(text: text, date: date)
                         }
-                    )
+                    ) }
                 }
             }
         }
@@ -185,7 +188,7 @@ private struct EditWidgetForm: View {
         // The canvas stays pinned under the title bar; the habits scroll underneath.
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 8) {
-                WidgetFrame(margin: design.margin, backgroundHex: design.backgroundHex) { canvas }
+                WidgetFrame(family: design.size, margin: design.margin, backgroundHex: design.backgroundHex) { canvas }
                 if case .tile = dragging {
                     bin
                 }
@@ -203,7 +206,7 @@ private struct EditWidgetForm: View {
             .animation(.default, value: dragging)
         }
         // Margin "None" zooms the grid; text zooms with it (canvas and components below).
-        .environment(\.widgetTextScale, WidgetMetrics.textScale(for: design.margin))
+        .environment(\.widgetTextScale, WidgetMetrics.textScale(for: design.margin, family: design.size))
         .navigationTitle(design.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -228,10 +231,10 @@ private struct EditWidgetForm: View {
     private var canvas: some View {
         GeometryReader { proxy in
             ZStack(alignment: .topLeading) {
-                WidgetGuidesOverlay()
+                WidgetGuidesOverlay(size: design.size)
 
                 if let hoverArea {
-                    let frame = WidgetGridLayout.frame(of: hoverArea, in: proxy.size)
+                    let frame = WidgetGridLayout.frame(of: hoverArea, in: proxy.size, grid: design.size)
                     RoundedRectangle(cornerRadius: 6)
                         .fill(canPlace(hoverArea) ? AnyShapeStyle(.tint.opacity(0.3)) : AnyShapeStyle(Color.red.opacity(0.3)))
                         .frame(width: frame.width, height: frame.height)
@@ -239,10 +242,10 @@ private struct EditWidgetForm: View {
                         .allowsHitTesting(false)
                 }
 
-                let misplaced = WidgetGridLayout.misplacedTiles(in: design.tiles, components: components)
+                let misplaced = WidgetGridLayout.misplacedTiles(in: design.tiles, components: components, grid: design.size)
                 ForEach(design.tiles) { tile in
                     if let tileArea = WidgetGridLayout.area(of: tile, in: components) {
-                        let frame = WidgetGridLayout.frame(of: tileArea, in: proxy.size)
+                        let frame = WidgetGridLayout.frame(of: tileArea, in: proxy.size, grid: design.size)
                         ComponentTileView(id: tile.componentID, components: components, showsOutline: true)
                             // Grew after it was placed: sticks out or overlaps. Move it or make it smaller.
                             .overlay {
@@ -305,7 +308,7 @@ private struct EditWidgetForm: View {
     /// One grid cell of this widget on the home screen (depends on its margin).
     private var cellSize: CGSize {
         let standard = WidgetMetrics.cellSize(widgetSize: WidgetMetrics.mediumSize())
-        let zoom = WidgetMetrics.textScale(for: design.margin)
+        let zoom = WidgetMetrics.textScale(for: design.margin, family: design.size)
         return CGSize(width: standard.width * zoom, height: standard.height * zoom)
     }
 
@@ -358,7 +361,7 @@ private struct EditWidgetForm: View {
     /// The cells the dragged item would cover with its top-left corner in the cell under `point`.
     private func draggedArea(at point: CGPoint, in size: CGSize) -> WidgetGridLayout.Area? {
         guard let dragged = draggedSize else { return nil }
-        let cell = WidgetGridLayout.cell(at: point, in: size)
+        let cell = WidgetGridLayout.cell(at: point, in: size, grid: design.size)
         return .init(column: cell.column, row: cell.row, width: dragged.width, height: dragged.height)
     }
 
@@ -366,7 +369,7 @@ private struct EditWidgetForm: View {
         var ignored: UUID?
         if case .tile(let id) = dragging { ignored = id }
         let occupied = WidgetGridLayout.areas(of: design.tiles, components: components, ignoring: ignored)
-        return WidgetGridLayout.canPlace(area, avoiding: occupied)
+        return WidgetGridLayout.canPlace(area, avoiding: occupied, grid: design.size)
     }
 
     private func place(_ area: WidgetGridLayout.Area) {
@@ -498,6 +501,8 @@ private struct ComponentSourceItem<Tile: View>: View {
     let height: Int
     /// A grid cell of the widget being edited, so the tile shows at its home screen size.
     let cellSize: CGSize
+    /// Fits on the widget being edited; otherwise greyed out.
+    var fits = true
     @ViewBuilder var tile: Tile
 
     var body: some View {
@@ -511,10 +516,11 @@ private struct ComponentSourceItem<Tile: View>: View {
                 .lineLimit(1)
                 .frame(width: max(size.width, 60))
         }
+        .opacity(fits ? 1 : 0.35)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(width) by \(height)")
-        .accessibilityHint("Drag onto the widget")
+        .accessibilityHint(fits ? "Drag onto the widget" : "Too large for this widget")
     }
 }
 

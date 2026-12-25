@@ -421,8 +421,9 @@ struct DoneCheckmark: View {
 /// Size of the container an entry's icon lives in, in cells of the widget grid
 /// (the 8 × 4 grid shown as dashed guides in the widget editor).
 struct EntryContainerSize: Equatable {
-    static let widthRange = 1...WidgetGuides.columns
-    static let heightRange = 1...WidgetGuides.rows
+    static let widthRange = 1...WidgetGuides.maxColumns
+    /// Up to 20 rows, so a component can fill a large widget.
+    static let heightRange = 1...WidgetGuides.maxRows
     /// One grid cell of a medium widget's content area (306 × 126 pt) is about 19 × 16 pt.
     static let cellAspectRatio: CGFloat = (306.0 / CGFloat(WidgetGuides.columns)) / (126.0 / CGFloat(WidgetGuides.rows))
 

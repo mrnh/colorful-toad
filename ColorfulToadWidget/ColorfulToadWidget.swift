@@ -13,14 +13,15 @@ struct DesignEntry: TimelineEntry {
 
 struct Provider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> DesignEntry {
-        DesignEntry(date: .now, design: .sample(name: "Widget"))
+        DesignEntry(date: .now, design: .sample(name: "Widget", size: WidgetSize(context.family) ?? .medium))
     }
 
     func snapshot(for configuration: SelectWidgetDesignIntent, in context: Context) async -> DesignEntry {
         // The widget gallery shows a sample when nothing is chosen yet.
         let entry = entry(for: configuration)
         if entry.design == nil, context.isPreview {
-            return DesignEntry(date: .now, design: WidgetDesignStorage.load().first ?? .sample(name: "Widget"))
+            let size = WidgetSize(context.family) ?? .medium
+            return DesignEntry(date: .now, design: WidgetDesignStorage.load().first { $0.size == size } ?? .sample(name: "Widget", size: size))
         }
         return entry
     }
@@ -29,7 +30,7 @@ struct Provider: AppIntentTimelineProvider {
         // Edits and taps trigger reloads. Besides that, the widget changes when a habit's status
         // resets to open, so there is one entry per upcoming reset.
         // Lets the app draw its previews at this iPhone's real widget size.
-        if context.family == .systemMedium { WidgetMetrics.saveMediumSize(context.displaySize) }
+        if let family = WidgetSize(context.family) { WidgetMetrics.saveSize(context.displaySize, for: family) }
         let now = Date.now
         var first = entry(for: configuration, at: now)
         guard let design = first.design else { return Timeline(entries: [first], policy: .never) }
@@ -103,25 +104,33 @@ struct ColorfulToadWidgetView: View {
     let entry: DesignEntry
     /// The system's usual margins; applied by hand because they're turned off for "None".
     @Environment(\.widgetContentMargins) private var systemMargins
+    @Environment(\.widgetFamily) private var widgetFamily
+
+    private var family: WidgetSize { WidgetSize(widgetFamily) ?? .medium }
 
     var body: some View {
         Group {
-            if let design = entry.design {
+            if let design = entry.design, design.size == family {
                 // Margin "None" zooms the standard grid evenly until it reaches the first
                 // edges; text zooms with it.
                 GeometryReader { proxy in
                     let isZoomed = design.margin == .none
+                    let standard = standardMargins(widgetSize: proxy.size)
                     WidgetDesignView(design: design, interaction: .widgetIntent)
                         .environment(\.widgetComponents, entry.components)
                         .environment(\.widgetTextScale, isZoomed
-                            ? WidgetMetrics.zoom(widgetSize: proxy.size, standardMargins: systemMargins)
+                            ? WidgetMetrics.zoom(widgetSize: proxy.size, standardMargins: standard)
                             : 1)
                         .padding(isZoomed
-                            ? WidgetMetrics.noMarginInsets(widgetSize: proxy.size, standardMargins: systemMargins)
-                            : systemMargins)
+                            ? WidgetMetrics.noMarginInsets(widgetSize: proxy.size, standardMargins: standard)
+                            : standard)
                 }
+            } else if let design = entry.design {
+                // A design of another size was picked.
+                ChooseWidgetPlaceholder(family: family, wrongSize: design.size)
+                    .padding(systemMargins)
             } else {
-                ChooseWidgetPlaceholder()
+                ChooseWidgetPlaceholder(family: family)
                     .padding(systemMargins)
             }
         }
@@ -131,23 +140,78 @@ struct ColorfulToadWidgetView: View {
     }
 }
 
-/// Shown until a design is picked, or after the picked one was deleted.
+extension ColorfulToadWidgetView {
+    /// Medium: the system margins. Small and large: cells as on this iPhone's medium widget,
+    /// the grid centered.
+    func standardMargins(widgetSize: CGSize) -> EdgeInsets {
+        guard family != .medium else { return systemMargins }
+        let medium = WidgetMetrics.hasMediumSize()
+            ? WidgetMetrics.mediumSize()
+            : WidgetMetrics.estimatedMediumSize(from: widgetSize, family: family)
+        return WidgetMetrics.standardInsets(for: family, widgetSize: widgetSize, medium: medium, margins: systemMargins)
+    }
+}
+
+extension WidgetSize {
+    init?(_ family: WidgetFamily) {
+        switch family {
+        case .systemSmall: self = .small
+        case .systemMedium: self = .medium
+        case .systemLarge: self = .large
+        default: return nil
+        }
+    }
+}
+
+/// Shown until a design is picked, after the picked one was deleted, or when one of another
+/// size was picked.
 private struct ChooseWidgetPlaceholder: View {
+    var family: WidgetSize = .medium
+    var wrongSize: WidgetSize?
+
+    private var title: String {
+        wrongSize == nil ? "Choose a widget" : "Choose a \(family.iconGrid) widget"
+    }
+
+    private var hint: String {
+        if let wrongSize {
+            return "This one is \(wrongSize.iconGrid). Touch and hold, then tap Edit Widget."
+        }
+        return "Touch and hold, then tap Edit Widget."
+    }
+
     var body: some View {
-        HStack(spacing: 16) {
-            Image("Frog")
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: 90)
-                .accessibilityHidden(true)
+        if family == .small {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Choose a widget")
-                    .font(.headline)
-                Text("Touch and hold, then tap Edit Widget.")
-                    .font(.caption)
+                Image("Frog")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 44)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(hint)
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: 16) {
+                Image("Frog")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 90)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.headline)
+                    Text(hint)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
         }
     }
 }
@@ -161,7 +225,7 @@ struct ColorfulToadWidget: Widget {
         }
         .configurationDisplayName("Colorful Toad")
         .description("Shows one of the widgets you designed in the app.")
-        .supportedFamilies([.systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         // Margins are applied per design (Default or None) in ColorfulToadWidgetView.
         .contentMarginsDisabled()
     }

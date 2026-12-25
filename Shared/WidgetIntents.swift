@@ -5,21 +5,24 @@ import WidgetKit
 struct WidgetDesignEntity: AppEntity {
     let id: UUID
     let name: String
+    /// Shown after the name, so the right size can be picked: "(2x2)".
+    var size: WidgetSize = .medium
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Widget"
     static var defaultQuery = WidgetDesignQuery()
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(name)")
+        DisplayRepresentation(title: "\(name) (\(size.iconGrid))")
     }
 
-    init(id: UUID, name: String) {
+    init(id: UUID, name: String, size: WidgetSize = .medium) {
         self.id = id
         self.name = name
+        self.size = size
     }
 
     init(_ design: WidgetDesign) {
-        self.init(id: design.id, name: design.name)
+        self.init(id: design.id, name: design.name, size: design.size)
     }
 }
 

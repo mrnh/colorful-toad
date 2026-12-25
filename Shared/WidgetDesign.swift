@@ -14,11 +14,13 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     var font: WidgetFontStyle
     var textSize: Double
     var toggles: [WidgetToggle]
-    /// Components placed on the 20 × 8 grid.
+    /// Components placed on the grid of `size` (20 × 8 for medium).
     var tiles: [WidgetTile]
     /// "#RRGGBB", or empty for the system background (white, or black in dark mode).
     var backgroundHex: String
     var margin: WidgetMargin
+    /// Small, medium or large; chosen when the design is created. Older designs are medium.
+    var size: WidgetSize = .medium
     /// See `WidgetGuides.gridVersion`.
     var gridVersion = WidgetGuides.gridVersion
 
@@ -31,7 +33,8 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         toggles: [WidgetToggle] = [],
         tiles: [WidgetTile] = [],
         backgroundHex: String = "",
-        margin: WidgetMargin = .standard
+        margin: WidgetMargin = .standard,
+        size: WidgetSize = .medium
     ) {
         self.id = id
         self.name = name
@@ -42,10 +45,11 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         self.tiles = tiles
         self.backgroundHex = backgroundHex
         self.margin = margin
+        self.size = size
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, font, textSize, toggles, tiles, backgroundHex, margin, gridVersion
+        case id, name, text, font, textSize, toggles, tiles, backgroundHex, margin, size, gridVersion
     }
 
     /// Tolerates designs saved before tiles existed (and any missing older field).
@@ -60,6 +64,7 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         tiles = try c.decodeIfPresent([WidgetTile].self, forKey: .tiles) ?? []
         backgroundHex = try c.decodeIfPresent(String.self, forKey: .backgroundHex) ?? ""
         margin = (try? c.decodeIfPresent(WidgetMargin.self, forKey: .margin)) ?? .standard
+        size = (try? c.decodeIfPresent(WidgetSize.self, forKey: .size)) ?? .medium
         // Designs from the 8 × 4 grid: move every tile to the same place on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             tiles = tiles.map(GridMigration.tile)
@@ -68,8 +73,8 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     }
 
     /// A new design starts empty.
-    static func sample(name: String) -> WidgetDesign {
-        WidgetDesign(name: name, text: "")
+    static func sample(name: String, size: WidgetSize = .medium) -> WidgetDesign {
+        WidgetDesign(name: name, text: "", size: size)
     }
 
     /// The previous starting point with text and a toggle, kept for the hidden text/toggle editor.
@@ -116,9 +121,9 @@ struct WidgetTile: Codable, Identifiable, Hashable, Sendable {
     var id: UUID
     /// A habit's `habitID` or a text's `componentID`.
     var componentID: UUID
-    /// Top-left cell, 0…19.
+    /// Top-left cell, from 0 (see `WidgetSize.columns`).
     var column: Int
-    /// Top-left cell, 0…7.
+    /// Top-left cell, from 0 (see `WidgetSize.rows`).
     var row: Int
 
     init(id: UUID = UUID(), componentID: UUID, column: Int, row: Int) {
@@ -145,6 +150,39 @@ struct WidgetToggle: Codable, Identifiable, Hashable, Sendable {
         self.name = name
         self.color = color
         self.isOn = isOn
+    }
+}
+
+/// The home screen widget sizes. Every size has grid cells of the same size (a medium
+/// widget's); only their number differs.
+enum WidgetSize: String, Codable, CaseIterable, Identifiable, Sendable {
+    case small, medium, large
+
+    var id: String { rawValue }
+
+    var columns: Int { self == .small ? 8 : 20 }
+    var rows: Int { self == .large ? 20 : 8 }
+
+    var displayName: String {
+        switch self {
+        case .small: "Small"
+        case .medium: "Medium"
+        case .large: "Large"
+        }
+    }
+
+    /// The size in home screen icons, as shown next to a name when picking a design: "2x2".
+    var iconGrid: String {
+        switch self {
+        case .small: "2x2"
+        case .medium: "4x2"
+        case .large: "4x4"
+        }
+    }
+
+    /// Whether a component of `width` × `height` cells fits on this widget at all.
+    func fits(width: Int, height: Int) -> Bool {
+        width <= columns && height <= rows
     }
 }
 

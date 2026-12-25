@@ -30,7 +30,7 @@ extension WidgetColor {
     }
 }
 
-/// The content of a medium (2×4) widget. Used on the home screen and for previews in the app,
+/// The content of a widget (small, medium or large). Used on the home screen and for previews in the app,
 /// so the list shows exactly what the widget looks like.
 struct WidgetDesignView: View {
     /// How tapping a toggle is handled.
@@ -51,7 +51,7 @@ struct WidgetDesignView: View {
         GeometryReader { proxy in
             ForEach(design.tiles) { tile in
                 if let area = WidgetGridLayout.area(of: tile, in: components) {
-                    let frame = WidgetGridLayout.frame(of: area, in: proxy.size)
+                    let frame = WidgetGridLayout.frame(of: area, in: proxy.size, grid: design.size)
                     tileView(tile)
                         .frame(width: frame.width, height: frame.height)
                         .position(x: frame.midX, y: frame.midY)

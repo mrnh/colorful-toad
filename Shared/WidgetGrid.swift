@@ -1,24 +1,37 @@
 import SwiftUI
 
-/// Outline of the content area with the grid lines: 20 columns × 8 rows.
+/// Outline of the content area with the grid lines: 20 columns × 8 rows on a medium widget,
+/// 8 × 8 on a small one, 20 × 20 on a large one.
 struct WidgetGuides: Shape {
+    /// The medium widget's grid. Cell sizes everywhere are based on it.
     static let rows = 8
     /// 16 in 0.23.x; four columns were added on the right in 0.24.0 (cells got narrower,
     /// positions and sizes stayed the same).
     static let columns = 20
+    /// The most cells any widget size has (large), the limit for component sizes.
+    static let maxColumns = 20
+    static let maxRows = 20
     /// 1 = the 8 × 4 grid before 0.23.0, 2 = the finer grid since. Data saved with version 1 has all
     /// positions and sizes doubled when it is read (see `GridMigration`).
     static let gridVersion = 2
 
+    var columns: Int
+    var rows: Int
+
+    init(_ size: WidgetSize = .medium) {
+        columns = size.columns
+        rows = size.rows
+    }
+
     func path(in rect: CGRect) -> Path {
         var path = Path(rect)
-        for row in 1..<Self.rows {
-            let y = rect.minY + rect.height * CGFloat(row) / CGFloat(Self.rows)
+        for row in 1..<rows {
+            let y = rect.minY + rect.height * CGFloat(row) / CGFloat(rows)
             path.move(to: CGPoint(x: rect.minX, y: y))
             path.addLine(to: CGPoint(x: rect.maxX, y: y))
         }
-        for column in 1..<Self.columns {
-            let x = rect.minX + rect.width * CGFloat(column) / CGFloat(Self.columns)
+        for column in 1..<columns {
+            let x = rect.minX + rect.width * CGFloat(column) / CGFloat(columns)
             path.move(to: CGPoint(x: x, y: rect.minY))
             path.addLine(to: CGPoint(x: x, y: rect.maxY))
         }
@@ -26,7 +39,8 @@ struct WidgetGuides: Shape {
     }
 }
 
-/// Placement rules for tiles on the 20 × 8 grid. Pure logic, shared by the editor and the tests.
+/// Placement rules for tiles on a widget's grid (`WidgetSize`, medium unless given).
+/// Pure logic, shared by the editor and the tests.
 struct WidgetGridLayout {
     static let columns = WidgetGuides.columns
     static let rows = WidgetGuides.rows
@@ -38,10 +52,13 @@ struct WidgetGridLayout {
         var width: Int
         var height: Int
 
-        var fitsInGrid: Bool {
+        /// Inside the medium grid.
+        var fitsInGrid: Bool { fits(in: .medium) }
+
+        func fits(in grid: WidgetSize) -> Bool {
             column >= 0 && row >= 0 && width >= 1 && height >= 1
-                && column + width <= WidgetGridLayout.columns
-                && row + height <= WidgetGridLayout.rows
+                && column + width <= grid.columns
+                && row + height <= grid.rows
         }
 
         func overlaps(_ other: Area) -> Bool {
@@ -51,17 +68,17 @@ struct WidgetGridLayout {
     }
 
     /// The cell under `point` in a content area of `size`, clamped to the grid.
-    static func cell(at point: CGPoint, in size: CGSize) -> (column: Int, row: Int) {
+    static func cell(at point: CGPoint, in size: CGSize, grid: WidgetSize = .medium) -> (column: Int, row: Int) {
         guard size.width > 0, size.height > 0 else { return (0, 0) }
-        let column = Int(point.x / (size.width / CGFloat(columns)))
-        let row = Int(point.y / (size.height / CGFloat(rows)))
-        return (min(max(column, 0), columns - 1), min(max(row, 0), rows - 1))
+        let column = Int(point.x / (size.width / CGFloat(grid.columns)))
+        let row = Int(point.y / (size.height / CGFloat(grid.rows)))
+        return (min(max(column, 0), grid.columns - 1), min(max(row, 0), grid.rows - 1))
     }
 
     /// The frame of `area` in a content area of `size`.
-    static func frame(of area: Area, in size: CGSize) -> CGRect {
-        let cellWidth = size.width / CGFloat(columns)
-        let cellHeight = size.height / CGFloat(rows)
+    static func frame(of area: Area, in size: CGSize, grid: WidgetSize = .medium) -> CGRect {
+        let cellWidth = size.width / CGFloat(grid.columns)
+        let cellHeight = size.height / CGFloat(grid.rows)
         return CGRect(
             x: CGFloat(area.column) * cellWidth, y: CGFloat(area.row) * cellHeight,
             width: CGFloat(area.width) * cellWidth, height: CGFloat(area.height) * cellHeight
@@ -83,11 +100,11 @@ struct WidgetGridLayout {
 
     /// Tiles that no longer fit, usually because their component grew after it was placed:
     /// they stick out of the grid or overlap another tile.
-    static func misplacedTiles(in tiles: [WidgetTile], components: WidgetComponents) -> Set<UUID> {
+    static func misplacedTiles(in tiles: [WidgetTile], components: WidgetComponents, grid: WidgetSize = .medium) -> Set<UUID> {
         let placed = tiles.compactMap { tile in area(of: tile, in: components).map { (tile.id, $0) } }
         var result = Set<UUID>()
         for (index, (id, area)) in placed.enumerated() {
-            if !area.fitsInGrid { result.insert(id) }
+            if !area.fits(in: grid) { result.insert(id) }
             for (otherID, other) in placed[(index + 1)...] where area.overlaps(other) {
                 result.insert(id)
                 result.insert(otherID)
@@ -97,8 +114,8 @@ struct WidgetGridLayout {
     }
 
     /// Whether `area` lies fully inside the grid and doesn't overlap any of `occupied`.
-    static func canPlace(_ area: Area, avoiding occupied: [Area]) -> Bool {
-        area.fitsInGrid && !occupied.contains { $0.overlaps(area) }
+    static func canPlace(_ area: Area, avoiding occupied: [Area], grid: WidgetSize = .medium) -> Bool {
+        area.fits(in: grid) && !occupied.contains { $0.overlaps(area) }
     }
 }
 

@@ -26,7 +26,7 @@ struct ManageWidgetsView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            if !WidgetGridLayout.misplacedTiles(in: design.tiles, components: components).isEmpty {
+                            if !WidgetGridLayout.misplacedTiles(in: design.tiles, components: components, grid: design.size).isEmpty {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .foregroundStyle(.red)
                                     .padding(.trailing, 8)
@@ -81,8 +81,15 @@ struct ManageWidgetsView: View {
                     }
                     .fontWeight(isEditing ? .semibold : .regular)
                 }
-                Button("Add Widget", systemImage: "plus") {
-                    openedDesignID = model.add().id
+                // The size is chosen here and stays: components may not fit another size.
+                Menu {
+                    ForEach(WidgetSize.allCases) { size in
+                        Button("\(size.displayName) (\(size.iconGrid))") {
+                            openedDesignID = model.add(size: size).id
+                        }
+                    }
+                } label: {
+                    Label("Add Widget", systemImage: "plus")
                 }
             }
         }

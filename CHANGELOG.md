@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.30.0] - 2026-12-25 (build 65)
+
+- Small (2x2, 8 × 8 grid) and large (4x4, 20 × 20 grid) widgets with the same cell size; size chosen with +; components up to 20 rows high
+
 ## [0.29.1] - 2026-12-25 (build 64)
 
 - Own icons fill 85 % of the shape at 100 % (was about half); pictures already scaled up keep their look

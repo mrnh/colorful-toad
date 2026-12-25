@@ -32,9 +32,9 @@ final class WidgetDesignsModel {
     }
 
     @discardableResult
-    func add() -> WidgetDesign {
+    func add(size: WidgetSize = .medium) -> WidgetDesign {
         let name = WidgetDesign.uniqueName(base: "Widget \(designs.count + 1)", existing: designs.map(\.name))
-        let design = WidgetDesign.sample(name: name)
+        let design = WidgetDesign.sample(name: name, size: size)
         designs.append(design)
         persist()
         return design
