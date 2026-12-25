@@ -20,6 +20,8 @@ struct ColorfulToadApp: App {
         }
         // Before anything reads the components: sizes from the 8 × 4 grid → 16 × 8.
         GridSizeMigration.migrateIfNeeded(context: ModelContext(container))
+        // Own pictures got bigger at 100 % (0.29.1): scaled-up ones keep their look.
+        CustomIconSizeMigration.migrateIfNeeded(context: ModelContext(container))
     }
 
     var body: some Scene {

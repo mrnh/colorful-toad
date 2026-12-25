@@ -12,6 +12,10 @@ enum CustomIcons {
 
     static func isCustom(_ name: String) -> Bool { name.hasPrefix(prefix) }
 
+    /// At 100 %, a catalog symbol's square takes 0.42 × 1.2 = 50.4 % of the shape's width;
+    /// own pictures take 85 % (0.29.1), this much more.
+    static let pictureBoost = 0.85 / (0.42 * 1.2)
+
     static var defaultFolder: URL {
         WidgetDesignStorage.defaultURL.deletingLastPathComponent().appendingPathComponent("icons", isDirectory: true)
     }

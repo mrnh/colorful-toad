@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import SwiftData
 import UIKit
 @testable import ColorfulToad
 
@@ -49,5 +50,38 @@ struct CustomIconTests {
         #expect(!CustomIcons.isCustom("star.fill"))
         #expect(CustomIcons.fileURL(for: "custom:../../secret") == nil)
         #expect(CustomIcons.fileURL(for: "star.fill") == nil)
+    }
+}
+
+/// 0.29.1: own pictures fill 85 % of the shape at 100 %, scaled-up ones keep their look.
+struct CustomIconSizeTests {
+    @Test func picturesFillEightyFivePercent() {
+        #expect(abs(0.42 * 1.2 * CustomIcons.pictureBoost - 0.85) < 0.0001)
+    }
+
+    @Test func scaledUpPicturesKeepTheirSize() {
+        let adjusted = CustomIconSizeMigration.adjusted(2.5)
+        #expect(abs(adjusted * CustomIcons.pictureBoost - 2.5) < 0.0001) // about 148 %
+        #expect(CustomIconSizeMigration.adjusted(1) == 1)    // gets the new, bigger default
+        #expect(CustomIconSizeMigration.adjusted(0.7) == 0.7)
+        #expect(CustomIconSizeMigration.adjusted(1.2) == 1)  // never below 100 %
+    }
+
+    @Test func migrationOnlyTouchesOwnPicturesOnce() throws {
+        let container = try ModelContainer(for: ListEntry.self, TextComponent.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = ModelContext(container)
+        let picture = ListEntry(title: "Picture", sortIndex: 0)
+        picture.iconName = CustomIcons.prefix + UUID().uuidString
+        picture.iconScale = 2.5
+        let symbol = ListEntry(title: "Symbol", sortIndex: 1)
+        symbol.iconScale = 2.5
+        context.insert(picture)
+        context.insert(symbol)
+        let defaults = UserDefaults(suiteName: "CustomIconSizeTests-\(UUID().uuidString)")!
+        CustomIconSizeMigration.migrateIfNeeded(context: context, defaults: defaults)
+        CustomIconSizeMigration.migrateIfNeeded(context: context, defaults: defaults)
+        #expect(abs(picture.iconScale - 2.5 / CustomIcons.pictureBoost) < 0.0001)
+        #expect(symbol.iconScale == 2.5)
     }
 }

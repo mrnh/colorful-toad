@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.29.1] - 2026-12-25 (build 64)
+
+- Own icons fill 85 % of the shape at 100 % (was about half); pictures already scaled up keep their look
+
 ## [0.29.0] - 2026-12-24 (build 63)
 
 - Duolingo component: done when the user's Duolingo streak was extended today (unofficial Duolingo interface), resets daily at midnight; tap checks again

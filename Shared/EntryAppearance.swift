@@ -385,7 +385,9 @@ struct EntryBadge: View {
             // a smaller, centered icon stays inside it.
             EntryIconImage(
                 name: iconName,
-                size: max(iconSide * (shape == .triangle ? 0.26 : 0.42) * iconScale, 1),
+                // Own pictures fill most of the shape; symbols keep a margin.
+                size: max(iconSide * (shape == .triangle ? 0.26 : 0.42) * iconScale
+                          * (CustomIcons.isCustom(iconName) ? CustomIcons.pictureBoost : 1), 1),
                 color: iconColor
             )
         }
