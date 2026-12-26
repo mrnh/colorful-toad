@@ -251,7 +251,7 @@ struct ComponentsView: View {
         case .date:
             return text.snapshot.style(at: components.date).text
         case .calendar:
-            let lines = CalendarText.lines(components.events, options: text.calendar, at: components.date)
+            let lines = CalendarText.summaryLines(components.events, options: text.calendar, at: components.date)
             return lines.joined(separator: " · ")
         case .weather:
             let options = text.weather

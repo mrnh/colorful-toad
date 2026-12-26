@@ -153,14 +153,21 @@ struct CalendarOptionsSections: View {
         }
 
         Section {
-            Stepper(value: $options.maxEvents, in: CalendarOptions.eventCountRange) {
-                LabeledContent("Events", value: "\(options.maxEvents)")
+            Picker("Layout", selection: $options.layout) {
+                ForEach(CalendarLayout.allCases) { layout in
+                    Text(layout.displayName).tag(layout)
+                }
+            }
+            if options.layout != .nextEvent {
+                Stepper(value: $options.maxEvents, in: CalendarOptions.eventCountRange) {
+                    LabeledContent(options.layout == .todayTomorrow ? "Events per day" : "Events", value: "\(options.maxEvents)")
+                }
             }
             Toggle("All-day events", isOn: $options.includesAllDay)
         } header: {
             Text("Events")
         } footer: {
-            Text("Upcoming events from today to the end of the day after tomorrow, one per line, e.g. “Fri 14:00 Dentist”.")
+            Text(options.layout.footer)
         }
 
         if calendar.hasAccess && !calendar.calendars.isEmpty {

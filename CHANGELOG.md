@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.32.0] - 2026-12-26 (build 67)
+
+- Calendar layouts: Today | Tomorrow, grouped by day, next event, today only
+
 ## [0.31.0] - 2026-12-26 (build 66)
 
 - Line spacing option for text components and habit texts
