@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.32.1] - 2026-12-26 (build 68)
+
+- Editor preview of tall components is shown smaller so it no longer covers the toolbar and form
+
 ## [0.32.0] - 2026-12-26 (build 67)
 
 - Calendar layouts: Today | Tomorrow, grouped by day, next event, today only

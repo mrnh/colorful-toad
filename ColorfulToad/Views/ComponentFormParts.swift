@@ -56,13 +56,21 @@ struct ComponentPreview<Content: View>: View {
         WidgetMetrics.cellSize(widgetSize: WidgetMetrics.mediumSize())
     }
 
+    /// Taller components (up to 20 rows since 0.30.0) are shown smaller, so the pinned
+    /// preview leaves room for the form.
+    static var maxHeight: CGFloat { 180 }
+
     let size: EntryContainerSize
     @ViewBuilder var content: Content
 
     var body: some View {
+        let natural = CGSize(width: CGFloat(size.width) * Self.cellSize.width,
+                             height: CGFloat(size.height) * Self.cellSize.height)
+        let scale = min(1, Self.maxHeight / max(natural.height, 1))
         content
-            .frame(width: CGFloat(size.width) * Self.cellSize.width,
-                   height: CGFloat(size.height) * Self.cellSize.height)
+            .frame(width: natural.width, height: natural.height)
+            .scaleEffect(scale)
+            .frame(width: natural.width * scale, height: natural.height * scale)
     }
 }
 
