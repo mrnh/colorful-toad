@@ -41,6 +41,8 @@ final class ListEntry {
     var cornerRadius: Double = HabitSnapshot.defaultCornerRadius
     /// Top/bottom text lies over the shape instead of shrinking it.
     var textCoversIcon: Bool = false
+    /// A thin border around the tile (see `HabitSnapshot.showsBorder`).
+    var showsBorder: Bool = false
     /// Whether the optional text is shown, where, and how it looks (JSON-encoded `TextStyle`).
     var showsText: Bool = false
     var textPositionName: String = HabitTextPosition.bottom.rawValue
@@ -127,6 +129,7 @@ final class ListEntry {
         showsText = other.showsText
         textPositionName = other.textPositionName
         textStyleData = other.textStyleData
+        showsBorder = other.showsBorder
     }
 
     /// What widgets need to draw this habit.
@@ -139,7 +142,8 @@ final class ListEntry {
             iconColorHex: iconColorHex, shapeScale: shapeScale, iconScale: iconScale, label: label,
             shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius,
             githubUsername: isGitHub ? githubUsername : nil,
-            duolingoUsername: isDuolingo ? duolingoUsername : nil
+            duolingoUsername: isDuolingo ? duolingoUsername : nil,
+            showsBorder: showsBorder
         )
     }
 }

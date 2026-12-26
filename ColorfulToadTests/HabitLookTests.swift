@@ -159,3 +159,40 @@ struct LineSpacingTests {
         #expect(copy.lineSpacing == 3)
     }
 }
+
+/// 0.33.0: an optional border around a component's tile, off by default.
+struct TileBorderTests {
+    @Test func offByDefaultAndForOldFiles() throws {
+        let habit = HabitSnapshot(id: UUID(), title: "H", iconName: "star.fill", shapeName: "circle",
+                                  colorHex: "#34C759", width: 2, height: 2)
+        #expect(!habit.showsBorder)
+        let text = TextSnapshot(id: UUID(), name: "T", text: "a", width: 4, height: 2, font: .standard, textSize: 12,
+                                colorHex: "", isBold: false, isItalic: false, alignment: .leading)
+        #expect(!text.showsBorder)
+        #expect(!(try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(text))).showsBorder)
+    }
+
+    @Test func borderSurvivesTheAppGroupFiles() throws {
+        let habit = HabitSnapshot(id: UUID(), title: "H", iconName: "star.fill", shapeName: "circle",
+                                  colorHex: "#34C759", width: 2, height: 2, showsBorder: true)
+        #expect(try JSONDecoder().decode(HabitSnapshot.self, from: JSONEncoder().encode(habit)).showsBorder)
+        let text = TextSnapshot(id: UUID(), name: "T", text: "a", width: 4, height: 2, font: .standard, textSize: 12,
+                                colorHex: "", isBold: false, isItalic: false, alignment: .leading, showsBorder: true)
+        #expect(try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(text)).showsBorder)
+    }
+
+    @MainActor @Test func modelsPassItOnAndDuplicatesKeepIt() {
+        let entry = ListEntry(title: "H", sortIndex: 0)
+        entry.showsBorder = true
+        #expect(entry.snapshot.showsBorder)
+        let copy = ListEntry(title: "C", sortIndex: 1)
+        copy.copyLook(from: entry)
+        #expect(copy.showsBorder)
+        let text = TextComponent(name: "T", text: "x", sortIndex: 0)
+        text.showsBorder = true
+        #expect(text.snapshot.showsBorder)
+        let textCopy = TextComponent(name: "C", text: "", sortIndex: 1)
+        textCopy.copyStyle(from: text)
+        #expect(textCopy.showsBorder)
+    }
+}

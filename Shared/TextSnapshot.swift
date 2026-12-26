@@ -70,6 +70,8 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var alignment: TextAlignmentOption
     /// See `TextStyle.lineSpacing`.
     var lineSpacing: Double = 0
+    /// A thin border around the tile (off by default).
+    var showsBorder = false
     /// Plain text, or an intelligent component whose text comes from iOS (date, weather).
     var kind: TextKind
     /// Settings of a weather component; `nil` for other kinds.
@@ -85,7 +87,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         id: UUID, name: String, text: String, width: Int, height: Int, font: WidgetFontStyle,
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
         kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil,
-        calendar: CalendarOptions? = nil, lineSpacing: Double = 0
+        calendar: CalendarOptions? = nil, lineSpacing: Double = 0, showsBorder: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -103,10 +105,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.dateFormat = dateFormat
         self.calendar = calendar
         self.lineSpacing = lineSpacing
+        self.showsBorder = showsBorder
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -128,6 +131,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         dateFormat = try? c.decodeIfPresent(DateTextFormat.self, forKey: .dateFormat)
         calendar = try? c.decodeIfPresent(CalendarOptions.self, forKey: .calendar)
         lineSpacing = (try? c.decodeIfPresent(Double.self, forKey: .lineSpacing)) ?? 0
+        showsBorder = (try? c.decodeIfPresent(Bool.self, forKey: .showsBorder)) ?? false
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)
@@ -231,6 +235,7 @@ struct TextTileView: View {
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
                    alignment: text.alignment.frameAlignment)
             .clipped()
+            .tileBorder(text.showsBorder)
             .overlay {
                 if showsOutline {
                     Rectangle()

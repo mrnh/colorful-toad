@@ -136,6 +136,7 @@ struct HabitTileView: View {
                 .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .clipped()
+        .tileBorder(habit.showsBorder)
         .overlay {
             if showsOutline {
                 Rectangle()
@@ -249,4 +250,28 @@ enum GridMigration {
 
     static func size(_ value: Int) -> Int { value * factor }
     static func shapeUnits(_ value: Double) -> Double { value * Double(factor) }
+}
+
+/// The optional border around a component's tile (off by default): a thin line in the
+/// system text color, just inside the tile's cells.
+struct TileBorder: ViewModifier {
+    let isShown: Bool
+    @Environment(\.widgetTextScale) private var scale
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if isShown {
+                RoundedRectangle(cornerRadius: 4 * scale)
+                    .strokeBorder(Color.primary.opacity(0.35), lineWidth: max(1, scale))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+extension View {
+    func tileBorder(_ isShown: Bool) -> some View {
+        modifier(TileBorder(isShown: isShown))
+    }
 }

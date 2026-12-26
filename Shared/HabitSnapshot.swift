@@ -43,6 +43,8 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
     var isOnline: Bool { isGitHub || isDuolingo }
     /// Rounded corners in points at widget size (not for circles).
     var cornerRadius: Double
+    /// A thin border around the tile (off by default).
+    var showsBorder = false
 
     static let defaultCornerRadius = 10.0
     static let cornerRadiusRange: ClosedRange<Double> = 0...50
@@ -62,7 +64,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         iconColorHex: String = HabitSnapshot.defaultIconColorHex, shapeScale: Double = HabitSnapshot.defaultShapeScale,
         iconScale: Double = 1, label: HabitLabel? = nil, shapeWidth: Double = 0, shapeHeight: Double = 0,
         cornerRadius: Double = HabitSnapshot.defaultCornerRadius, githubUsername: String? = nil,
-        duolingoUsername: String? = nil
+        duolingoUsername: String? = nil, showsBorder: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -82,11 +84,12 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.cornerRadius = cornerRadius
         self.githubUsername = githubUsername
         self.duolingoUsername = duolingoUsername
+        self.showsBorder = showsBorder
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, iconName, shapeName, colorHex, width, height, recurrence, resetMinutes
-        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius, gridVersion, githubUsername, duolingoUsername
+        case iconColorHex, shapeScale, iconScale, label, shapeWidth, shapeHeight, cornerRadius, gridVersion, githubUsername, duolingoUsername, showsBorder
     }
 
     /// Tolerates files written before habits had a status (0.12/0.13).
@@ -110,6 +113,7 @@ struct HabitSnapshot: Codable, Identifiable, Hashable, Sendable {
         cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? Self.defaultCornerRadius
         githubUsername = try? c.decodeIfPresent(String.self, forKey: .githubUsername)
         duolingoUsername = try? c.decodeIfPresent(String.self, forKey: .duolingoUsername)
+        showsBorder = (try? c.decodeIfPresent(Bool.self, forKey: .showsBorder)) ?? false
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)

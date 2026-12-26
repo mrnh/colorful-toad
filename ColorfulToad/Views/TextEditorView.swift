@@ -19,6 +19,7 @@ struct TextEditorView: View {
     @State private var weather: WeatherOptions
     @State private var dateFormat: DateTextFormat
     @State private var calendarOptions: CalendarOptions
+    @State private var showsBorder: Bool
     @FocusState private var isNameFocused: Bool
 
     init(component: TextComponent?, kind: TextKind = .text, nextSortIndex: Int) {
@@ -31,6 +32,7 @@ struct TextEditorView: View {
         _dateFormat = State(initialValue: component?.dateFormat ?? .weekdayDayMonth)
         _calendarOptions = State(initialValue: component?.calendar ?? CalendarOptions())
         _style = State(initialValue: component?.style ?? TextStyle(text: ""))
+        _showsBorder = State(initialValue: component?.showsBorder ?? false)
     }
 
     private var snapshot: TextSnapshot {
@@ -42,7 +44,7 @@ struct TextEditorView: View {
             kind: kind, weather: kind == .weather ? weather : nil,
             dateFormat: kind == .date ? dateFormat : nil,
             calendar: kind == .calendar ? calendarOptions : nil,
-            lineSpacing: style.lineSpacing
+            lineSpacing: style.lineSpacing, showsBorder: showsBorder
         )
     }
 
@@ -61,6 +63,7 @@ struct TextEditorView: View {
 
                 Section {
                     SizeSteppers(size: $size)
+                    Toggle("Border", isOn: $showsBorder)
                 } header: {
                     Text("Size")
                 } footer: {
@@ -134,6 +137,7 @@ struct TextEditorView: View {
         target.name = newName
         target.size = size
         target.style = style
+        target.showsBorder = showsBorder
         target.kind = kind
         if kind == .weather { target.weather = weather }
         if kind == .date { target.dateFormat = dateFormat }

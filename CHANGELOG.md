@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.33.0] - 2026-12-26 (build 70)
+
+- Optional border around a component's tile (all components, off by default)
+
 ## [0.32.2] - 2026-12-26 (build 69)
 
 - Text tiles no longer grow past their size: a tall calendar no longer spills over the editor's bar and form or over neighboring tiles; content taller than its tile starts at the top

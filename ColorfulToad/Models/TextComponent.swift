@@ -26,6 +26,8 @@ final class TextComponent {
     var isItalic: Bool = false
     /// See `TextStyle.lineSpacing`.
     var lineSpacing: Double = 0
+    /// A thin border around the tile (see `TextSnapshot.showsBorder`).
+    var showsBorder: Bool = false
     /// Raw value of `TextAlignmentOption`.
     var alignmentName: String = TextAlignmentOption.leading.rawValue
     /// Raw value of `TextKind`: plain text, or an intelligent component such as the date.
@@ -110,7 +112,7 @@ final class TextComponent {
             weather: kind == .weather ? weather : nil,
             dateFormat: kind == .date ? dateFormat : nil,
             calendar: kind == .calendar ? calendar : nil,
-            lineSpacing: lineSpacing
+            lineSpacing: lineSpacing, showsBorder: showsBorder
         )
     }
 
@@ -125,6 +127,7 @@ final class TextComponent {
         isBold = other.isBold
         isItalic = other.isItalic
         lineSpacing = other.lineSpacing
+        showsBorder = other.showsBorder
         alignmentName = other.alignmentName
         kindName = other.kindName
         weatherJSON = other.weatherJSON

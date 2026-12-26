@@ -33,6 +33,7 @@ struct EntryEditorView: View {
     @State private var isPickingMoreShapes = false
     @State private var cornerRadius: Double
     @State private var textCoversIcon: Bool
+    @State private var showsBorder: Bool
     @State private var showsText: Bool
     @State private var textPosition: HabitTextPosition
     @State private var textStyle: TextStyle
@@ -62,6 +63,7 @@ struct EntryEditorView: View {
         _shapeHeight = State(initialValue: entry?.shapeHeight ?? 0)
         _cornerRadius = State(initialValue: entry?.cornerRadius ?? HabitSnapshot.defaultCornerRadius)
         _textCoversIcon = State(initialValue: entry?.textCoversIcon ?? false)
+        _showsBorder = State(initialValue: entry?.showsBorder ?? false)
         _showsText = State(initialValue: entry?.showsText ?? false)
         _textPosition = State(initialValue: entry?.textPosition ?? .bottom)
         _textStyle = State(initialValue: entry?.textStyle ?? .habitDefault)
@@ -77,7 +79,8 @@ struct EntryEditorView: View {
             label: showsText ? HabitLabel(position: textPosition, style: textStyle, coversIcon: textCoversIcon) : nil,
             shapeWidth: shapeWidth, shapeHeight: shapeHeight, cornerRadius: cornerRadius,
             githubUsername: service == .github ? username : nil,
-            duolingoUsername: service == .duolingo ? username : nil
+            duolingoUsername: service == .duolingo ? username : nil,
+            showsBorder: showsBorder
         )
     }
 
@@ -139,6 +142,7 @@ struct EntryEditorView: View {
 
                 Section {
                     SizeSteppers(size: $size)
+                    Toggle("Border", isOn: $showsBorder)
                 } header: {
                     Text("Size")
                 } footer: {
@@ -385,6 +389,7 @@ struct EntryEditorView: View {
         target.shapeHeight = shape.isStretchable ? min(shapeHeight, maximumShapeHeight) : 0
         target.cornerRadius = cornerRadius
         target.textCoversIcon = textCoversIcon
+        target.showsBorder = showsBorder
         target.showsText = showsText
         target.textPosition = textPosition
         target.textStyle = textStyle
