@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.32.2] - 2026-12-26 (build 69)
+
+- Text tiles no longer grow past their size: a tall calendar no longer spills over the editor's bar and form or over neighboring tiles; content taller than its tile starts at the top
+
 ## [0.32.1] - 2026-12-26 (build 68)
 
 - Editor preview of tall components is shown smaller so it no longer covers the toolbar and form

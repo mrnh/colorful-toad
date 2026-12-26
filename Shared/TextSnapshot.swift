@@ -217,6 +217,30 @@ struct TextTileView: View {
     var date: Date = .now
 
     var body: some View {
+        // Content that fits keeps the chosen alignment (centered vertically). Content that is
+        // taller than the tile, such as a long calendar, starts at the top and is cut off at
+        // the bottom, so its first lines stay readable.
+        ViewThatFits(in: .vertical) {
+            content
+            content
+                .frame(minHeight: 0, maxHeight: .infinity,
+                       alignment: Alignment(horizontal: text.alignment.frameAlignment.horizontal, vertical: .top))
+        }
+            // minWidth/minHeight 0: never larger than the tile, even if the lines need more room
+            // (otherwise the frame grows to its content and spills over neighbors and the editor).
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
+                   alignment: text.alignment.frameAlignment)
+            .clipped()
+            .overlay {
+                if showsOutline {
+                    Rectangle()
+                        .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+
+    private var content: some View {
         Group {
             if text.kind == .weather {
                 WeatherTileContent(text: text, date: date)
@@ -226,16 +250,7 @@ struct TextTileView: View {
                 StyledText(style: text.style(at: date))
             }
         }
-            .padding(2)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: text.alignment.frameAlignment)
-            .clipped()
-            .overlay {
-                if showsOutline {
-                    Rectangle()
-                        .stroke(Color.gray.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                        .accessibilityHidden(true)
-                }
-            }
+        .padding(2)
     }
 }
 
