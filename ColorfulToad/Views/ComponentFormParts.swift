@@ -97,6 +97,15 @@ struct TextStyleSections: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            Stepper(value: $style.lineSpacing, in: TextStyle.lineSpacingRange, step: 1) {
+                HStack {
+                    Text("Line spacing")
+                    Spacer()
+                    Text("\(Int(style.lineSpacing)) pt")
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
             Toggle("Bold", isOn: $style.isBold)
             Toggle("Italic", isOn: $style.isItalic)
             Picker("Alignment", selection: $style.alignment) {

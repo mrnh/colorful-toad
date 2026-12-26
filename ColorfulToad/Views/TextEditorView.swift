@@ -41,7 +41,8 @@ struct TextEditorView: View {
             colorHex: style.colorHex, isBold: style.isBold, isItalic: style.isItalic, alignment: style.alignment,
             kind: kind, weather: kind == .weather ? weather : nil,
             dateFormat: kind == .date ? dateFormat : nil,
-            calendar: kind == .calendar ? calendarOptions : nil
+            calendar: kind == .calendar ? calendarOptions : nil,
+            lineSpacing: style.lineSpacing
         )
     }
 

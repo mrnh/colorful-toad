@@ -144,10 +144,12 @@ struct CalendarTileContent: View {
     let text: TextSnapshot
     let date: Date
     @Environment(\.widgetComponents) private var components
+    @Environment(\.widgetTextScale) private var textScale
 
     var body: some View {
         let lines = CalendarText.lines(components.events, options: text.calendar ?? CalendarOptions(), at: date)
-        VStack(alignment: text.alignment.horizontalAlignment, spacing: 1) {
+        // One event per line: the line spacing goes between them.
+        VStack(alignment: text.alignment.horizontalAlignment, spacing: 1 + text.lineSpacing * textScale) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 StyledText(style: style(for: line), lineLimit: 1)
             }

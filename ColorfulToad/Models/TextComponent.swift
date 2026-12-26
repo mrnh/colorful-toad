@@ -24,6 +24,8 @@ final class TextComponent {
     var colorHex: String = ""
     var isBold: Bool = false
     var isItalic: Bool = false
+    /// See `TextStyle.lineSpacing`.
+    var lineSpacing: Double = 0
     /// Raw value of `TextAlignmentOption`.
     var alignmentName: String = TextAlignmentOption.leading.rawValue
     /// Raw value of `TextKind`: plain text, or an intelligent component such as the date.
@@ -85,7 +87,7 @@ final class TextComponent {
     var style: TextStyle {
         get {
             TextStyle(text: text, font: font, textSize: textSize, colorHex: colorHex,
-                      isBold: isBold, isItalic: isItalic, alignment: alignment)
+                      isBold: isBold, isItalic: isItalic, alignment: alignment, lineSpacing: lineSpacing)
         }
         set {
             text = newValue.text
@@ -95,6 +97,7 @@ final class TextComponent {
             isBold = newValue.isBold
             isItalic = newValue.isItalic
             alignment = newValue.alignment
+            lineSpacing = newValue.lineSpacing
         }
     }
 
@@ -106,7 +109,8 @@ final class TextComponent {
             isBold: isBold, isItalic: isItalic, alignment: alignment, kind: kind,
             weather: kind == .weather ? weather : nil,
             dateFormat: kind == .date ? dateFormat : nil,
-            calendar: kind == .calendar ? calendar : nil
+            calendar: kind == .calendar ? calendar : nil,
+            lineSpacing: lineSpacing
         )
     }
 
@@ -120,6 +124,7 @@ final class TextComponent {
         colorHex = other.colorHex
         isBold = other.isBold
         isItalic = other.isItalic
+        lineSpacing = other.lineSpacing
         alignmentName = other.alignmentName
         kindName = other.kindName
         weatherJSON = other.weatherJSON

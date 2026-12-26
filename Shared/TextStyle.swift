@@ -10,6 +10,10 @@ struct TextStyle: Codable, Hashable, Sendable {
     var isBold = false
     var isItalic = false
     var alignment: TextAlignmentOption = .leading
+    /// Extra space between lines in points at widget size (0 = the font's usual spacing).
+    var lineSpacing: Double = 0
+
+    static let lineSpacingRange: ClosedRange<Double> = 0...20
 
     /// A habit's text starts as "Text", centered, at about a third of a grid cell's height
     /// (a cell is about 32 pt high).
@@ -17,6 +21,25 @@ struct TextStyle: Codable, Hashable, Sendable {
 
     var color: Color {
         colorHex.isEmpty ? Color.primary : HexColor.color(from: colorHex)
+    }
+}
+
+extension TextStyle {
+    private enum CodingKeys: String, CodingKey {
+        case text, font, textSize, colorHex, isBold, isItalic, alignment, lineSpacing
+    }
+
+    /// Tolerates styles saved before line spacing existed (0.31.0).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        text = try c.decode(String.self, forKey: .text)
+        font = try c.decodeIfPresent(WidgetFontStyle.self, forKey: .font) ?? .standard
+        textSize = try c.decodeIfPresent(Double.self, forKey: .textSize) ?? TextSnapshot.defaultTextSize
+        colorHex = try c.decodeIfPresent(String.self, forKey: .colorHex) ?? ""
+        isBold = try c.decodeIfPresent(Bool.self, forKey: .isBold) ?? false
+        isItalic = try c.decodeIfPresent(Bool.self, forKey: .isItalic) ?? false
+        alignment = try c.decodeIfPresent(TextAlignmentOption.self, forKey: .alignment) ?? .leading
+        lineSpacing = try c.decodeIfPresent(Double.self, forKey: .lineSpacing) ?? 0
     }
 }
 
@@ -34,6 +57,7 @@ struct StyledText: View {
             .italic(style.isItalic)
             .foregroundStyle(style.color)
             .multilineTextAlignment(style.alignment.textAlignment)
+            .lineSpacing(style.lineSpacing * textScale)
             .truncationMode(.tail)
             .lineLimit(lineLimit)
     }

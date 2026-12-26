@@ -127,3 +127,35 @@ struct ShapeSizingTests {
         #expect(ShapeSizing.maximumUnits(points: 10, cell: cell) == 0.5)
     }
 }
+
+/// 0.31.0: line spacing for text components and habit texts.
+struct LineSpacingTests {
+    @Test func oldStylesDecodeWithoutSpacing() throws {
+        let json = #"{"text":"Hi","font":"serif","textSize":14,"colorHex":"","isBold":true,"isItalic":false,"alignment":"center"}"#
+        let style = try JSONDecoder().decode(TextStyle.self, from: Data(json.utf8))
+        #expect(style.lineSpacing == 0)
+        #expect(style.font == .serif && style.isBold && style.alignment == .center)
+    }
+
+    @Test func spacingSurvivesTheAppGroupFile() throws {
+        var style = TextStyle(text: "Hi")
+        style.lineSpacing = 6
+        #expect(try JSONDecoder().decode(TextStyle.self, from: JSONEncoder().encode(style)).lineSpacing == 6)
+        let snapshot = TextSnapshot(id: UUID(), name: "T", text: "a", width: 4, height: 2, font: .standard, textSize: 12,
+                                    colorHex: "", isBold: false, isItalic: false, alignment: .leading, lineSpacing: 4)
+        let decoded = try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(decoded.lineSpacing == 4)
+        #expect(decoded.style.lineSpacing == 4)
+    }
+
+    @MainActor @Test func componentKeepsSpacing() {
+        let component = TextComponent(name: "T", text: "x", sortIndex: 0)
+        var style = component.style
+        style.lineSpacing = 3
+        component.style = style
+        #expect(component.snapshot.lineSpacing == 3)
+        let copy = TextComponent(name: "C", text: "", sortIndex: 1)
+        copy.copyStyle(from: component)
+        #expect(copy.lineSpacing == 3)
+    }
+}
