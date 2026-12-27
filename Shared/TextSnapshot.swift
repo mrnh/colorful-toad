@@ -279,6 +279,8 @@ struct WidgetComponents: Equatable, Sendable {
     var duolingo: [String: DuolingoStatus] = [:]
     /// Calendar events from today to the end of the day after tomorrow (all calendars).
     var events: [CalendarEvent] = []
+    /// Without access there are no events, but that doesn't mean nothing is coming up.
+    var hasCalendarAccess = true
 
     /// Whether the habit `id` is done at `date`. Texts have no status.
     func isDone(_ id: UUID) -> Bool {
@@ -307,7 +309,7 @@ struct WidgetComponents: Equatable, Sendable {
             habits: HabitSnapshotStorage.load().byID, texts: TextSnapshotStorage.load().byID,
             lastDone: HabitStatusStorage.load(), date: date, weather: WeatherStorage.load(),
             github: GitHubStatusStorage.load(), duolingo: DuolingoStatusStorage.load(),
-            events: CalendarReader.events(at: date)
+            events: CalendarReader.events(at: date), hasCalendarAccess: CalendarReader.hasAccess
         )
     }
 

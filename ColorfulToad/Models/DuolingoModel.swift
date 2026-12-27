@@ -9,6 +9,7 @@ import WidgetKit
 final class DuolingoModel {
     private(set) var statuses: [String: DuolingoStatus]
     private var isUpdating = false
+    private var queue = RefreshQueue<String>()
 
     init() {
         statuses = DuolingoStatusStorage.load()
@@ -18,17 +19,29 @@ final class DuolingoModel {
         statuses[DuolingoStreak.key(username)]
     }
 
+    /// Checks what's due. Requests made while a check is running are done right after it.
     func refresh(_ usernames: [String], force: Bool = false) async {
-        guard !usernames.isEmpty, !isUpdating else { return }
+        queue.add(usernames, force: force)
+        guard !isUpdating else { return }
         isUpdating = true
+        // Its own task: SwiftUI cancels the calling one when the list of components changes,
+        // which would end the check as "not reachable".
+        await Task { await runQueue() }.value
+    }
+
+    private func runQueue() async {
         defer { isUpdating = false }
-        // Pick up checks the widget made in the meantime.
-        let stored = DuolingoStatusStorage.load()
-        let updated = await DuolingoUpdater.update(usernames, in: stored.merging(statuses) { saved, _ in saved }, force: force)
-        if updated != statuses {
-            statuses = updated
-            try? DuolingoStatusStorage.save(updated)
-            WidgetCenter.shared.reloadAllTimelines()
+        var tried: [String] = []
+        while let next = queue.next(tried: tried) {
+            tried += next.items
+            // Pick up checks the widget made in the meantime.
+            let stored = DuolingoStatusStorage.load()
+            let updated = await DuolingoUpdater.update(next.items, in: stored.merging(statuses) { saved, _ in saved }, force: next.force)
+            if updated != statuses {
+                statuses = updated
+                try? DuolingoStatusStorage.save(updated)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
     }
 }

@@ -63,18 +63,22 @@ enum HabitStatusStorage {
     }
 
     static func load(from url: URL = defaultURL) -> [UUID: Date] {
-        guard let data = try? Data(contentsOf: url) else { return [:] }
-        return (try? JSONDecoder().decode([UUID: Date].self, from: data)) ?? [:]
+        (try? read(from: url)) ?? [:]
+    }
+
+    /// Like `load`, but throws if the file exists and can't be read right now.
+    static func read(from url: URL = defaultURL) throws -> [UUID: Date] {
+        try SafeJSONFile.read(from: url, empty: [:])
     }
 
     static func save(_ lastDone: [UUID: Date], to url: URL = defaultURL) throws {
-        try JSONEncoder().encode(lastDone).write(to: url, options: .atomic)
+        try SafeJSONFile.write(lastDone, to: url)
     }
 
     /// Open → done (remembers `now`), done → open (forgets it). Returns the new "done" state.
     @discardableResult
     static func toggle(_ habit: HabitSnapshot, now: Date = .now, at url: URL = defaultURL) throws -> Bool {
-        var lastDone = load(from: url)
+        var lastDone = try read(from: url)
         let wasDone = habit.isDone(lastDone: lastDone[habit.id], at: now)
         lastDone[habit.id] = wasDone ? nil : now
         try save(lastDone, to: url)

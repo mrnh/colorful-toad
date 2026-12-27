@@ -251,6 +251,7 @@ struct ComponentsView: View {
         case .date:
             return text.snapshot.style(at: components.date).text
         case .calendar:
+            guard components.hasCalendarAccess else { return CalendarText.noAccess }
             let lines = CalendarText.summaryLines(components.events, options: text.calendar, at: components.date)
             return lines.joined(separator: " · ")
         case .weather:

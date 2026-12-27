@@ -132,6 +132,7 @@ enum CalendarReader {
 /// Picks and writes the lines a calendar tile shows.
 enum CalendarText {
     static let empty = "No upcoming events"
+    static let noAccess = "No calendar access"
 
     /// Upcoming events at `date`: not ended yet, starting before the end of the day after
     /// tomorrow, in an included calendar, all-day ones only if wanted; earliest first.
@@ -320,8 +321,14 @@ struct CalendarTileContent: View {
     private var alignment: HorizontalAlignment { text.alignment.horizontalAlignment }
 
     var body: some View {
-        content
-            .accessibilityElement(children: .combine)
+        Group {
+            if components.hasCalendarAccess {
+                content
+            } else {
+                lines([CalendarText.noAccess])
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
