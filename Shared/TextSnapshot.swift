@@ -239,6 +239,9 @@ struct TextTileView: View {
             // (otherwise the frame grows to its content and spills over neighbors and the editor).
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
                    alignment: text.alignment.frameAlignment)
+            // With a border, the whole content area moves 4 pt in on every side, so the text
+            // keeps the same gap to the line whatever its alignment.
+            .padding(text.showsBorder ? 4 * textScale : 0)
             .clipped()
             .tileBorder(text.showsBorder)
             .overlay {
@@ -260,8 +263,7 @@ struct TextTileView: View {
                 StyledText(style: text.style(at: date))
             }
         }
-        // With a border, a little more room so the text doesn't touch the line.
-        .padding(text.showsBorder ? 2 + 4 * textScale : 2)
+        .padding(2)
     }
 }
 
