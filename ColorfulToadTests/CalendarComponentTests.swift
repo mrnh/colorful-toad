@@ -87,7 +87,8 @@ struct CalendarComponentTests {
         #expect(days.map(\.heading) == ["Today", "Tomorrow"])
         #expect(days[0].lines == ["\(CalendarText.time(dec(24, 8, 50))) Meeting"]) // counted per column
         #expect(days[1].lines == ["\(CalendarText.time(dec(25, 14))) Dentist"])
-        // Nothing on a day: "No events".
+        // Nothing on a day: "no events", lower case (drawn in italics).
+        #expect(CalendarText.noEvents == "no events" && CalendarText.isEmptyDayText(CalendarText.noEvents))
         let empty = CalendarText.todayAndTomorrow([], options: options, at: dec(24, 9))
         #expect(empty.map(\.lines) == [[CalendarText.noEvents], [CalendarText.noEvents]])
     }
@@ -95,7 +96,7 @@ struct CalendarComponentTests {
     @Test func allDayEventsComeFirst() {
         let events = [event("Late", dec(26, 18), dec(26, 19)), event("Holiday", dec(26, 0), dec(27, 0), allDay: true)]
         let lines = CalendarText.events(events, options: CalendarOptions(), dayOffset: 0, at: dec(26, 9)).map { CalendarText.timeLine($0) }
-        #expect(lines.first == "All day · Holiday")
+        #expect(lines.first == "Holiday") // no "All day" in front
     }
 
     @Test func groupedByDayCountsAllEvents() {
@@ -104,7 +105,7 @@ struct CalendarComponentTests {
         let days = CalendarText.byDay(sample, options: options, at: dec(24, 9))
         #expect(Array(days.map(\.heading).prefix(2)) == ["Today", "Tomorrow"])
         #expect(days.flatMap(\.lines).count == 3)
-        #expect(days.last?.lines.first == "All day · Holiday") // the day after: all-day first
+        #expect(days.last?.lines.first == "Holiday") // the day after: all-day first
         #expect(CalendarText.byDay([], options: options, at: dec(24, 9)).isEmpty)
     }
 

@@ -167,14 +167,20 @@ enum CalendarText {
         return upcoming.isEmpty ? [empty] : upcoming.map { line($0, at: date) }
     }
 
-    static let noEvents = "No events"
-    static let noEventsToday = "No more events today"
+    /// Shown in italics for a day without events.
+    static let noEvents = "no events"
+    static let noEventsToday = "no more events today"
+
+    /// The placeholders for an empty day (drawn in italics).
+    static func isEmptyDayText(_ line: String) -> Bool {
+        line == noEvents || line == noEventsToday
+    }
 
     /// One day's column or group.
     struct Day: Equatable {
         /// "Today", "Tomorrow" or the weekday ("Mon").
         var heading: String
-        /// "All day · Holiday", "14:00 Dentist"; all-day events first.
+        /// "Holiday" (all day), "14:00 Dentist"; all-day events first.
         var lines: [String]
     }
 
@@ -196,10 +202,10 @@ enum CalendarText {
             .sorted { ($0.isAllDay ? 0 : 1, $0.start, $0.title) < ($1.isAllDay ? 0 : 1, $1.start, $1.title) }
     }
 
-    /// "14:00 Dentist", or "All day · Holiday".
+    /// "14:00 Dentist", or just "Holiday" for an all-day event.
     static func timeLine(_ event: CalendarEvent, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         let title = event.title.isEmpty ? "–" : event.title
-        if event.isAllDay { return "All day · \(title)" }
+        if event.isAllDay { return title }
         return "\(time(event.start, locale: locale, timeZone: timeZone)) \(title)"
     }
 
@@ -228,7 +234,7 @@ enum CalendarText {
         }
     }
 
-    /// Today | Tomorrow: two days with up to `maxEvents` each; "No events" when empty.
+    /// Today | Tomorrow: two days with up to `maxEvents` each; "no events" when empty.
     static func todayAndTomorrow(_ events: [CalendarEvent], options: CalendarOptions, at date: Date,
                                  calendar: Calendar = .current) -> [Day] {
         (0...1).map { offset in
@@ -397,6 +403,7 @@ struct CalendarTileContent: View {
         style.text = line
         style.textSize *= sizeFactor
         if bold { style.isBold = true }
+        if CalendarText.isEmptyDayText(line) { style.isItalic = true }
         return style
     }
 }
