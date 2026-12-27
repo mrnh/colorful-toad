@@ -437,8 +437,7 @@ struct TextComponentIcon: View {
     var body: some View {
         Text("Aa")
             .font(text.font.font(size: size * 0.5))
-            .bold(text.isBold)
-            .fontWeight(text.isLight && !text.isBold ? .light : nil)
+            .fontWeight(text.isBold ? .bold : (text.isLight ? .light : nil))
             .italic(text.isItalic)
             .foregroundStyle(text.colorHex.isEmpty ? Color.primary : HexColor.color(from: text.colorHex))
             .frame(width: size, height: size)
