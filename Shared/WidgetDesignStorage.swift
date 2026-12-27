@@ -15,20 +15,23 @@ enum WidgetDesignStorage {
     }
 
     static func load(from url: URL = defaultURL) -> [WidgetDesign] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        return (try? JSONDecoder().decode([WidgetDesign].self, from: data)) ?? []
+        (try? read(from: url)) ?? []
+    }
+
+    /// Like `load`, but throws if the file exists and can't be read right now.
+    static func read(from url: URL = defaultURL) throws -> [WidgetDesign] {
+        try SafeJSONFile.read(from: url, empty: [])
     }
 
     static func save(_ designs: [WidgetDesign], to url: URL = defaultURL) throws {
-        let data = try JSONEncoder().encode(designs)
-        try data.write(to: url, options: .atomic)
+        try SafeJSONFile.write(designs, to: url)
     }
 
     /// Flips one toggle and saves. Used by the home screen widget's buttons.
     /// Returns `false` if the design or toggle no longer exists.
     @discardableResult
     static func flipToggle(designID: UUID, toggleID: UUID, at url: URL = defaultURL) throws -> Bool {
-        var designs = load(from: url)
+        var designs = try read(from: url)
         guard let d = designs.firstIndex(where: { $0.id == designID }),
               let t = designs[d].toggles.firstIndex(where: { $0.id == toggleID })
         else { return false }

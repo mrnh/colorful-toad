@@ -40,36 +40,23 @@ struct Provider: AppIntentTimelineProvider {
         let weatherLocations = ids.compactMap { first.components.texts[$0]?.weather?.location }
         let githubUsers = ids.compactMap { first.components.habits[$0]?.githubUsername }.filter { !$0.isEmpty }
         let duolingoUsers = ids.compactMap { first.components.habits[$0]?.duolingoUsername }.filter { !$0.isEmpty }
-        var nextWeatherRefresh: Date?
-        if !duolingoUsers.isEmpty {
-            let updated = await DuolingoUpdater.update(duolingoUsers, in: first.components.duolingo, now: now)
-            if updated != first.components.duolingo {
-                try? DuolingoStatusStorage.save(updated)
-                first.components.duolingo = updated
+        let hasOnlineData = !weatherLocations.isEmpty || !githubUsers.isEmpty || !duolingoUsers.isEmpty
+        var nextRefresh: Date?
+        if hasOnlineData {
+            nextRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
+            if WidgetTap.isRecent(at: now) {
+                // A habit was just tapped: show it now, and fetch what's out of date a bit later.
+                if isOutdated(first.components, weather: weatherLocations, github: githubUsers, duolingo: duolingoUsers, now: now) {
+                    nextRefresh = now.addingTimeInterval(WidgetTap.catchUpDelay)
+                }
+            } else {
+                await fetchOnlineData(for: &first.components, weather: weatherLocations, github: githubUsers, duolingo: duolingoUsers, now: now)
             }
-            nextWeatherRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
-        }
-        if !githubUsers.isEmpty {
-            let updated = await GitHubUpdater.update(githubUsers, in: first.components.github, now: now)
-            if updated != first.components.github {
-                try? GitHubStatusStorage.save(updated)
-                first.components.github = updated
-            }
-            nextWeatherRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
-        }
-        if !weatherLocations.isEmpty {
-            WeatherLocationReader.saveWidgetLocationIfAllowed()
-            let updated = await WeatherUpdater.update(weatherLocations, in: first.components.weather, now: now)
-            if updated != first.components.weather {
-                try? WeatherStorage.save(updated)
-                first.components.weather = updated
-            }
-            nextWeatherRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
         }
 
         // Calendar: the list changes when events start or end; new events need a reload.
         if ids.contains(where: { first.components.texts[$0]?.kind == .calendar }) {
-            nextWeatherRefresh = nextWeatherRefresh
+            nextRefresh = nextRefresh
                 ?? now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
         }
         var moments = Set(first.components.upcomingResets(of: ids, after: now, limit: 20))
@@ -77,9 +64,9 @@ struct Provider: AppIntentTimelineProvider {
             moments.formUnion(CalendarText.changes(first.components.events, after: now))
         }
         // "Now" and "in X hours" change every hour, from the cached hourly forecast.
-        if let nextWeatherRefresh {
+        if let nextRefresh {
             for forecast in first.components.weather.values {
-                moments.formUnion(forecast.hourStarts(after: now, until: nextWeatherRefresh))
+                moments.formUnion(forecast.hourStarts(after: now, until: nextRefresh))
             }
         }
         let later = moments.sorted().prefix(30).map { date in
@@ -88,8 +75,43 @@ struct Provider: AppIntentTimelineProvider {
             return DesignEntry(date: date, design: design, components: components)
         }
         let entries = [first] + later
-        if let nextWeatherRefresh { return Timeline(entries: entries, policy: .after(nextWeatherRefresh)) }
+        if let nextRefresh { return Timeline(entries: entries, policy: .after(nextRefresh)) }
         return Timeline(entries: entries, policy: later.isEmpty ? .never : .atEnd)
+    }
+
+    private func isOutdated(
+        _ components: WidgetComponents, weather: [WeatherLocation], github: [String], duolingo: [String], now: Date
+    ) -> Bool {
+        let minutes = WeatherSettings.refreshMinutes()
+        let current = WeatherSettings.currentCoordinates()
+        return weather.contains { location in
+            guard let point = WeatherUpdater.coordinates(for: location, current: current) else { return false }
+            return WeatherUpdater.needsUpdate(components.weather[location.key], latitude: point.latitude,
+                                              longitude: point.longitude, now: now, refreshMinutes: minutes)
+        } || github.contains {
+            GitHubUpdater.needsUpdate(components.github[GitHubContributions.normalized($0)], now: now, refreshMinutes: minutes)
+        } || duolingo.contains {
+            DuolingoUpdater.needsUpdate(components.duolingo[DuolingoStreak.key($0)], now: now, refreshMinutes: minutes)
+        }
+    }
+
+    /// Fetches what's out of date, all services at the same time, and saves it for the app.
+    private func fetchOnlineData(
+        for components: inout WidgetComponents, weather: [WeatherLocation], github: [String], duolingo: [String], now: Date
+    ) async {
+        if !weather.isEmpty { WeatherLocationReader.saveWidgetLocationIfAllowed() }
+        let cached = components
+        async let newWeather = WeatherUpdater.update(weather, in: cached.weather, now: now)
+        async let newGitHub = GitHubUpdater.update(github, in: cached.github, now: now)
+        async let newDuolingo = DuolingoUpdater.update(duolingo, in: cached.duolingo, now: now)
+        components.weather = await newWeather
+        components.github = await newGitHub
+        components.duolingo = await newDuolingo
+        if components.weather != cached.weather { try? WeatherStorage.save(components.weather) }
+        if components.github != cached.github { try? GitHubStatusStorage.save(components.github) }
+        if components.duolingo != cached.duolingo { try? DuolingoStatusStorage.save(components.duolingo) }
+        // A habit may have been tapped while this was waiting for the internet.
+        components.lastDone = HabitStatusStorage.load()
     }
 
     private func entry(for configuration: SelectWidgetDesignIntent, at date: Date = .now) -> DesignEntry {

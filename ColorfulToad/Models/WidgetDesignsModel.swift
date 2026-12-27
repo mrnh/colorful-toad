@@ -9,6 +9,8 @@ import WidgetKit
 @Observable
 final class WidgetDesignsModel {
     private(set) var designs: [WidgetDesign]
+    /// False while the saved designs couldn't be read; then nothing may overwrite them.
+    private var isLoaded: Bool
     private let url: URL
     private let reloadWidgets: () -> Void
 
@@ -18,12 +20,19 @@ final class WidgetDesignsModel {
     ) {
         self.url = url
         self.reloadWidgets = reloadWidgets
-        self.designs = WidgetDesignStorage.load(from: url)
+        let stored = try? WidgetDesignStorage.read(from: url)
+        self.designs = stored ?? []
+        self.isLoaded = stored != nil
     }
 
     /// Picks up toggles flipped on the home screen while the app was in the background.
     func reload() {
-        let stored = WidgetDesignStorage.load(from: url)
+        guard isLoaded else {
+            loadLate()
+            return
+        }
+        // Unreadable right now: keep what is known.
+        guard let stored = try? WidgetDesignStorage.read(from: url) else { return }
         if stored != designs { designs = stored }
     }
 
@@ -79,7 +88,17 @@ final class WidgetDesignsModel {
         update(design)
     }
 
+    /// Tries again to read designs that couldn't be read at launch, and keeps any added since.
+    private func loadLate() {
+        guard let stored = try? WidgetDesignStorage.read(from: url) else { return }
+        let storedIDs = Set(stored.map(\.id))
+        designs = stored + designs.filter { !storedIDs.contains($0.id) }
+        isLoaded = true
+    }
+
     private func persist() {
+        if !isLoaded { loadLate() }
+        guard isLoaded else { return }
         do {
             try WidgetDesignStorage.save(designs, to: url)
         } catch {

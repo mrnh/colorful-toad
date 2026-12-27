@@ -79,6 +79,26 @@ struct FlipToggleIntent: AppIntent {
     }
 }
 
+/// Remembers that a habit was just tapped on the home screen, so the reload that follows shows
+/// the new status right away instead of waiting for weather, GitHub or Duolingo.
+enum WidgetTap {
+    private static let key = "lastWidgetTap"
+    /// A reload this soon after a tap was caused by it.
+    static let window: TimeInterval = 10
+    /// When outdated online data is fetched after a tap (WidgetKit's minimum is about 5 minutes).
+    static let catchUpDelay: TimeInterval = 5 * 60
+
+    static func record(at date: Date = .now, in defaults: UserDefaults? = WidgetMetrics.sharedDefaults) {
+        defaults?.set(date.timeIntervalSince1970, forKey: key)
+    }
+
+    static func isRecent(at date: Date = .now, in defaults: UserDefaults? = WidgetMetrics.sharedDefaults) -> Bool {
+        let last = defaults?.double(forKey: key) ?? 0
+        let elapsed = date.timeIntervalSince1970 - last
+        return elapsed >= 0 && elapsed < window
+    }
+}
+
 /// Runs when a habit is tapped on the home screen: open → done, done → open.
 /// The status is shared by every widget that shows the habit. WidgetKit reloads afterwards.
 struct ToggleHabitIntent: AppIntent {
@@ -106,6 +126,8 @@ struct ToggleHabitIntent: AppIntent {
             } else {
                 try HabitStatusStorage.toggle(habit)
             }
+            // Last, because an online check above can take longer than the window.
+            WidgetTap.record()
         }
         return .result()
     }

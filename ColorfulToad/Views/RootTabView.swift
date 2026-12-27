@@ -26,7 +26,8 @@ struct RootTabView: View {
         WidgetComponents(
             habits: habitSnapshots.byID, texts: textSnapshots.byID,
             lastDone: habitStatus.lastDone, date: statusDate, weather: weather.forecasts,
-            github: github.statuses, duolingo: duolingo.statuses, events: calendar.events
+            github: github.statuses, duolingo: duolingo.statuses, events: calendar.events,
+            hasCalendarAccess: calendar.hasAccess
         )
     }
 

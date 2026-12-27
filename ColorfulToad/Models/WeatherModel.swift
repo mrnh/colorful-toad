@@ -14,7 +14,10 @@ final class WeatherModel: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     /// The locations the components use, remembered for refreshes after a location update.
     private var locations: [WeatherLocation] = []
+    /// The place shown in the editor's preview, which may not be saved yet.
+    private var previewLocations: [WeatherLocation] = []
     private var isUpdating = false
+    private var queue = RefreshQueue<WeatherLocation>()
 
     override init() {
         forecasts = WeatherStorage.load()
@@ -28,17 +31,31 @@ final class WeatherModel: NSObject, CLLocationManagerDelegate {
     /// location access first if one of them is "Current location".
     /// `remembers: false` (editor preview) fetches without changing the list of places
     /// refreshed after a location update.
-    func refresh(_ locations: [WeatherLocation], force: Bool = false, asksForLocation: Bool = true, remembers: Bool = true) async {
-        if remembers { self.locations = locations }
-        if asksForLocation, locations.contains(where: \.isCurrent) { requestLocation() }
-        guard !locations.isEmpty, !isUpdating else { return }
+    func refresh(_ locations: [WeatherLocation], force: Bool = false, remembers: Bool = true) async {
+        if remembers { self.locations = locations } else { previewLocations = locations }
+        if locations.contains(where: \.isCurrent) { requestLocation() }
+        await fetch(locations, force: force)
+    }
+
+    /// Requests made while a fetch is running are done right after it.
+    private func fetch(_ locations: [WeatherLocation], force: Bool = false) async {
+        queue.add(locations, force: force)
+        guard !isUpdating else { return }
         isUpdating = true
+        // Its own task: SwiftUI cancels the calling one when the place changes, which would
+        // also cancel requests that arrived in the meantime.
+        await Task { await runQueue() }.value
+    }
+
+    private func runQueue() async {
         defer { isUpdating = false }
-        let updated = await WeatherUpdater.update(locations, in: forecasts, force: force)
-        if updated != forecasts {
-            forecasts = updated
-            try? WeatherStorage.save(updated)
-            WidgetCenter.shared.reloadAllTimelines()
+        while let next = queue.next() {
+            let updated = await WeatherUpdater.update(next.items, in: forecasts, force: next.force)
+            if updated != forecasts {
+                forecasts = updated
+                try? WeatherStorage.save(updated)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
         }
     }
 
@@ -65,7 +82,7 @@ final class WeatherModel: NSObject, CLLocationManagerDelegate {
         let coordinate = location.coordinate
         Task { @MainActor in
             WeatherSettings.saveCurrentCoordinates(latitude: coordinate.latitude, longitude: coordinate.longitude)
-            await self.refresh(self.locations, asksForLocation: false)
+            await self.fetch(self.locations + self.previewLocations)
         }
     }
 

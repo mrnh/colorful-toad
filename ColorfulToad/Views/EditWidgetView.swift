@@ -264,8 +264,10 @@ private struct EditWidgetForm: View {
                                 TileDragHandle(
                                     begin: { startDrag(.tile(tile.id)) },
                                     end: { dragEnded(.tile(tile.id)) },
-                                    preview: ComponentTileView(id: tile.componentID, components: components)
-                                        .frame(width: frame.width, height: frame.height)
+                                    preview: inWidgetEnvironment(
+                                        ComponentTileView(id: tile.componentID, components: components)
+                                            .frame(width: frame.width, height: frame.height)
+                                    )
                                 )
                             }
                             .offset(x: frame.minX, y: frame.minY)
@@ -314,8 +316,18 @@ private struct EditWidgetForm: View {
 
     /// The tile as it will look on the widget.
     private func dragPreview(width: Int, height: Int, @ViewBuilder content: () -> some View) -> some View {
-        content()
-            .frame(width: CGFloat(width) * cellSize.width, height: CGFloat(height) * cellSize.height)
+        inWidgetEnvironment(
+            content()
+                .frame(width: CGFloat(width) * cellSize.width, height: CGFloat(height) * cellSize.height)
+        )
+    }
+
+    /// UIKit draws drag previews outside this view, so they don't inherit its environment:
+    /// without this, weather and calendar tiles have no data and text isn't zoomed.
+    private func inWidgetEnvironment(_ content: some View) -> some View {
+        content
+            .environment(\.widgetComponents, components)
+            .environment(\.widgetTextScale, WidgetMetrics.textScale(for: design.margin, family: design.size))
     }
 
     // MARK: - Drag logic
@@ -539,9 +551,9 @@ private struct WidgetSettingsSheet: View {
                 }
 
                 Section {
-                    LabeledContent("Size", value: "Medium")
+                    LabeledContent("Size", value: "\(design.size.displayName) (\(design.size.iconGrid))")
                 } footer: {
-                    Text("More sizes may follow later.")
+                    Text("The size is chosen when a widget is added.")
                 }
 
                 Section {

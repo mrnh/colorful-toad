@@ -22,7 +22,8 @@ final class HabitStatusModel {
 
     /// Picks up habits tapped on the home screen while the app was in the background.
     func reload() {
-        let stored = HabitStatusStorage.load(from: url)
+        // Unreadable right now: keep what is known.
+        guard let stored = try? HabitStatusStorage.read(from: url) else { return }
         if stored != lastDone { lastDone = stored }
     }
 
@@ -34,7 +35,7 @@ final class HabitStatusModel {
     func toggle(_ habit: HabitSnapshot, now: Date = .now) {
         reload() // don't overwrite a tap made on the home screen in the meantime
         try? HabitStatusStorage.toggle(habit, now: now, at: url)
-        lastDone = HabitStatusStorage.load(from: url)
+        reload()
         reloadWidgets()
     }
 }
