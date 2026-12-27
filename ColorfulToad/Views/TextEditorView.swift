@@ -44,7 +44,7 @@ struct TextEditorView: View {
             kind: kind, weather: kind == .weather ? weather : nil,
             dateFormat: kind == .date ? dateFormat : nil,
             calendar: kind == .calendar ? calendarOptions : nil,
-            lineSpacing: style.lineSpacing, showsBorder: showsBorder
+            lineSpacing: style.lineSpacing, showsBorder: showsBorder, isLight: style.isLight
         )
     }
 

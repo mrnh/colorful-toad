@@ -66,6 +66,8 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     /// "#RRGGBB", or empty for the system text color (black, or white in dark mode).
     var colorHex: String
     var isBold: Bool
+    /// See `TextStyle.isLight`.
+    var isLight = false
     var isItalic: Bool
     var alignment: TextAlignmentOption
     /// See `TextStyle.lineSpacing`.
@@ -87,7 +89,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         id: UUID, name: String, text: String, width: Int, height: Int, font: WidgetFontStyle,
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
         kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil,
-        calendar: CalendarOptions? = nil, lineSpacing: Double = 0, showsBorder: Bool = false
+        calendar: CalendarOptions? = nil, lineSpacing: Double = 0, showsBorder: Bool = false, isLight: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -106,10 +108,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.calendar = calendar
         self.lineSpacing = lineSpacing
         self.showsBorder = showsBorder
+        self.isLight = isLight
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -132,6 +135,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         calendar = try? c.decodeIfPresent(CalendarOptions.self, forKey: .calendar)
         lineSpacing = (try? c.decodeIfPresent(Double.self, forKey: .lineSpacing)) ?? 0
         showsBorder = (try? c.decodeIfPresent(Bool.self, forKey: .showsBorder)) ?? false
+        isLight = (try? c.decodeIfPresent(Bool.self, forKey: .isLight)) ?? false
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)
@@ -142,7 +146,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
 
     var style: TextStyle {
         TextStyle(text: text, font: font, textSize: textSize, colorHex: colorHex,
-                  isBold: isBold, isItalic: isItalic, alignment: alignment, lineSpacing: lineSpacing)
+                  isBold: isBold, isLight: isLight, isItalic: isItalic, alignment: alignment, lineSpacing: lineSpacing)
     }
 
     /// The style with the text that is shown at `date`.

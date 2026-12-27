@@ -114,7 +114,10 @@ struct TextStyleSections: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            Toggle("Light", isOn: $style.isLight)
+                .onChange(of: style.isLight) { _, isOn in if isOn { style.isBold = false } }
             Toggle("Bold", isOn: $style.isBold)
+                .onChange(of: style.isBold) { _, isOn in if isOn { style.isLight = false } }
             Toggle("Italic", isOn: $style.isItalic)
             Picker("Alignment", selection: $style.alignment) {
                 ForEach(TextAlignmentOption.allCases) { option in

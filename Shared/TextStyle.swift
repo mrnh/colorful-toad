@@ -8,6 +8,8 @@ struct TextStyle: Codable, Hashable, Sendable {
     /// "#RRGGBB", or empty for the system text color (black, or white in dark mode).
     var colorHex: String = ""
     var isBold = false
+    /// Lighter than regular. Bold wins if both are on (the editor keeps only one on).
+    var isLight = false
     var isItalic = false
     var alignment: TextAlignmentOption = .leading
     /// Extra space between lines in points at widget size (0 = the font's usual spacing).
@@ -26,7 +28,7 @@ struct TextStyle: Codable, Hashable, Sendable {
 
 extension TextStyle {
     private enum CodingKeys: String, CodingKey {
-        case text, font, textSize, colorHex, isBold, isItalic, alignment, lineSpacing
+        case text, font, textSize, colorHex, isBold, isLight, isItalic, alignment, lineSpacing
     }
 
     /// Tolerates styles saved before line spacing existed (0.31.0).
@@ -37,6 +39,7 @@ extension TextStyle {
         textSize = try c.decodeIfPresent(Double.self, forKey: .textSize) ?? TextSnapshot.defaultTextSize
         colorHex = try c.decodeIfPresent(String.self, forKey: .colorHex) ?? ""
         isBold = try c.decodeIfPresent(Bool.self, forKey: .isBold) ?? false
+        isLight = try c.decodeIfPresent(Bool.self, forKey: .isLight) ?? false
         isItalic = try c.decodeIfPresent(Bool.self, forKey: .isItalic) ?? false
         alignment = try c.decodeIfPresent(TextAlignmentOption.self, forKey: .alignment) ?? .leading
         lineSpacing = try c.decodeIfPresent(Double.self, forKey: .lineSpacing) ?? 0
@@ -54,6 +57,7 @@ struct StyledText: View {
         Text(style.text)
             .font(style.font.font(size: style.textSize * textScale))
             .bold(style.isBold)
+            .fontWeight(style.isLight && !style.isBold ? .light : nil)
             .italic(style.isItalic)
             .foregroundStyle(style.color)
             .multilineTextAlignment(style.alignment.textAlignment)

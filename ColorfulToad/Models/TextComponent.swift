@@ -23,6 +23,8 @@ final class TextComponent {
     /// "#RRGGBB", or empty for the system text color.
     var colorHex: String = ""
     var isBold: Bool = false
+    /// See `TextStyle.isLight`.
+    var isLight: Bool = false
     var isItalic: Bool = false
     /// See `TextStyle.lineSpacing`.
     var lineSpacing: Double = 0
@@ -89,7 +91,7 @@ final class TextComponent {
     var style: TextStyle {
         get {
             TextStyle(text: text, font: font, textSize: textSize, colorHex: colorHex,
-                      isBold: isBold, isItalic: isItalic, alignment: alignment, lineSpacing: lineSpacing)
+                      isBold: isBold, isLight: isLight, isItalic: isItalic, alignment: alignment, lineSpacing: lineSpacing)
         }
         set {
             text = newValue.text
@@ -97,6 +99,7 @@ final class TextComponent {
             textSize = newValue.textSize
             colorHex = newValue.colorHex
             isBold = newValue.isBold
+            isLight = newValue.isLight
             isItalic = newValue.isItalic
             alignment = newValue.alignment
             lineSpacing = newValue.lineSpacing
@@ -112,7 +115,7 @@ final class TextComponent {
             weather: kind == .weather ? weather : nil,
             dateFormat: kind == .date ? dateFormat : nil,
             calendar: kind == .calendar ? calendar : nil,
-            lineSpacing: lineSpacing, showsBorder: showsBorder
+            lineSpacing: lineSpacing, showsBorder: showsBorder, isLight: isLight
         )
     }
 
@@ -125,6 +128,7 @@ final class TextComponent {
         textSize = other.textSize
         colorHex = other.colorHex
         isBold = other.isBold
+        isLight = other.isLight
         isItalic = other.isItalic
         lineSpacing = other.lineSpacing
         showsBorder = other.showsBorder

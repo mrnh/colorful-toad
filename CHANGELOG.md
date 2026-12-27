@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.34.0] - 2026-12-27 (build 71)
+
+- Light font weight option for texts
+
 ## [0.33.0] - 2026-12-26 (build 70)
 
 - Optional border around a component's tile (all components, off by default)

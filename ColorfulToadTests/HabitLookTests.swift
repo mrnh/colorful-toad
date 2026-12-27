@@ -196,3 +196,32 @@ struct TileBorderTests {
         #expect(textCopy.showsBorder)
     }
 }
+
+/// 0.34.0: a light font weight for texts.
+struct LightTextTests {
+    @Test func oldStylesAreNotLight() throws {
+        let json = #"{"text":"Hi","isBold":false}"#
+        #expect(!(try JSONDecoder().decode(TextStyle.self, from: Data(json.utf8))).isLight)
+    }
+
+    @Test func lightSurvivesFilesAndModels() throws {
+        var style = TextStyle(text: "Hi")
+        style.isLight = true
+        #expect(try JSONDecoder().decode(TextStyle.self, from: JSONEncoder().encode(style)).isLight)
+        let snapshot = TextSnapshot(id: UUID(), name: "T", text: "a", width: 4, height: 2, font: .standard, textSize: 12,
+                                    colorHex: "", isBold: false, isItalic: false, alignment: .leading, isLight: true)
+        let decoded = try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(decoded.isLight && decoded.style.isLight)
+    }
+
+    @MainActor @Test func componentKeepsLight() {
+        let component = TextComponent(name: "T", text: "x", sortIndex: 0)
+        var style = component.style
+        style.isLight = true
+        component.style = style
+        #expect(component.snapshot.isLight)
+        let copy = TextComponent(name: "C", text: "", sortIndex: 1)
+        copy.copyStyle(from: component)
+        #expect(copy.isLight)
+    }
+}
