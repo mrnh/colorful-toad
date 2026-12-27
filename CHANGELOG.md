@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.34.2] - 2026-12-27 (build 73)
+
+- Bold and light are set in the font, so the Bold font style keeps its weight
+
 ## [0.34.1] - 2026-12-27 (build 72)
 
 - Bold and light text use one font weight, so bold can't be cancelled

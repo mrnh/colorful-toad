@@ -2,6 +2,14 @@ import AppIntents
 import SwiftUI
 
 extension WidgetFontStyle {
+    /// With Bold or Light on, that weight; otherwise the style's own (the "Bold" style is bold).
+    func font(size: Double, bold: Bool, light: Bool) -> Font {
+        let base = font(size: size)
+        if bold { return base.weight(.bold) }
+        if light { return base.weight(.light) }
+        return base
+    }
+
     func font(size: Double) -> Font {
         switch self {
         case .standard: .system(size: size)

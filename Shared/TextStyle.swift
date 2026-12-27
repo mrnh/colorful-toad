@@ -55,9 +55,9 @@ struct StyledText: View {
 
     var body: some View {
         Text(style.text)
-            .font(style.font.font(size: style.textSize * textScale))
-            // One weight: a later .fontWeight(nil) could cancel an earlier .bold().
-            .fontWeight(style.isBold ? .bold : (style.isLight ? .light : nil))
+            // The weight goes into the font itself, and only when Bold or Light is on, so the
+            // "Bold" font style keeps its weight otherwise.
+            .font(style.font.font(size: style.textSize * textScale, bold: style.isBold, light: style.isLight))
             .italic(style.isItalic)
             .foregroundStyle(style.color)
             .multilineTextAlignment(style.alignment.textAlignment)
