@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.34.4] - 2026-12-27 (build 75)
+
+- Bordered texts get a little inner padding
+
 ## [0.34.3] - 2026-12-27 (build 74)
 
 - Fixes from the code review

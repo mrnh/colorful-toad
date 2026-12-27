@@ -223,6 +223,7 @@ struct TextTileView: View {
     var showsOutline = false
     /// The moment shown, for intelligent components such as the date.
     var date: Date = .now
+    @Environment(\.widgetTextScale) private var textScale
 
     var body: some View {
         // Content that fits keeps the chosen alignment (centered vertically). Content that is
@@ -259,7 +260,8 @@ struct TextTileView: View {
                 StyledText(style: text.style(at: date))
             }
         }
-        .padding(2)
+        // With a border, a little more room so the text doesn't touch the line.
+        .padding(text.showsBorder ? 2 + 4 * textScale : 2)
     }
 }
 
