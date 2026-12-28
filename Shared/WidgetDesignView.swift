@@ -21,6 +21,13 @@ extension WidgetFontStyle {
     }
 }
 
+extension WidgetDesign {
+    /// Green unless the user picked another checkmark color.
+    var checkmarkColor: Color {
+        checkmarkHex.isEmpty ? .green : HexColor.color(from: checkmarkHex)
+    }
+}
+
 extension WidgetColor {
     var color: Color {
         switch self {
@@ -66,6 +73,7 @@ struct WidgetDesignView: View {
                 }
             }
         }
+        .environment(\.checkmarkColor, design.checkmarkColor)
     }
 
     /// On the home screen, tapping a habit marks it done (or open again). Texts can't be tapped.

@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.35.0] - 2026-12-28 (build 78)
+
+- Done checkmark color per widget in Widget settings (green by default)
+
 ## [0.34.6] - 2026-12-27 (build 77)
 
 - Calendar: all-day events without the "All day" prefix; empty days say "no events" in italics

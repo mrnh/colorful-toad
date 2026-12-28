@@ -207,6 +207,7 @@ private struct EditWidgetForm: View {
         }
         // Margin "None" zooms the grid; text zooms with it (canvas and components below).
         .environment(\.widgetTextScale, WidgetMetrics.textScale(for: design.margin, family: design.size))
+        .environment(\.checkmarkColor, design.checkmarkColor)
         .navigationTitle(design.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -562,6 +563,14 @@ private struct WidgetSettingsSheet: View {
                     Text("Background")
                 } footer: {
                     Text("Default: white, or black in dark mode.")
+                }
+
+                Section {
+                    ColorWithDefault(title: "Color", hex: $design.checkmarkHex, defaultColor: .green)
+                } header: {
+                    Text("Done checkmark")
+                } footer: {
+                    Text("The circle with the check on done habits. Default: green.")
                 }
 
                 Section {

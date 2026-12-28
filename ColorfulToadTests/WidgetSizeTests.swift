@@ -105,3 +105,19 @@ struct WidgetSizeTests {
         #expect(entity.name == "Morning")
     }
 }
+
+/// 0.35.0: the done checkmark's color per widget, green by default.
+struct CheckmarkColorTests {
+    @Test func greenByDefaultAndForOldDesigns() throws {
+        #expect(WidgetDesign(name: "W", text: "").checkmarkHex.isEmpty)
+        let old = #"{"id":"\#(UUID().uuidString)","name":"Old","gridVersion":2}"#
+        #expect(try JSONDecoder().decode(WidgetDesign.self, from: Data(old.utf8)).checkmarkHex.isEmpty)
+    }
+
+    @Test func colorIsSavedAndDuplicated() throws {
+        var design = WidgetDesign(name: "W", text: "")
+        design.checkmarkHex = "#FF9500"
+        #expect(try JSONDecoder().decode(WidgetDesign.self, from: JSONEncoder().encode(design)).checkmarkHex == "#FF9500")
+        #expect(design.duplicated(existingNames: []).checkmarkHex == "#FF9500")
+    }
+}

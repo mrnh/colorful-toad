@@ -404,17 +404,31 @@ struct EntryBadge: View {
     }
 }
 
-/// Small green circle with a white check, shown on done habits.
+/// Small circle with a white check, shown on done habits: green, or the widget's
+/// checkmark color (Widget settings).
 struct DoneCheckmark: View {
     let size: CGFloat
+    @Environment(\.checkmarkColor) private var color
 
     var body: some View {
         Image(systemName: "checkmark")
             .font(.system(size: size * 0.55, weight: .bold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(Color.green, in: .circle)
+            .background(color, in: .circle)
             .overlay(Circle().stroke(.white, lineWidth: max(1, size * 0.08)))
+    }
+}
+
+private struct CheckmarkColorKey: EnvironmentKey {
+    static let defaultValue = Color.green
+}
+
+extension EnvironmentValues {
+    /// The color of the done checkmark on a widget (green by default).
+    var checkmarkColor: Color {
+        get { self[CheckmarkColorKey.self] }
+        set { self[CheckmarkColorKey.self] = newValue }
     }
 }
 

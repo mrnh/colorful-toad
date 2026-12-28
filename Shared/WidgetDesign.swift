@@ -21,6 +21,8 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     var margin: WidgetMargin
     /// Small, medium or large; chosen when the design is created. Older designs are medium.
     var size: WidgetSize = .medium
+    /// "#RRGGBB" of the done checkmark, or empty for green.
+    var checkmarkHex = ""
     /// See `WidgetGuides.gridVersion`.
     var gridVersion = WidgetGuides.gridVersion
 
@@ -49,7 +51,7 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, font, textSize, toggles, tiles, backgroundHex, margin, size, gridVersion
+        case id, name, text, font, textSize, toggles, tiles, backgroundHex, margin, size, checkmarkHex, gridVersion
     }
 
     /// Tolerates designs saved before tiles existed (and any missing older field).
@@ -65,6 +67,7 @@ struct WidgetDesign: Codable, Identifiable, Hashable, Sendable {
         backgroundHex = try c.decodeIfPresent(String.self, forKey: .backgroundHex) ?? ""
         margin = (try? c.decodeIfPresent(WidgetMargin.self, forKey: .margin)) ?? .standard
         size = (try? c.decodeIfPresent(WidgetSize.self, forKey: .size)) ?? .medium
+        checkmarkHex = (try? c.decodeIfPresent(String.self, forKey: .checkmarkHex)) ?? ""
         // Designs from the 8 × 4 grid: move every tile to the same place on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             tiles = tiles.map(GridMigration.tile)
