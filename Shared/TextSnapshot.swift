@@ -74,10 +74,12 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var lineSpacing: Double = 0
     /// A thin border around the tile (off by default).
     var showsBorder = false
-    /// Extra space inside the tile on every side, in points at widget size (0 = as before).
-    var innerPadding: Double = 0
+    /// Extra space inside the tile, left and right / top and bottom, in points at widget
+    /// size (0 = as before).
+    var horizontalPadding: Double = 0
+    var verticalPadding: Double = 0
 
-    static let innerPaddingRange: ClosedRange<Double> = 0...20
+    static let paddingRange: ClosedRange<Double> = 0...20
     /// Plain text, or an intelligent component whose text comes from iOS (date, weather).
     var kind: TextKind
     /// Settings of a weather component; `nil` for other kinds.
@@ -94,7 +96,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
         kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil,
         calendar: CalendarOptions? = nil, lineSpacing: Double = 0, showsBorder: Bool = false, isLight: Bool = false,
-        innerPadding: Double = 0
+        horizontalPadding: Double = 0, verticalPadding: Double = 0
     ) {
         self.id = id
         self.name = name
@@ -114,11 +116,12 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.lineSpacing = lineSpacing
         self.showsBorder = showsBorder
         self.isLight = isLight
-        self.innerPadding = innerPadding
+        self.horizontalPadding = horizontalPadding
+        self.verticalPadding = verticalPadding
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight, innerPadding
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight, horizontalPadding, verticalPadding
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -142,7 +145,8 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         lineSpacing = (try? c.decodeIfPresent(Double.self, forKey: .lineSpacing)) ?? 0
         showsBorder = (try? c.decodeIfPresent(Bool.self, forKey: .showsBorder)) ?? false
         isLight = (try? c.decodeIfPresent(Bool.self, forKey: .isLight)) ?? false
-        innerPadding = (try? c.decodeIfPresent(Double.self, forKey: .innerPadding)) ?? 0
+        horizontalPadding = (try? c.decodeIfPresent(Double.self, forKey: .horizontalPadding)) ?? 0
+        verticalPadding = (try? c.decodeIfPresent(Double.self, forKey: .verticalPadding)) ?? 0
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)
@@ -232,6 +236,8 @@ struct TextTileView: View {
     var date: Date = .now
     @Environment(\.widgetTextScale) private var textScale
 
+    private var border: Double { text.showsBorder ? 4 : 0 }
+
     var body: some View {
         // Content that fits keeps the chosen alignment (centered vertically). Content that is
         // taller than the tile, such as a long calendar, starts at the top and is cut off at
@@ -248,7 +254,8 @@ struct TextTileView: View {
                    alignment: text.alignment.frameAlignment)
             // The inner padding, plus 4 pt with a border so the text never touches the line.
             // Around the whole content area, so the gap is the same whatever the alignment.
-            .padding((text.innerPadding + (text.showsBorder ? 4 : 0)) * textScale)
+            .padding(.horizontal, (text.horizontalPadding + border) * textScale)
+            .padding(.vertical, (text.verticalPadding + border) * textScale)
             .clipped()
             .tileBorder(text.showsBorder)
             .overlay {

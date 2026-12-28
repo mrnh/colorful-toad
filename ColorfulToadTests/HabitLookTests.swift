@@ -231,18 +231,20 @@ struct InnerPaddingTests {
     @Test func zeroByDefaultAndForOldFiles() throws {
         let text = TextSnapshot(id: UUID(), name: "T", text: "a", width: 4, height: 2, font: .standard, textSize: 12,
                                 colorHex: "", isBold: false, isItalic: false, alignment: .leading)
-        #expect(text.innerPadding == 0)
-        let json = String(decoding: try JSONEncoder().encode(text), as: UTF8.self).replacingOccurrences(of: #","innerPadding":0"#, with: "")
-        #expect(try JSONDecoder().decode(TextSnapshot.self, from: Data(json.utf8)).innerPadding == 0)
+        #expect(text.horizontalPadding == 0 && text.verticalPadding == 0)
+        let json = String(decoding: try JSONEncoder().encode(text), as: UTF8.self).replacingOccurrences(of: #","horizontalPadding":0"#, with: "")
+        #expect(try JSONDecoder().decode(TextSnapshot.self, from: Data(json.utf8)).horizontalPadding == 0)
     }
 
     @MainActor @Test func paddingIsSavedAndDuplicated() throws {
         let component = TextComponent(name: "T", text: "x", sortIndex: 0)
-        component.innerPadding = 8
-        #expect(component.snapshot.innerPadding == 8)
-        #expect(try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(component.snapshot)).innerPadding == 8)
+        component.horizontalPadding = 8
+        component.verticalPadding = 3
+        #expect(component.snapshot.horizontalPadding == 8)
+        #expect(component.snapshot.verticalPadding == 3)
+        #expect(try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(component.snapshot)).horizontalPadding == 8)
         let copy = TextComponent(name: "C", text: "", sortIndex: 1)
         copy.copyStyle(from: component)
-        #expect(copy.innerPadding == 8)
+        #expect(copy.horizontalPadding == 8 && copy.verticalPadding == 3)
     }
 }

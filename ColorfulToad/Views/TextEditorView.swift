@@ -20,7 +20,8 @@ struct TextEditorView: View {
     @State private var dateFormat: DateTextFormat
     @State private var calendarOptions: CalendarOptions
     @State private var showsBorder: Bool
-    @State private var innerPadding: Double
+    @State private var horizontalPadding: Double
+    @State private var verticalPadding: Double
     @FocusState private var isNameFocused: Bool
 
     init(component: TextComponent?, kind: TextKind = .text, nextSortIndex: Int) {
@@ -34,7 +35,8 @@ struct TextEditorView: View {
         _calendarOptions = State(initialValue: component?.calendar ?? CalendarOptions())
         _style = State(initialValue: component?.style ?? TextStyle(text: ""))
         _showsBorder = State(initialValue: component?.showsBorder ?? false)
-        _innerPadding = State(initialValue: component?.innerPadding ?? 0)
+        _horizontalPadding = State(initialValue: component?.horizontalPadding ?? 0)
+        _verticalPadding = State(initialValue: component?.verticalPadding ?? 0)
     }
 
     private var snapshot: TextSnapshot {
@@ -47,7 +49,7 @@ struct TextEditorView: View {
             dateFormat: kind == .date ? dateFormat : nil,
             calendar: kind == .calendar ? calendarOptions : nil,
             lineSpacing: style.lineSpacing, showsBorder: showsBorder, isLight: style.isLight,
-            innerPadding: innerPadding
+            horizontalPadding: horizontalPadding, verticalPadding: verticalPadding
         )
     }
 
@@ -67,8 +69,11 @@ struct TextEditorView: View {
                 Section {
                     SizeSteppers(size: $size)
                     Toggle("Border", isOn: $showsBorder)
-                    Stepper(value: $innerPadding, in: TextSnapshot.innerPaddingRange, step: 1) {
-                        LabeledContent("Inner padding", value: "\(Int(innerPadding)) pt")
+                    Stepper(value: $horizontalPadding, in: TextSnapshot.paddingRange, step: 1) {
+                        LabeledContent("Padding left/right", value: "\(Int(horizontalPadding)) pt")
+                    }
+                    Stepper(value: $verticalPadding, in: TextSnapshot.paddingRange, step: 1) {
+                        LabeledContent("Padding top/bottom", value: "\(Int(verticalPadding)) pt")
                     }
                 } header: {
                     Text("Size")
@@ -144,7 +149,8 @@ struct TextEditorView: View {
         target.size = size
         target.style = style
         target.showsBorder = showsBorder
-        target.innerPadding = innerPadding
+        target.horizontalPadding = horizontalPadding
+        target.verticalPadding = verticalPadding
         target.kind = kind
         if kind == .weather { target.weather = weather }
         if kind == .date { target.dateFormat = dateFormat }

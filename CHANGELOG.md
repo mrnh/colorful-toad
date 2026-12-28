@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.36.1] - 2026-12-28 (build 80)
+
+- Inner padding split into left/right and top/bottom
+
 ## [0.36.0] - 2026-12-28 (build 79)
 
 - Inner padding option for text, date, weather and calendar components
