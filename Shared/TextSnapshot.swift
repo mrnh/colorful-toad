@@ -74,6 +74,10 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var lineSpacing: Double = 0
     /// A thin border around the tile (off by default).
     var showsBorder = false
+    /// Extra space inside the tile on every side, in points at widget size (0 = as before).
+    var innerPadding: Double = 0
+
+    static let innerPaddingRange: ClosedRange<Double> = 0...20
     /// Plain text, or an intelligent component whose text comes from iOS (date, weather).
     var kind: TextKind
     /// Settings of a weather component; `nil` for other kinds.
@@ -89,7 +93,8 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         id: UUID, name: String, text: String, width: Int, height: Int, font: WidgetFontStyle,
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
         kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil,
-        calendar: CalendarOptions? = nil, lineSpacing: Double = 0, showsBorder: Bool = false, isLight: Bool = false
+        calendar: CalendarOptions? = nil, lineSpacing: Double = 0, showsBorder: Bool = false, isLight: Bool = false,
+        innerPadding: Double = 0
     ) {
         self.id = id
         self.name = name
@@ -109,10 +114,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.lineSpacing = lineSpacing
         self.showsBorder = showsBorder
         self.isLight = isLight
+        self.innerPadding = innerPadding
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight, innerPadding
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -136,6 +142,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         lineSpacing = (try? c.decodeIfPresent(Double.self, forKey: .lineSpacing)) ?? 0
         showsBorder = (try? c.decodeIfPresent(Bool.self, forKey: .showsBorder)) ?? false
         isLight = (try? c.decodeIfPresent(Bool.self, forKey: .isLight)) ?? false
+        innerPadding = (try? c.decodeIfPresent(Double.self, forKey: .innerPadding)) ?? 0
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)
@@ -239,9 +246,9 @@ struct TextTileView: View {
             // (otherwise the frame grows to its content and spills over neighbors and the editor).
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
                    alignment: text.alignment.frameAlignment)
-            // With a border, the whole content area moves 4 pt in on every side, so the text
-            // keeps the same gap to the line whatever its alignment.
-            .padding(text.showsBorder ? 4 * textScale : 0)
+            // The inner padding, plus 4 pt with a border so the text never touches the line.
+            // Around the whole content area, so the gap is the same whatever the alignment.
+            .padding((text.innerPadding + (text.showsBorder ? 4 : 0)) * textScale)
             .clipped()
             .tileBorder(text.showsBorder)
             .overlay {

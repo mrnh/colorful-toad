@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.36.0] - 2026-12-28 (build 79)
+
+- Inner padding option for text, date, weather and calendar components
+
 ## [0.35.0] - 2026-12-28 (build 78)
 
 - Done checkmark color per widget in Widget settings (green by default)
