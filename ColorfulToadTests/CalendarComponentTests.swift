@@ -123,4 +123,12 @@ struct CalendarComponentTests {
         #expect(CalendarText.todayLines(sample, options: CalendarOptions(), at: dec(24, 9)) == ["\(CalendarText.time(dec(24, 8, 50))) Meeting"])
         #expect(CalendarText.todayLines(sample, options: CalendarOptions(), at: dec(24, 23)) == [CalendarText.noEventsToday])
     }
+
+    @Test func dividerIsOnByDefaultAndCanBeTurnedOff() {
+        #expect(CalendarOptions().showsDivider)
+        #expect(CalendarOptions.decoded(from: #"{"layout":"todayTomorrow"}"#).showsDivider)
+        var options = CalendarOptions()
+        options.showsDivider = false
+        #expect(!CalendarOptions.decoded(from: options.json).showsDivider)
+    }
 }

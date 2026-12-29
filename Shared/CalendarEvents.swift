@@ -48,10 +48,12 @@ struct CalendarOptions: Codable, Hashable, Sendable {
     /// therefore included automatically.
     var excludedCalendarIDs: [String] = []
     var layout: CalendarLayout = .list
+    /// Today | Tomorrow: the thin line between the columns.
+    var showsDivider = true
 
     init() {}
 
-    private enum CodingKeys: String, CodingKey { case maxEvents, includesAllDay, excludedCalendarIDs, layout }
+    private enum CodingKeys: String, CodingKey { case maxEvents, includesAllDay, excludedCalendarIDs, layout, showsDivider }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -60,6 +62,7 @@ struct CalendarOptions: Codable, Hashable, Sendable {
         includesAllDay = (try? c.decodeIfPresent(Bool.self, forKey: .includesAllDay)) ?? defaults.includesAllDay
         excludedCalendarIDs = (try? c.decodeIfPresent([String].self, forKey: .excludedCalendarIDs)) ?? []
         layout = (try? c.decodeIfPresent(CalendarLayout.self, forKey: .layout)) ?? .list
+        showsDivider = (try? c.decodeIfPresent(Bool.self, forKey: .showsDivider)) ?? true
     }
 
     static func decoded(from json: String) -> CalendarOptions {
@@ -348,7 +351,7 @@ struct CalendarTileContent: View {
             let days = CalendarText.todayAndTomorrow(components.events, options: options, at: date)
             HStack(alignment: .top, spacing: 6 * textScale) {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
-                    if index > 0 {
+                    if index > 0 && options.showsDivider {
                         Rectangle()
                             .fill(text.style.color.opacity(0.25))
                             .frame(width: 1)

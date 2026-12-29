@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.36.2] - 2026-12-29 (build 81)
+
+- Calendar Today | Tomorrow: the divider line can be turned off
+
 ## [0.36.1] - 2026-12-28 (build 80)
 
 - Inner padding split into left/right and top/bottom

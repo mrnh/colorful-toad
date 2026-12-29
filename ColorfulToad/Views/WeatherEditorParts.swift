@@ -164,6 +164,9 @@ struct CalendarOptionsSections: View {
                 }
             }
             Toggle("All-day events", isOn: $options.includesAllDay)
+            if options.layout == .todayTomorrow {
+                Toggle("Divider line", isOn: $options.showsDivider)
+            }
         } header: {
             Text("Events")
         } footer: {
