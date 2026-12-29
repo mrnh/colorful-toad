@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.37.1] - 2026-12-29 (build 83)
+
+- Fix a name clash in the news tests
+
 ## [0.37.0] - 2026-12-29 (build 82)
 
 - News component: top headlines of tagesschau.de (1–3), refreshed every 15 minutes, tap opens the article on the home screen

@@ -82,8 +82,8 @@ struct NewsTests {
     @Test func snapshotKeepsNewsOptions() throws {
         var options = NewsOptions()
         options.count = 2
-        let snapshot = snapshot(kind: .news, news: options)
-        let decoded = try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(snapshot))
+        let newsSnapshot = snapshot(kind: .news, news: options)
+        let decoded = try JSONDecoder().decode(TextSnapshot.self, from: JSONEncoder().encode(newsSnapshot))
         #expect(decoded.kind == .news)
         #expect(decoded.news?.count == 2)
         #expect(decoded.kind.isIntelligent)
