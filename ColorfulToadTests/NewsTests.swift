@@ -74,9 +74,15 @@ struct NewsTests {
     @Test func optionsDefaultToThreeHeadlines() throws {
         #expect(NewsOptions.decoded(from: "").count == 3)
         #expect(NewsOptions.decoded(from: "{}").count == 3)
+        // 0.37 options had only a count: dot bullet, cut off.
+        let old = NewsOptions.decoded(from: #"{"count":2}"#)
+        #expect(old.count == 2 && old.bullet == .dot && !old.wrapsLines)
         var options = NewsOptions()
         options.count = 1
-        #expect(NewsOptions.decoded(from: options.json).count == 1)
+        options.bullet = .dash
+        options.wrapsLines = true
+        #expect(NewsOptions.decoded(from: options.json) == options)
+        #expect(NewsBullet.none.symbol == nil)
     }
 
     @Test func snapshotKeepsNewsOptions() throws {

@@ -1,20 +1,49 @@
 import Foundation
 import SwiftUI
 
+/// The mark in front of each headline.
+enum NewsBullet: String, Codable, CaseIterable, Identifiable, Sendable {
+    case none, dot, dash
+
+    var id: Self { self }
+
+    var displayName: String {
+        switch self {
+        case .none: "None"
+        case .dot: "•"
+        case .dash: "–"
+        }
+    }
+
+    /// `nil` for none.
+    var symbol: String? {
+        switch self {
+        case .none: nil
+        case .dot: "•"
+        case .dash: "–"
+        }
+    }
+}
+
 /// Settings of a news component, besides the text style.
 struct NewsOptions: Codable, Hashable, Sendable {
     static let countRange = 1...3
 
     /// How many top headlines are shown, one per line.
     var count = 3
+    var bullet: NewsBullet = .dot
+    /// Long headlines wrap onto more lines; otherwise they're cut off with "…".
+    var wrapsLines = false
 
     init() {}
 
-    private enum CodingKeys: String, CodingKey { case count }
+    private enum CodingKeys: String, CodingKey { case count, bullet, wrapsLines }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         count = (try? c.decodeIfPresent(Int.self, forKey: .count)) ?? 3
+        bullet = (try? c.decodeIfPresent(NewsBullet.self, forKey: .bullet)) ?? .dot
+        wrapsLines = (try? c.decodeIfPresent(Bool.self, forKey: .wrapsLines)) ?? false
     }
 
     static func decoded(from json: String) -> NewsOptions {
@@ -150,7 +179,8 @@ struct NewsTileContent: View {
     static let placeholder = "No headlines yet"
 
     var body: some View {
-        let count = min(max((text.news ?? NewsOptions()).count, 1), 3)
+        let options = text.news ?? NewsOptions()
+        let count = min(max(options.count, 1), 3)
         let headlines = Array(components.news.headlines.prefix(count))
         VStack(alignment: text.alignment.horizontalAlignment, spacing: 1 + text.lineSpacing * textScale) {
             if headlines.isEmpty {
@@ -158,19 +188,24 @@ struct NewsTileContent: View {
             }
             ForEach(Array(headlines.enumerated()), id: \.offset) { _, headline in
                 if opensLinks, let url = headline.url {
-                    Link(destination: url) {
-                        StyledText(style: style(headline.title), lineLimit: lineLimit(count: headlines.count))
-                    }
+                    Link(destination: url) { line(headline.title, options: options) }
                 } else {
-                    StyledText(style: style(headline.title), lineLimit: lineLimit(count: headlines.count))
+                    line(headline.title, options: options)
                 }
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// A single headline may wrap; several get one line each.
-    private func lineLimit(count: Int) -> Int? { count == 1 ? nil : 1 }
+    /// The bullet, then the headline; wrapped lines start under the headline, not the bullet.
+    private func line(_ title: String, options: NewsOptions) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3 * textScale) {
+            if let symbol = options.bullet.symbol {
+                StyledText(style: style(symbol), lineLimit: 1)
+            }
+            StyledText(style: style(title), lineLimit: options.wrapsLines ? nil : 1)
+        }
+    }
 
     private func style(_ line: String, italic: Bool = false) -> TextStyle {
         var style = text.style

@@ -107,6 +107,15 @@ struct TextEditorView: View {
                         Stepper(value: $newsOptions.count, in: NewsOptions.countRange) {
                             LabeledContent("Headlines", value: "\(newsOptions.count)")
                         }
+                        Picker("List marker", selection: $newsOptions.bullet) {
+                            ForEach(NewsBullet.allCases) { bullet in
+                                Text(bullet.displayName).tag(bullet)
+                            }
+                        }
+                        Picker("Long headlines", selection: $newsOptions.wrapsLines) {
+                            Text("Cut off …").tag(false)
+                            Text("Wrap").tag(true)
+                        }
                     } header: {
                         Text("News")
                     } footer: {

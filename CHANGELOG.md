@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.38.0] - 2026-12-29 (build 84)
+
+- News: list marker (none, dot, dash) and a choice between cutting off long headlines with … or wrapping them
+
 ## [0.37.1] - 2026-12-29 (build 83)
 
 - Fix a name clash in the news tests
