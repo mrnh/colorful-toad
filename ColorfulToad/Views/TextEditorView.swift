@@ -19,6 +19,7 @@ struct TextEditorView: View {
     @State private var weather: WeatherOptions
     @State private var dateFormat: DateTextFormat
     @State private var calendarOptions: CalendarOptions
+    @State private var newsOptions: NewsOptions
     @State private var showsBorder: Bool
     @State private var horizontalPadding: Double
     @State private var verticalPadding: Double
@@ -29,7 +30,8 @@ struct TextEditorView: View {
         self.kind = component?.kind ?? kind
         self.nextSortIndex = nextSortIndex
         _name = State(initialValue: component?.name ?? (kind == .text ? "" : kind.displayName))
-        _size = State(initialValue: component?.size ?? EntryContainerSize(width: kind == .weather ? 6 : kind == .calendar ? 12 : 4, height: kind == .calendar ? 4 : 2))
+        _size = State(initialValue: component?.size ?? Self.defaultSize(for: kind))
+        _newsOptions = State(initialValue: component?.news ?? NewsOptions())
         _weather = State(initialValue: component?.weather ?? WeatherOptions())
         _dateFormat = State(initialValue: component?.dateFormat ?? .weekdayDayMonth)
         _calendarOptions = State(initialValue: component?.calendar ?? CalendarOptions())
@@ -49,8 +51,19 @@ struct TextEditorView: View {
             dateFormat: kind == .date ? dateFormat : nil,
             calendar: kind == .calendar ? calendarOptions : nil,
             lineSpacing: style.lineSpacing, showsBorder: showsBorder, isLight: style.isLight,
-            horizontalPadding: horizontalPadding, verticalPadding: verticalPadding
+            horizontalPadding: horizontalPadding, verticalPadding: verticalPadding,
+            news: kind == .news ? newsOptions : nil
         )
+    }
+
+    /// A new component's size in grid cells.
+    static func defaultSize(for kind: TextKind) -> EntryContainerSize {
+        switch kind {
+        case .weather: EntryContainerSize(width: 6, height: 2)
+        case .calendar: EntryContainerSize(width: 12, height: 4)
+        case .news: EntryContainerSize(width: 20, height: 3)
+        case .text, .date: EntryContainerSize(width: 4, height: 2)
+        }
     }
 
     var body: some View {
@@ -87,6 +100,18 @@ struct TextEditorView: View {
 
                 if kind == .calendar {
                     CalendarOptionsSections(options: $calendarOptions)
+                }
+
+                if kind == .news {
+                    Section {
+                        Stepper(value: $newsOptions.count, in: NewsOptions.countRange) {
+                            LabeledContent("Headlines", value: "\(newsOptions.count)")
+                        }
+                    } header: {
+                        Text("News")
+                    } footer: {
+                        Text("The top stories of tagesschau.de, worldwide, in the order its editors chose. Checked every 15 minutes (iOS may delay widget updates). On the home screen, tapping a headline opens the article.")
+                    }
                 }
 
                 if kind == .date {
@@ -155,6 +180,7 @@ struct TextEditorView: View {
         if kind == .weather { target.weather = weather }
         if kind == .date { target.dateFormat = dateFormat }
         if kind == .calendar { target.calendar = calendarOptions }
+        if kind == .news { target.news = newsOptions }
         if component == nil { modelContext.insert(target) }
         // Write now: autosave can lose the change if the app is closed right after.
         try? modelContext.save()

@@ -88,6 +88,8 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     var dateFormat: DateTextFormat?
     /// Settings of a calendar component; `nil` for other kinds.
     var calendar: CalendarOptions?
+    /// Settings of a news component; `nil` for other kinds.
+    var news: NewsOptions?
     /// See `WidgetGuides.gridVersion`.
     var gridVersion = WidgetGuides.gridVersion
 
@@ -96,7 +98,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
         kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil,
         calendar: CalendarOptions? = nil, lineSpacing: Double = 0, showsBorder: Bool = false, isLight: Bool = false,
-        horizontalPadding: Double = 0, verticalPadding: Double = 0
+        horizontalPadding: Double = 0, verticalPadding: Double = 0, news: NewsOptions? = nil
     ) {
         self.id = id
         self.name = name
@@ -118,10 +120,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.isLight = isLight
         self.horizontalPadding = horizontalPadding
         self.verticalPadding = verticalPadding
+        self.news = news
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight, horizontalPadding, verticalPadding
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight, horizontalPadding, verticalPadding, news
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -142,6 +145,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         weather = try? c.decodeIfPresent(WeatherOptions.self, forKey: .weather)
         dateFormat = try? c.decodeIfPresent(DateTextFormat.self, forKey: .dateFormat)
         calendar = try? c.decodeIfPresent(CalendarOptions.self, forKey: .calendar)
+        news = try? c.decodeIfPresent(NewsOptions.self, forKey: .news)
         lineSpacing = (try? c.decodeIfPresent(Double.self, forKey: .lineSpacing)) ?? 0
         showsBorder = (try? c.decodeIfPresent(Bool.self, forKey: .showsBorder)) ?? false
         isLight = (try? c.decodeIfPresent(Bool.self, forKey: .isLight)) ?? false
@@ -180,6 +184,8 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
     case weather
     /// Upcoming calendar events, one per line ("Fri 14:00 Dentist").
     case calendar
+    /// The top headlines of tagesschau.de, one per line.
+    case news
 
     var id: String { rawValue }
 
@@ -189,6 +195,7 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .date: "Date"
         case .weather: "Weather"
         case .calendar: "Calendar"
+        case .news: "News"
         }
     }
 
@@ -200,7 +207,7 @@ enum TextKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .text: custom
         case .date: Self.dateText(date, locale: locale)
         // Drawn by `WeatherTileContent`, which needs the forecast.
-        case .weather, .calendar: custom
+        case .weather, .calendar, .news: custom
         }
     }
 
@@ -273,6 +280,8 @@ struct TextTileView: View {
                 WeatherTileContent(text: text, date: date)
             } else if text.kind == .calendar {
                 CalendarTileContent(text: text, date: date)
+            } else if text.kind == .news {
+                NewsTileContent(text: text)
             } else {
                 StyledText(style: text.style(at: date))
             }
@@ -299,6 +308,8 @@ struct WidgetComponents: Equatable, Sendable {
     var events: [CalendarEvent] = []
     /// Without access there are no events, but that doesn't mean nothing is coming up.
     var hasCalendarAccess = true
+    /// The last top headlines (news components).
+    var news = NewsStatus()
 
     /// Whether the habit `id` is done at `date`. Texts have no status.
     func isDone(_ id: UUID) -> Bool {
@@ -327,7 +338,8 @@ struct WidgetComponents: Equatable, Sendable {
             habits: HabitSnapshotStorage.load().byID, texts: TextSnapshotStorage.load().byID,
             lastDone: HabitStatusStorage.load(), date: date, weather: WeatherStorage.load(),
             github: GitHubStatusStorage.load(), duolingo: DuolingoStatusStorage.load(),
-            events: CalendarReader.events(at: date), hasCalendarAccess: CalendarReader.hasAccess
+            events: CalendarReader.events(at: date), hasCalendarAccess: CalendarReader.hasAccess,
+            news: NewsStorage.load()
         )
     }
 

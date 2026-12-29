@@ -40,17 +40,23 @@ struct Provider: AppIntentTimelineProvider {
         let weatherLocations = ids.compactMap { first.components.texts[$0]?.weather?.location }
         let githubUsers = ids.compactMap { first.components.habits[$0]?.githubUsername }.filter { !$0.isEmpty }
         let duolingoUsers = ids.compactMap { first.components.habits[$0]?.duolingoUsername }.filter { !$0.isEmpty }
-        let hasOnlineData = !weatherLocations.isEmpty || !githubUsers.isEmpty || !duolingoUsers.isEmpty
+        let hasNews = ids.contains { first.components.texts[$0]?.kind == .news }
+        let hasOnlineData = !weatherLocations.isEmpty || !githubUsers.isEmpty || !duolingoUsers.isEmpty || hasNews
         var nextRefresh: Date?
         if hasOnlineData {
             nextRefresh = now.addingTimeInterval(TimeInterval(WeatherSettings.refreshMinutes() * 60))
+            // News: every 15 minutes, however long the refresh interval in Settings is.
+            if hasNews, let next = nextRefresh {
+                nextRefresh = min(next, now.addingTimeInterval(TimeInterval(NewsUpdater.refreshMinutes * 60)))
+            }
             if WidgetTap.isRecent(at: now) {
                 // A habit was just tapped: show it now, and fetch what's out of date a bit later.
-                if isOutdated(first.components, weather: weatherLocations, github: githubUsers, duolingo: duolingoUsers, now: now) {
+                if isOutdated(first.components, weather: weatherLocations, github: githubUsers, duolingo: duolingoUsers, now: now)
+                    || (hasNews && NewsUpdater.needsUpdate(first.components.news, now: now)) {
                     nextRefresh = now.addingTimeInterval(WidgetTap.catchUpDelay)
                 }
             } else {
-                await fetchOnlineData(for: &first.components, weather: weatherLocations, github: githubUsers, duolingo: duolingoUsers, now: now)
+                await fetchOnlineData(for: &first.components, weather: weatherLocations, github: githubUsers, duolingo: duolingoUsers, news: hasNews, now: now)
             }
         }
 
@@ -97,19 +103,23 @@ struct Provider: AppIntentTimelineProvider {
 
     /// Fetches what's out of date, all services at the same time, and saves it for the app.
     private func fetchOnlineData(
-        for components: inout WidgetComponents, weather: [WeatherLocation], github: [String], duolingo: [String], now: Date
+        for components: inout WidgetComponents, weather: [WeatherLocation], github: [String], duolingo: [String],
+        news: Bool = false, now: Date
     ) async {
         if !weather.isEmpty { WeatherLocationReader.saveWidgetLocationIfAllowed() }
         let cached = components
         async let newWeather = WeatherUpdater.update(weather, in: cached.weather, now: now)
         async let newGitHub = GitHubUpdater.update(github, in: cached.github, now: now)
         async let newDuolingo = DuolingoUpdater.update(duolingo, in: cached.duolingo, now: now)
+        async let newNews = news ? NewsUpdater.update(cached.news, now: now) : cached.news
         components.weather = await newWeather
         components.github = await newGitHub
         components.duolingo = await newDuolingo
+        components.news = await newNews
         if components.weather != cached.weather { try? WeatherStorage.save(components.weather) }
         if components.github != cached.github { try? GitHubStatusStorage.save(components.github) }
         if components.duolingo != cached.duolingo { try? DuolingoStatusStorage.save(components.duolingo) }
+        if components.news != cached.news { try? NewsStorage.save(components.news) }
         // A habit may have been tapped while this was waiting for the internet.
         components.lastDone = HabitStatusStorage.load()
     }
@@ -140,6 +150,8 @@ struct ColorfulToadWidgetView: View {
                     let standard = standardMargins(widgetSize: proxy.size)
                     WidgetDesignView(design: design, interaction: .widgetIntent)
                         .environment(\.widgetComponents, entry.components)
+                        // Headlines open their article.
+                        .environment(\.opensLinks, true)
                         .environment(\.widgetTextScale, isZoomed
                             ? WidgetMetrics.zoom(widgetSize: proxy.size, standardMargins: standard)
                             : 1)

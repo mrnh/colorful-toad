@@ -17,6 +17,7 @@ struct ComponentsView: View {
     /// GitHub or Duolingo component being added.
     @State private var addingOnline: OnlineService?
     @State private var isAddingCalendar = false
+    @State private var isAddingNews = false
     @State private var isAddingText = false
     @State private var isAddingDate = false
     @State private var isAddingWeather = false
@@ -113,6 +114,7 @@ struct ComponentsView: View {
                             Button("Date", systemImage: "calendar") { isAddingDate = true }
                             Button("Weather", systemImage: "cloud.sun") { isAddingWeather = true }
                             Button("Calendar", systemImage: "calendar.day.timeline.left") { isAddingCalendar = true }
+                            Button("News", systemImage: "newspaper") { isAddingNews = true }
                             Button("GitHub", systemImage: "chevron.left.forwardslash.chevron.right") { addingOnline = .github }
                             Button("Duolingo", systemImage: "bird") { addingOnline = .duolingo }
                         } label: {
@@ -138,6 +140,9 @@ struct ComponentsView: View {
             }
             .sheet(isPresented: $isAddingCalendar) {
                 TextEditorView(component: nil, kind: .calendar, nextSortIndex: EntryOrdering.nextSortIndex(after: intelligentTexts))
+            }
+            .sheet(isPresented: $isAddingNews) {
+                TextEditorView(component: nil, kind: .news, nextSortIndex: EntryOrdering.nextSortIndex(after: intelligentTexts))
             }
             .sheet(item: $addingOnline) { service in
                 EntryEditorView(entry: nil, service: service, nextSortIndex: EntryOrdering.nextSortIndex(after: onlineEntries))
@@ -258,6 +263,9 @@ struct ComponentsView: View {
             let options = text.weather
             let reading = components.weather[options.location.key]?.reading(for: options.timeframe, at: components.date)
             return "\(options.location.displayName) · \(options.timeframe.displayName) · \(WeatherText.text(reading, format: options.format))"
+        case .news:
+            let titles = components.news.headlines.prefix(text.news.count).map(\.title)
+            return titles.isEmpty ? NewsTileContent.placeholder : titles.joined(separator: " · ")
         }
     }
 

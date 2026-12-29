@@ -12,6 +12,7 @@ struct RootTabView: View {
     @Environment(WeatherModel.self) private var weather
     @Environment(GitHubModel.self) private var github
     @Environment(DuolingoModel.self) private var duolingo
+    @Environment(NewsModel.self) private var news
     @Environment(CalendarModel.self) private var calendar
     /// The moment statuses are shown for; moves forward at each habit's reset time.
     @State private var statusDate = Date.now
@@ -27,11 +28,12 @@ struct RootTabView: View {
             habits: habitSnapshots.byID, texts: textSnapshots.byID,
             lastDone: habitStatus.lastDone, date: statusDate, weather: weather.forecasts,
             github: github.statuses, duolingo: duolingo.statuses, events: calendar.events,
-            hasCalendarAccess: calendar.hasAccess
+            hasCalendarAccess: calendar.hasAccess, news: news.status
         )
     }
 
     private var hasCalendarComponent: Bool { textSnapshots.contains { $0.kind == .calendar } }
+    private var hasNewsComponent: Bool { textSnapshots.contains { $0.kind == .news } }
 
     /// The users of the GitHub components.
     private var githubUsers: [String] {
@@ -98,6 +100,7 @@ struct RootTabView: View {
                 Task { await weather.refresh(weatherLocations) }
                 Task { await github.refresh(githubUsers) }
                 Task { await duolingo.refresh(duolingoUsers) }
+                if hasNewsComponent { Task { await news.refresh() } }
                 calendar.reload()
             }
         }
@@ -110,6 +113,9 @@ struct RootTabView: View {
         }
         .task(id: duolingoUsers) {
             await duolingo.refresh(duolingoUsers)
+        }
+        .task(id: hasNewsComponent) {
+            if hasNewsComponent { await news.refresh() }
         }
         // Calendar components need access; ask once there is one.
         .task(id: hasCalendarComponent) {
@@ -131,4 +137,5 @@ struct RootTabView: View {
         .environment(GitHubModel())
         .environment(DuolingoModel())
         .environment(CalendarModel())
+        .environment(NewsModel())
 }

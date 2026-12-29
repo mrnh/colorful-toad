@@ -43,6 +43,8 @@ final class TextComponent {
     var dateFormatName: String = ""
     /// Settings of a calendar component as JSON (`CalendarOptions`); empty for other kinds.
     var calendarJSON: String = ""
+    /// Settings of a news component as JSON (`NewsOptions`); empty for other kinds.
+    var newsJSON: String = ""
 
     var kind: TextKind {
         get { TextKind(rawValue: kindName) ?? .text }
@@ -57,6 +59,11 @@ final class TextComponent {
     var calendar: CalendarOptions {
         get { CalendarOptions.decoded(from: calendarJSON) }
         set { calendarJSON = newValue.json }
+    }
+
+    var news: NewsOptions {
+        get { NewsOptions.decoded(from: newsJSON) }
+        set { newsJSON = newValue.json }
     }
 
     var weather: WeatherOptions {
@@ -119,7 +126,8 @@ final class TextComponent {
             dateFormat: kind == .date ? dateFormat : nil,
             calendar: kind == .calendar ? calendar : nil,
             lineSpacing: lineSpacing, showsBorder: showsBorder, isLight: isLight,
-            horizontalPadding: horizontalPadding, verticalPadding: verticalPadding
+            horizontalPadding: horizontalPadding, verticalPadding: verticalPadding,
+            news: kind == .news ? news : nil
         )
     }
 
@@ -143,5 +151,6 @@ final class TextComponent {
         weatherJSON = other.weatherJSON
         dateFormatName = other.dateFormatName
         calendarJSON = other.calendarJSON
+        newsJSON = other.newsJSON
     }
 }

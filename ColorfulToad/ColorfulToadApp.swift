@@ -9,6 +9,7 @@ struct ColorfulToadApp: App {
     @State private var github = GitHubModel()
     @State private var duolingo = DuolingoModel()
     @State private var calendar = CalendarModel()
+    @State private var news = NewsModel()
     @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer
 
@@ -33,6 +34,7 @@ struct ColorfulToadApp: App {
                 .environment(github)
                 .environment(duolingo)
                 .environment(calendar)
+                .environment(news)
         }
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in
