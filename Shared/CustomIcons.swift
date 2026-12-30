@@ -91,7 +91,27 @@ enum CustomIcons {
     }
 }
 
-/// A habit's icon: an SF Symbol in `color`, or the user's own picture in its original colors.
+/// Logos that come with the app (Shared/BuiltInIcons.xcassets). Drawn in the icon color, like
+/// SF Symbols. A habit refers to one by "asset:<image name>".
+enum BuiltInIcons {
+    static let prefix = "asset:"
+    static let github = prefix + "GitHubLogo"
+    static let all = [github]
+
+    static func isBuiltIn(_ name: String) -> Bool { name.hasPrefix(prefix) }
+
+    static func assetName(_ name: String) -> String { String(name.dropFirst(prefix.count)) }
+
+    /// Shown first in the icon list; found by searching for "github" or "logo".
+    static func matching(_ query: String) -> [String] {
+        let query = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !query.isEmpty else { return all }
+        return all.filter { "\(assetName($0)) github logo".lowercased().contains(query) }
+    }
+}
+
+/// A habit's icon: an SF Symbol or a built-in logo in `color`, or the user's own picture in its
+/// original colors.
 /// `size` is the symbol's point size; a picture gets a square of about the same visual size.
 struct EntryIconImage: View {
     let name: String
@@ -100,7 +120,15 @@ struct EntryIconImage: View {
     var weight: Font.Weight = .semibold
 
     var body: some View {
-        if CustomIcons.isCustom(name) {
+        if BuiltInIcons.isBuiltIn(name) {
+            Image(BuiltInIcons.assetName(name))
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size * 1.2, height: size * 1.2)
+                .foregroundStyle(color)
+                .accessibilityLabel("Logo")
+        } else if CustomIcons.isCustom(name) {
             if let image = CustomIcons.image(named: name) {
                 Image(uiImage: image)
                     .resizable()

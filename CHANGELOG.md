@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.39.1] - 2026-12-30 (build 86)
+
+- GitHub components start with the GitHub logo as their icon (in the icon color); also in the icon list
+
 ## [0.39.0] - 2026-12-30 (build 85)
 
 - Components may overlap on a widget: the tile placed or moved last lies on top; only tiles sticking out of the grid are flagged

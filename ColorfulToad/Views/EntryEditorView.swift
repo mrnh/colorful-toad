@@ -53,7 +53,8 @@ struct EntryEditorView: View {
         self.nextSortIndex = nextSortIndex
         _title = State(initialValue: entry?.title ?? (service?.name ?? ""))
         _size = State(initialValue: entry?.containerSize ?? EntryContainerSize(width: 2, height: 2))
-        _iconName = State(initialValue: entry?.iconName ?? EntryIcons.default)
+        // GitHub components start with the GitHub logo; it stays a choice like any other icon.
+        _iconName = State(initialValue: entry?.iconName ?? (service == .github ? BuiltInIcons.github : EntryIcons.default))
         _iconColor = State(initialValue: HexColor.color(from: entry?.iconColorHex ?? HabitSnapshot.defaultIconColorHex))
         _iconScale = State(initialValue: entry?.iconScale ?? 1)
         _shape = State(initialValue: entry?.shape ?? .circle)
@@ -218,7 +219,7 @@ struct EntryEditorView: View {
                 }
             }
             .accessibilityLabel("Icon")
-            .accessibilityValue(CustomIcons.isCustom(iconName) ? "Your icon" : iconName)
+            .accessibilityValue(CustomIcons.isCustom(iconName) ? "Your icon" : BuiltInIcons.isBuiltIn(iconName) ? "GitHub logo" : iconName)
             .accessibilityHint("Opens the icon list")
 
             ScaleSlider(title: "Icon size", value: $iconScale, range: HabitSnapshot.iconScaleRange, defaultValue: 1)
@@ -427,7 +428,7 @@ private struct IconPickerSheet: View {
     @State private var iconToDelete: String?
     @State private var addFailed = false
 
-    private var icons: [String] { EntryIcons.matching(query) }
+    private var icons: [String] { BuiltInIcons.matching(query) + EntryIcons.matching(query) }
     private let columns = [GridItem(.adaptive(minimum: 48), spacing: 10)]
 
     var body: some View {
@@ -442,14 +443,13 @@ private struct IconPickerSheet: View {
                 LazyVGrid(columns: columns, spacing: 10) {
                     ForEach(icons, id: \.self) { name in
                         let isOn = name == selection
-                        Image(systemName: name)
-                            .font(.title3)
+                        EntryIconImage(name: name, size: 20, color: isOn ? Color.white : Color.primary, weight: .regular)
                             .frame(width: 48, height: 48)
                             .foregroundStyle(isOn ? Color.white : Color.primary)
                             .background(isOn ? accent : Color.secondary.opacity(0.12), in: .rect(cornerRadius: 12))
                             .contentShape(.rect)
                             .onTapGesture { pick(name) }
-                            .accessibilityLabel(name)
+                            .accessibilityLabel(BuiltInIcons.isBuiltIn(name) ? "GitHub logo" : name)
                             .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
                     }
                 }

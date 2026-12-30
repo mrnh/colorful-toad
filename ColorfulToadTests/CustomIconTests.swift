@@ -85,3 +85,20 @@ struct CustomIconSizeTests {
         #expect(symbol.iconScale == 2.5)
     }
 }
+
+/// The GitHub logo that GitHub components start with (0.39.1).
+struct BuiltInIconTests {
+    @Test func githubLogoIsBuiltIn() {
+        #expect(BuiltInIcons.isBuiltIn(BuiltInIcons.github))
+        #expect(BuiltInIcons.assetName(BuiltInIcons.github) == "GitHubLogo")
+        #expect(!CustomIcons.isCustom(BuiltInIcons.github))
+        #expect(!BuiltInIcons.isBuiltIn("star.fill"))
+    }
+
+    @Test func searchFindsTheLogo() {
+        #expect(BuiltInIcons.matching("") == [BuiltInIcons.github])
+        #expect(BuiltInIcons.matching("Git") == [BuiltInIcons.github])
+        #expect(BuiltInIcons.matching("logo") == [BuiltInIcons.github])
+        #expect(BuiltInIcons.matching("star").isEmpty)
+    }
+}
