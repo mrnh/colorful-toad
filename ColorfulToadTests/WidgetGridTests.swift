@@ -166,15 +166,26 @@ struct MisplacedTileTests {
         #expect(WidgetGridLayout.misplacedTiles(in: tiles, components: components).isEmpty)
     }
 
-    @Test func grownTileSticksOutOrOverlaps() {
+    @Test func grownTileSticksOut() {
         let wide = habit(4, 1), small = habit(1, 1)
         let sticksOut = WidgetTile(componentID: wide.id, column: 18, row: 0)  // columns 18…21
         let fine = WidgetTile(componentID: small.id, column: 0, row: 7)
         let overlapping = WidgetTile(componentID: wide.id, column: 0, row: 7) // covers `fine`
         let components = WidgetComponents(habits: [wide.id: wide, small.id: small])
         let misplaced = WidgetGridLayout.misplacedTiles(in: [sticksOut, fine, overlapping], components: components)
-        #expect(misplaced == [sticksOut.id, fine.id, overlapping.id])
+        // Overlapping is allowed: only the tile outside the grid is misplaced.
+        #expect(misplaced == [sticksOut.id])
         #expect(WidgetGridLayout.misplacedTiles(in: [fine], components: components).isEmpty)
+    }
+
+    @Test func movedTileLiesOnTop() {
+        let a = WidgetTile(componentID: UUID(), column: 0, row: 0)
+        let b = WidgetTile(componentID: UUID(), column: 2, row: 0)
+        let c = WidgetTile(componentID: UUID(), column: 4, row: 0)
+        let moved = WidgetGridLayout.movingToTop(a.id, in: [a, b, c], column: 3, row: 1)
+        #expect(moved.map(\.id) == [b.id, c.id, a.id])
+        #expect(moved.last?.column == 3 && moved.last?.row == 1)
+        #expect(WidgetGridLayout.movingToTop(UUID(), in: [a, b], column: 0, row: 0) == [a, b])
     }
 }
 

@@ -248,7 +248,7 @@ private struct EditWidgetForm: View {
                     if let tileArea = WidgetGridLayout.area(of: tile, in: components) {
                         let frame = WidgetGridLayout.frame(of: tileArea, in: proxy.size, grid: design.size)
                         ComponentTileView(id: tile.componentID, components: components, showsOutline: true)
-                            // Grew after it was placed: sticks out or overlaps. Move it or make it smaller.
+                            // Grew after it was placed and sticks out. Move it or make it smaller.
                             .overlay {
                                 if misplaced.contains(tile.id) {
                                     Rectangle()
@@ -378,11 +378,9 @@ private struct EditWidgetForm: View {
         return .init(column: cell.column, row: cell.row, width: dragged.width, height: dragged.height)
     }
 
+    /// Anywhere inside the grid; tiles may overlap (the one placed or moved last lies on top).
     private func canPlace(_ area: WidgetGridLayout.Area) -> Bool {
-        var ignored: UUID?
-        if case .tile(let id) = dragging { ignored = id }
-        let occupied = WidgetGridLayout.areas(of: design.tiles, components: components, ignoring: ignored)
-        return WidgetGridLayout.canPlace(area, avoiding: occupied, grid: design.size)
+        area.fits(in: design.size)
     }
 
     private func place(_ area: WidgetGridLayout.Area) {
@@ -390,10 +388,7 @@ private struct EditWidgetForm: View {
         case .component(let componentID):
             design.tiles.append(WidgetTile(componentID: componentID, column: area.column, row: area.row))
         case .tile(let id):
-            if let index = design.tiles.firstIndex(where: { $0.id == id }) {
-                design.tiles[index].column = area.column
-                design.tiles[index].row = area.row
-            }
+            design.tiles = WidgetGridLayout.movingToTop(id, in: design.tiles, column: area.column, row: area.row)
         case nil:
             break
         }

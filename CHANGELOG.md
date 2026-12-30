@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.39.0] - 2026-12-30 (build 85)
+
+- Components may overlap on a widget: the tile placed or moved last lies on top; only tiles sticking out of the grid are flagged
+
 ## [0.38.0] - 2026-12-29 (build 84)
 
 - News: list marker (none, dot, dash) and a choice between cutting off long headlines with … or wrapping them

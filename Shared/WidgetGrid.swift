@@ -99,17 +99,22 @@ struct WidgetGridLayout {
     }
 
     /// Tiles that no longer fit, usually because their component grew after it was placed:
-    /// they stick out of the grid or overlap another tile.
+    /// they stick out of the grid. Overlapping is fine since 0.39.0: later tiles lie on top.
     static func misplacedTiles(in tiles: [WidgetTile], components: WidgetComponents, grid: WidgetSize = .medium) -> Set<UUID> {
-        let placed = tiles.compactMap { tile in area(of: tile, in: components).map { (tile.id, $0) } }
-        var result = Set<UUID>()
-        for (index, (id, area)) in placed.enumerated() {
-            if !area.fits(in: grid) { result.insert(id) }
-            for (otherID, other) in placed[(index + 1)...] where area.overlaps(other) {
-                result.insert(id)
-                result.insert(otherID)
-            }
-        }
+        Set(tiles.compactMap { tile in
+            guard let area = area(of: tile, in: components), !area.fits(in: grid) else { return nil }
+            return tile.id
+        })
+    }
+
+    /// The tiles after `id` was dropped somewhere: it moves to the end, so it lies on top.
+    static func movingToTop(_ id: UUID, in tiles: [WidgetTile], column: Int, row: Int) -> [WidgetTile] {
+        guard let index = tiles.firstIndex(where: { $0.id == id }) else { return tiles }
+        var result = tiles
+        var tile = result.remove(at: index)
+        tile.column = column
+        tile.row = row
+        result.append(tile)
         return result
     }
 
