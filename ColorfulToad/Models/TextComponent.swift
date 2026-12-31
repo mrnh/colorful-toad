@@ -33,6 +33,8 @@ final class TextComponent {
     /// See `TextSnapshot.horizontalPadding`.
     var horizontalPadding: Double = 0
     var verticalPadding: Double = 0
+    /// Raw value of `TextVerticalAlignment`.
+    var verticalAlignmentName: String = TextVerticalAlignment.center.rawValue
     /// Raw value of `TextAlignmentOption`.
     var alignmentName: String = TextAlignmentOption.leading.rawValue
     /// Raw value of `TextKind`: plain text, or an intelligent component such as the date.
@@ -84,6 +86,11 @@ final class TextComponent {
         set { fontName = newValue.rawValue }
     }
 
+    var verticalAlignment: TextVerticalAlignment {
+        get { TextVerticalAlignment(rawValue: verticalAlignmentName) ?? .center }
+        set { verticalAlignmentName = newValue.rawValue }
+    }
+
     var alignment: TextAlignmentOption {
         get { TextAlignmentOption(rawValue: alignmentName) ?? .leading }
         set { alignmentName = newValue.rawValue }
@@ -127,7 +134,7 @@ final class TextComponent {
             calendar: kind == .calendar ? calendar : nil,
             lineSpacing: lineSpacing, showsBorder: showsBorder, isLight: isLight,
             horizontalPadding: horizontalPadding, verticalPadding: verticalPadding,
-            news: kind == .news ? news : nil
+            news: kind == .news ? news : nil, verticalAlignment: verticalAlignment
         )
     }
 
@@ -146,6 +153,7 @@ final class TextComponent {
         showsBorder = other.showsBorder
         horizontalPadding = other.horizontalPadding
         verticalPadding = other.verticalPadding
+        verticalAlignmentName = other.verticalAlignmentName
         alignmentName = other.alignmentName
         kindName = other.kindName
         weatherJSON = other.weatherJSON

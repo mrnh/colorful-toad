@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.40.0] - 2026-12-31 (build 87)
+
+- Text components: vertical alignment (top, center, bottom); the calendar divider no longer moves the columns
+
 ## [0.39.1] - 2026-12-30 (build 86)
 
 - GitHub components start with the GitHub logo as their icon (in the icon color); also in the icon list

@@ -360,6 +360,9 @@ struct CalendarTileContent: View {
                         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .top))
                 }
             }
+            // As tall as the longer column: otherwise the divider stretches to the whole tile
+            // and the columns jump to the top when it's turned on.
+            .fixedSize(horizontal: false, vertical: true)
         case .byDay:
             let days = CalendarText.byDay(components.events, options: options, at: date)
             if days.isEmpty {

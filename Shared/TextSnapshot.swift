@@ -48,6 +48,29 @@ enum TextAlignmentOption: String, Codable, CaseIterable, Identifiable, Sendable 
     }
 }
 
+/// Vertical position of a text component's content in its tile (when it fits).
+enum TextVerticalAlignment: String, Codable, CaseIterable, Identifiable, Sendable {
+    case top, center, bottom
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .top: "Top"
+        case .center: "Center"
+        case .bottom: "Bottom"
+        }
+    }
+
+    var alignment: VerticalAlignment {
+        switch self {
+        case .top: .top
+        case .center: .center
+        case .bottom: .bottom
+        }
+    }
+}
+
 /// What a widget needs to know about a text component. Written by the app to the App Group
 /// next to the habit snapshots; tiles refer to it by `id`.
 struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
@@ -78,6 +101,8 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
     /// size (0 = as before).
     var horizontalPadding: Double = 0
     var verticalPadding: Double = 0
+    /// Where content that fits sits vertically; center as before 0.40.0.
+    var verticalAlignment: TextVerticalAlignment = .center
 
     static let paddingRange: ClosedRange<Double> = 0...20
     /// Plain text, or an intelligent component whose text comes from iOS (date, weather).
@@ -98,7 +123,8 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         textSize: Double, colorHex: String, isBold: Bool, isItalic: Bool, alignment: TextAlignmentOption,
         kind: TextKind = .text, weather: WeatherOptions? = nil, dateFormat: DateTextFormat? = nil,
         calendar: CalendarOptions? = nil, lineSpacing: Double = 0, showsBorder: Bool = false, isLight: Bool = false,
-        horizontalPadding: Double = 0, verticalPadding: Double = 0, news: NewsOptions? = nil
+        horizontalPadding: Double = 0, verticalPadding: Double = 0, news: NewsOptions? = nil,
+        verticalAlignment: TextVerticalAlignment = .center
     ) {
         self.id = id
         self.name = name
@@ -121,10 +147,11 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         self.horizontalPadding = horizontalPadding
         self.verticalPadding = verticalPadding
         self.news = news
+        self.verticalAlignment = verticalAlignment
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight, horizontalPadding, verticalPadding, news
+        case id, name, text, width, height, font, textSize, colorHex, isBold, isItalic, alignment, kind, weather, dateFormat, calendar, gridVersion, lineSpacing, showsBorder, isLight, horizontalPadding, verticalPadding, news, verticalAlignment
     }
 
     /// Tolerates files written before intelligent components existed.
@@ -151,6 +178,7 @@ struct TextSnapshot: Codable, Identifiable, Hashable, Sendable {
         isLight = (try? c.decodeIfPresent(Bool.self, forKey: .isLight)) ?? false
         horizontalPadding = (try? c.decodeIfPresent(Double.self, forKey: .horizontalPadding)) ?? 0
         verticalPadding = (try? c.decodeIfPresent(Double.self, forKey: .verticalPadding)) ?? 0
+        verticalAlignment = (try? c.decodeIfPresent(TextVerticalAlignment.self, forKey: .verticalAlignment)) ?? .center
         // Written for the 8 × 4 grid: twice the cells on the 16 × 8 grid.
         if GridMigration.needsMigration(try c.decodeIfPresent(Int.self, forKey: .gridVersion)) {
             width = GridMigration.size(width)
@@ -246,7 +274,7 @@ struct TextTileView: View {
     private var border: Double { text.showsBorder ? 4 : 0 }
 
     var body: some View {
-        // Content that fits keeps the chosen alignment (centered vertically). Content that is
+        // Content that fits keeps the chosen alignment (left/center/right, top/center/bottom). Content that is
         // taller than the tile, such as a long calendar, starts at the top and is cut off at
         // the bottom, so its first lines stay readable.
         ViewThatFits(in: .vertical) {
@@ -258,7 +286,7 @@ struct TextTileView: View {
             // minWidth/minHeight 0: never larger than the tile, even if the lines need more room
             // (otherwise the frame grows to its content and spills over neighbors and the editor).
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity,
-                   alignment: text.alignment.frameAlignment)
+                   alignment: Alignment(horizontal: text.alignment.horizontalAlignment, vertical: text.verticalAlignment.alignment))
             // The inner padding, plus 4 pt with a border so the text never touches the line.
             // Around the whole content area, so the gap is the same whatever the alignment.
             .padding(.horizontal, (text.horizontalPadding + border) * textScale)

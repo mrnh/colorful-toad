@@ -22,6 +22,7 @@ struct TextEditorView: View {
     @State private var newsOptions: NewsOptions
     @State private var showsBorder: Bool
     @State private var horizontalPadding: Double
+    @State private var verticalAlignment: TextVerticalAlignment
     @State private var verticalPadding: Double
     @FocusState private var isNameFocused: Bool
 
@@ -39,6 +40,7 @@ struct TextEditorView: View {
         _showsBorder = State(initialValue: component?.showsBorder ?? false)
         _horizontalPadding = State(initialValue: component?.horizontalPadding ?? 0)
         _verticalPadding = State(initialValue: component?.verticalPadding ?? 0)
+        _verticalAlignment = State(initialValue: component?.verticalAlignment ?? .center)
     }
 
     private var snapshot: TextSnapshot {
@@ -52,7 +54,7 @@ struct TextEditorView: View {
             calendar: kind == .calendar ? calendarOptions : nil,
             lineSpacing: style.lineSpacing, showsBorder: showsBorder, isLight: style.isLight,
             horizontalPadding: horizontalPadding, verticalPadding: verticalPadding,
-            news: kind == .news ? newsOptions : nil
+            news: kind == .news ? newsOptions : nil, verticalAlignment: verticalAlignment
         )
     }
 
@@ -82,6 +84,11 @@ struct TextEditorView: View {
                 Section {
                     SizeSteppers(size: $size)
                     Toggle("Border", isOn: $showsBorder)
+                    Picker("Vertical alignment", selection: $verticalAlignment) {
+                        ForEach(TextVerticalAlignment.allCases) { option in
+                            Text(option.displayName).tag(option)
+                        }
+                    }
                     Stepper(value: $horizontalPadding, in: TextSnapshot.paddingRange, step: 1) {
                         LabeledContent("Padding left/right", value: "\(Int(horizontalPadding)) pt")
                     }
@@ -185,6 +192,7 @@ struct TextEditorView: View {
         target.showsBorder = showsBorder
         target.horizontalPadding = horizontalPadding
         target.verticalPadding = verticalPadding
+        target.verticalAlignment = verticalAlignment
         target.kind = kind
         if kind == .weather { target.weather = weather }
         if kind == .date { target.dateFormat = dateFormat }
