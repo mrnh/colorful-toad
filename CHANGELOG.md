@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.41.0] - 2027-01-01 (build 88)
+
+- Streaks for habits in the Components list: due periods in a row for normal habits, days in a row for GitHub (a year of data kept), Duolingo's own streak
+
 ## [0.40.0] - 2026-12-31 (build 87)
 
 - Text components: vertical alignment (top, center, bottom); the calendar divider no longer moves the columns

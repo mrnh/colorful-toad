@@ -76,12 +76,21 @@ enum HabitStatusStorage {
     }
 
     /// Open → done (remembers `now`), done → open (forgets it). Returns the new "done" state.
+    /// Also counts the habit's streak (`HabitStreakStorage`, next to `url`).
     @discardableResult
     static func toggle(_ habit: HabitSnapshot, now: Date = .now, at url: URL = defaultURL) throws -> Bool {
         var lastDone = try read(from: url)
-        let wasDone = habit.isDone(lastDone: lastDone[habit.id], at: now)
+        let previous = lastDone[habit.id]
+        let wasDone = habit.isDone(lastDone: previous, at: now)
         lastDone[habit.id] = wasDone ? nil : now
         try save(lastDone, to: url)
+
+        let streakURL = HabitStreakStorage.url(nextTo: url)
+        var streaks = HabitStreakStorage.load(from: streakURL)
+        streaks[habit.id] = wasDone
+            ? HabitStreaks.markedOpen(streaks[habit.id], habit: habit, now: now)
+            : HabitStreaks.markedDone(streaks[habit.id], habit: habit, lastDone: previous, now: now)
+        try? HabitStreakStorage.save(streaks, to: streakURL)
         return !wasDone
     }
 }

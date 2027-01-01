@@ -6,7 +6,7 @@ struct GitHubStatus: Codable, Equatable, Sendable {
     var checkedAt: Date?
     /// The most recent check failed (offline, unknown user, GitHub changed its page).
     var lastCheckFailed = false
-    /// Contribution level per day ("yyyy-MM-dd" → 0…4, 0 = none), the last two weeks.
+    /// Contribution level per day ("yyyy-MM-dd" → 0…4, 0 = none), the last year (two weeks before 0.41.0).
     var levels: [String: Int] = [:]
 
     /// Done if GitHub's calendar shows a contribution on `date`'s day.
@@ -73,8 +73,11 @@ enum GitHubContributions {
         return levels
     }
 
+    /// Days kept: a year, for the streak (the profile page shows about a year).
+    static let keptDays = 370
+
     /// Only the last `days` days are kept.
-    static func recent(_ levels: [String: Int], days: Int = 14, now: Date = .now, calendar: Calendar = .current) -> [String: Int] {
+    static func recent(_ levels: [String: Int], days: Int = keptDays, now: Date = .now, calendar: Calendar = .current) -> [String: Int] {
         guard let start = calendar.date(byAdding: .day, value: -days, to: now) else { return levels }
         let first = dayKey(start, calendar: calendar)
         return levels.filter { $0.key >= first }

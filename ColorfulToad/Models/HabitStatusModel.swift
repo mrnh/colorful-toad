@@ -8,6 +8,7 @@ import WidgetKit
 @Observable
 final class HabitStatusModel {
     private(set) var lastDone: [UUID: Date]
+    private(set) var streaks: [UUID: HabitStreak]
     private let url: URL
     private let reloadWidgets: () -> Void
 
@@ -18,6 +19,12 @@ final class HabitStatusModel {
         self.url = url
         self.reloadWidgets = reloadWidgets
         self.lastDone = HabitStatusStorage.load(from: url)
+        self.streaks = HabitStreakStorage.load(from: HabitStreakStorage.url(nextTo: url))
+    }
+
+    /// Periods in a row the habit was done (see `HabitStreaks`).
+    func streak(_ habit: HabitSnapshot, at date: Date = .now) -> Int {
+        HabitStreaks.count(streaks[habit.id], habit: habit, lastDone: lastDone[habit.id], at: date)
     }
 
     /// Picks up habits tapped on the home screen while the app was in the background.
@@ -25,6 +32,8 @@ final class HabitStatusModel {
         // Unreadable right now: keep what is known.
         guard let stored = try? HabitStatusStorage.read(from: url) else { return }
         if stored != lastDone { lastDone = stored }
+        let storedStreaks = HabitStreakStorage.load(from: HabitStreakStorage.url(nextTo: url))
+        if storedStreaks != streaks { streaks = storedStreaks }
     }
 
     func isDone(_ habit: HabitSnapshot, at date: Date = .now) -> Bool {

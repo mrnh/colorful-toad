@@ -314,17 +314,19 @@ struct ComponentsView: View {
         .accessibilityHint(entry.onlineService.map { "Checks \($0.name) again" } ?? "Switches between open and done")
     }
 
-    /// "@user · Checked 14:32" for GitHub, "@user · 🔥 12 · Checked 14:32" for Duolingo.
+    /// "@user · 🔥 5 · Checked 14:32" for GitHub and Duolingo, "🔥 5" for normal habits.
     private func onlineSubtitle(_ entry: ListEntry) -> String? {
         switch entry.onlineService {
         case .github:
-            return "@\(entry.githubUsername) · \(GitHubCheckText.text(github.status(for: entry.githubUsername)))"
+            let status = github.status(for: entry.githubUsername)
+            let streak = status.map { "🔥 \($0.streak(at: components.date)) · " } ?? ""
+            return "@\(entry.githubUsername) · \(streak)\(GitHubCheckText.text(status))"
         case .duolingo:
             let status = duolingo.status(for: entry.duolingoUsername)
-            let streak = status.map { "🔥 \($0.streak) · " } ?? ""
+            let streak = status.map { "🔥 \($0.currentStreak(at: components.date)) · " } ?? ""
             return "@\(entry.duolingoUsername) · \(streak)\(GitHubCheckText.text(status))"
         case nil:
-            return nil
+            return "🔥 \(habitStatus.streak(entry.snapshot, at: components.date))"
         }
     }
 
