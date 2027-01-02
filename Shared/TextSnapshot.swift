@@ -270,10 +270,21 @@ struct TextTileView: View {
     /// The moment shown, for intelligent components such as the date.
     var date: Date = .now
     @Environment(\.widgetTextScale) private var textScale
+    @Environment(\.opensLinks) private var opensLinks
 
     private var border: Double { text.showsBorder ? 4 : 0 }
 
     var body: some View {
+        // On the home screen, a calendar tile opens Apple's Calendar at today (medium and large
+        // widgets; iOS allows no links in small ones, where a tap opens the app).
+        if opensLinks, text.kind == .calendar, let url = CalendarLink.url(for: date) {
+            Link(destination: url) { tile.contentShape(.rect) }
+        } else {
+            tile
+        }
+    }
+
+    private var tile: some View {
         // Content that fits keeps the chosen alignment (left/center/right, top/center/bottom). Content that is
         // taller than the tile, such as a long calendar, starts at the top and is cut off at
         // the bottom, so its first lines stay readable.

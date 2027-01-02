@@ -214,3 +214,22 @@ struct NewsTileContent: View {
         return style
     }
 }
+
+/// Opens Apple's Calendar app. `calshow:` is not documented by Apple but widely used: the
+/// number is seconds since 1 January 2001 (`timeIntervalSinceReferenceDate`), and Calendar
+/// shows that day.
+enum CalendarLink {
+    static let scheme = "calshow"
+
+    static func url(for date: Date) -> URL? {
+        URL(string: "\(scheme):\(Int(date.timeIntervalSinceReferenceDate))")
+    }
+}
+
+/// Links a widget hands to the app instead of opening them itself (so far a guess: iOS may
+/// open them directly). The app passes these on to Calendar or Safari.
+enum WidgetLinkForwarding {
+    static func shouldForward(_ url: URL) -> Bool {
+        url.scheme == CalendarLink.scheme || url.scheme == "https"
+    }
+}

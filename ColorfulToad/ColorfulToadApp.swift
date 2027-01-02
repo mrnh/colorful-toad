@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import UIKit
 
 @main
 struct ColorfulToadApp: App {
@@ -35,6 +36,11 @@ struct ColorfulToadApp: App {
                 .environment(duolingo)
                 .environment(calendar)
                 .environment(news)
+                // If iOS opens the app with a widget's link (Calendar, a news article)
+                // instead of opening it directly, pass it on.
+                .onOpenURL { url in
+                    if WidgetLinkForwarding.shouldForward(url) { UIApplication.shared.open(url) }
+                }
         }
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in

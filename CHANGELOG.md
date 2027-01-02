@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.42.0] - 2027-01-02 (build 89)
+
+- Calendar tiles on the home screen open Apple's Calendar at today (medium and large widgets)
+
 ## [0.41.0] - 2027-01-01 (build 88)
 
 - Streaks for habits in the Components list: due periods in a row for normal habits, days in a row for GitHub (a year of data kept), Duolingo's own streak

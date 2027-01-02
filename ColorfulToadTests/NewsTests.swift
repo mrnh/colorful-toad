@@ -98,3 +98,14 @@ struct NewsTests {
         #expect(old.news == nil)
     }
 }
+
+/// The calendar tile's link to Apple's Calendar (0.42.0).
+struct CalendarLinkTests {
+    @Test func linkUsesSecondsSince2001() {
+        let date = Date(timeIntervalSinceReferenceDate: 820_000_000.7)
+        #expect(CalendarLink.url(for: date)?.absoluteString == "calshow:820000000")
+        #expect(WidgetLinkForwarding.shouldForward(CalendarLink.url(for: date)!))
+        #expect(WidgetLinkForwarding.shouldForward(URL(string: "https://www.tagesschau.de/a.html")!))
+        #expect(!WidgetLinkForwarding.shouldForward(URL(string: "colorfultoad://x")!))
+    }
+}
