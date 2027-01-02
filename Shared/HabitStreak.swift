@@ -61,8 +61,12 @@ enum HabitStreaks {
     ) -> Int {
         let current = period(of: habit, at: date, calendar: calendar)
         guard let streak else {
-            // Done before streaks existed (or never): this period counts as 1.
-            return habit.isDone(lastDone: lastDone, at: date, calendar: calendar) ? 1 : 0
+            // Done before streaks existed (or never): the last done period counts as 1 while
+            // the streak still runs (this period or the one before), like marking it would.
+            guard let lastDone, lastDone <= date else { return 0 }
+            let donePeriod = period(of: habit, at: lastDone, calendar: calendar)
+            if donePeriod == current { return 1 }
+            return donePeriod == previousPeriod(of: habit, before: current, calendar: calendar) ? 1 : 0
         }
         if streak.period == current { return streak.count }
         if let previous = previousPeriod(of: habit, before: current, calendar: calendar), streak.period == previous {

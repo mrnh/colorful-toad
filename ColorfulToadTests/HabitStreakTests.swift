@@ -76,7 +76,9 @@ struct HabitStreakTests {
         let h = habit()
         // Done today, no streak yet: shows 1.
         #expect(count(nil, h, at: date(21, 18), lastDone: date(21, 9)) == 1)
-        #expect(count(nil, h, at: date(22, 18), lastDone: date(21, 9)) == 0)
+        // Done yesterday: still 1 today (marking today makes it 2, not a jump from 0).
+        #expect(count(nil, h, at: date(22, 18), lastDone: date(21, 9)) == 1)
+        #expect(count(nil, h, at: date(23, 18), lastDone: date(21, 9)) == 0)
         // Done yesterday, marked today: 2.
         #expect(done(nil, h, at: date(22), lastDone: date(21, 9)).count == 2)
     }
@@ -97,6 +99,32 @@ struct HabitStreakTests {
         #expect(status.currentStreak(at: date(22), calendar: calendar) == 40)
         #expect(status.currentStreak(at: date(23), calendar: calendar) == 40)
         #expect(status.currentStreak(at: date(24), calendar: calendar) == 0)
+    }
+
+    /// Through the same storage calls as a tap: every step changes the streak by exactly 1.
+    @Test func togglingStepsByOne() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("streak-\(UUID())", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent(HabitStatusStorage.fileName)
+        let streakURL = HabitStreakStorage.url(nextTo: url)
+        let h = habit()
+        let cal = Calendar.current
+        let today = cal.date(bySettingHour: 12, minute: 0, second: 0, of: .now)!
+        let yesterday = cal.date(byAdding: .day, value: -1, to: today)!
+        func shown(at date: Date) -> Int {
+            HabitStreaks.count(HabitStreakStorage.load(from: streakURL)[h.id], habit: h,
+                               lastDone: HabitStatusStorage.load(from: url)[h.id], at: date)
+        }
+        try HabitStatusStorage.toggle(h, now: yesterday, at: url)
+        #expect(shown(at: yesterday) == 1)
+        #expect(shown(at: today) == 1)
+        try HabitStatusStorage.toggle(h, now: today, at: url)
+        #expect(shown(at: today) == 2)
+        try HabitStatusStorage.toggle(h, now: today.addingTimeInterval(60), at: url)
+        #expect(shown(at: today.addingTimeInterval(61)) == 1)
+        try HabitStatusStorage.toggle(h, now: today.addingTimeInterval(120), at: url)
+        #expect(shown(at: today.addingTimeInterval(121)) == 2)
     }
 
     @Test func toggleSavesTheStreak() throws {

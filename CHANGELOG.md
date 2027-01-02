@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.43.1] - 2027-01-02 (build 91)
+
+- Streaks: habits done the day before streaks existed show 1 instead of 0, so checking them off no longer jumps by 2
+
 ## [0.43.0] - 2027-01-02 (build 90)
 
 - GitHub and Duolingo settings: Check now button to refresh the status manually
