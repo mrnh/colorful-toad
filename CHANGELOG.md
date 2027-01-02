@@ -6,6 +6,10 @@ Bump with `scripts/bump-version.sh major|minor|patch "description"`.
 
 <!-- next-version -->
 
+## [0.43.0] - 2027-01-02 (build 90)
+
+- GitHub and Duolingo settings: Check now button to refresh the status manually
+
 ## [0.42.0] - 2027-01-02 (build 89)
 
 - Calendar tiles on the home screen open Apple's Calendar at today (medium and large widgets)

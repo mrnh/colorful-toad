@@ -18,6 +18,8 @@ struct EntryEditorView: View {
     @Environment(GitHubModel.self) private var github
     @Environment(DuolingoModel.self) private var duolingo
     @State private var username: String
+    /// A manual check is running.
+    @State private var isChecking = false
 
     @State private var title: String
     @State private var size: EntryContainerSize
@@ -115,6 +117,16 @@ struct EntryEditorView: View {
                 .submitLabel(.done)
             if !username.isEmpty {
                 LabeledContent("Status", value: checkText)
+                Button {
+                    Task { await checkNow(service) }
+                } label: {
+                    HStack {
+                        Label("Check now", systemImage: "arrow.clockwise")
+                        Spacer()
+                        if isChecking { ProgressView() }
+                    }
+                }
+                .disabled(isChecking || !isUsernameValid)
             }
         } header: {
             Text(service.name)
@@ -124,11 +136,21 @@ struct EntryEditorView: View {
             } else {
                 switch service {
                 case .github:
-                    Text("Done as soon as the contribution calendar on this user's GitHub profile shows a contribution today. Resets every day at midnight. Tapping the status only checks again.")
+                    Text("Done as soon as the contribution calendar on this user's GitHub profile shows a contribution today. Resets every day at midnight. Checked automatically; Check now asks right away.")
                 case .duolingo:
-                    Text("Done as soon as this user's Duolingo streak was extended today. The profile must be public. Resets every day at midnight. Tapping the status only checks again. Uses an unofficial Duolingo interface that may stop working.")
+                    Text("Done as soon as this user's Duolingo streak was extended today. The profile must be public. Resets every day at midnight. Checked automatically; Check now asks right away. Uses an unofficial Duolingo interface that may stop working.")
                 }
             }
+        }
+    }
+
+    /// Asks GitHub or Duolingo right away, whenever it was last checked.
+    private func checkNow(_ service: OnlineService) async {
+        isChecking = true
+        defer { isChecking = false }
+        switch service {
+        case .github: await github.refresh([username], force: true)
+        case .duolingo: await duolingo.refresh([username], force: true)
         }
     }
 
